@@ -458,7 +458,7 @@ function renderChatList() {
     ${state.handoff && state.handoff.id === c.id ? `<div class="handoff"><div class="hhead"><b>📋 สรุปส่งต่อ (คัดลอกแล้ว — ไปวางในแชทใหม่ได้เลย)</b><span style="flex:1"></span><button data-hcopy="${c.id}">คัดลอกอีกครั้ง</button><button data-htask="${c.id}">🚀 ใช้สั่งงานในออฟฟิศ</button><button class="icon" data-hclose="1">✕</button></div><div class="mdx">${mdToHtml(state.handoff.markdown)}</div></div>` : ''}
     <div class="replyBox hidden" data-box="${c.id}">
       <textarea rows="3" data-attkey="chat:${c.id}" data-att="chat:${c.id}" placeholder="พิมพ์คำตอบ/คำสั่งต่อ — น้องจะจำบริบทแชทนี้แล้วทำต่อให้ (ลากไฟล์มาวางได้)"></textarea>
-      <div class="row"><select><option value="read">👀 อ่าน/วิเคราะห์อย่างเดียว</option><option value="edit">✏️ ให้สร้าง/แก้ไฟล์ได้</option></select><span style="flex:1"></span>${c.appLink ? `<button data-sendapp="${c.id}" title="คัดลอกข้อความแล้วเปิดแชทนี้ในแอป Claude — กด Ctrl+V แล้ว Enter ข้อความจะไปอยู่ในแชทเดิมในแอป">💬 ส่งในแอป Claude</button>` : ''}<button class="primary" data-send="${c.id}" title="ให้น้องทำต่อที่นี่ (แยกเป็นงานใหม่ ผลอยู่ใน Office Agent)">ส่ง ➤</button></div>
+      <div class="row"><select><option value="read">👀 อ่าน/วิเคราะห์อย่างเดียว</option><option value="edit">✏️ ให้สร้าง/แก้ไฟล์ได้</option><option value="full">🔓 สิทธิ์เต็ม (รันคำสั่ง/ติดตั้งได้)</option></select><span style="flex:1"></span>${c.appLink ? `<button data-sendapp="${c.id}" title="คัดลอกข้อความแล้วเปิดแชทนี้ในแอป Claude — กด Ctrl+V แล้ว Enter ข้อความจะไปอยู่ในแชทเดิมในแอป">💬 ส่งในแอป Claude</button>` : ''}<button class="primary" data-send="${c.id}" title="ให้น้องทำต่อที่นี่ (แยกเป็นงานใหม่ ผลอยู่ใน Office Agent)">ส่ง ➤</button></div>
       <p class="muted note">จะแยกทำเป็นงานใหม่ที่จำบริบทแชทเดิมทั้งหมด (แชทเดิมในแอปไม่ถูกแก้) ผลดูได้ในแท็บ 🚀 สั่งงาน / ✅ เช็คงาน — งานที่ต้องใช้เบราว์เซอร์ควรตอบในแอปแทน</p>
     </div>
     <div class="more"></div></li>`).join('') : '<li class="empty" style="border:0">ยังไม่มีแชทในโฟลเดอร์นี้ (14 วันล่าสุด)</li>';
@@ -748,7 +748,7 @@ function replyBoxHTML(t, key) {
   const d = state.replyDrafts[key] || { text: '', mode: t.mode };
   return `<div class="replyBox tReply" data-rkey="${esc(key)}">
     <textarea rows="2" data-attkey="r:${esc(key)}" data-att="task:${t.id}" placeholder="พิมพ์คุยต่อในแชทนี้… เช่น เขียนชิ้นที่ 9 เลย (ลากไฟล์มาวางได้)">${esc(d.text)}</textarea>
-    <div class="row"><select><option value="read" ${d.mode !== 'edit' ? 'selected' : ''}>👀 อ่าน/วิเคราะห์อย่างเดียว</option><option value="edit" ${d.mode === 'edit' ? 'selected' : ''}>✏️ ให้สร้าง/แก้ไฟล์ได้</option></select><span style="flex:1"></span><button class="primary" data-rsend="1">ส่ง ➤</button></div>
+    <div class="row"><select><option value="read" ${d.mode !== 'edit' ? 'selected' : ''}>👀 อ่าน/วิเคราะห์อย่างเดียว</option><option value="edit" ${d.mode === 'edit' ? 'selected' : ''}>✏️ ให้สร้าง/แก้ไฟล์ได้</option><option value="full" ${d.mode === 'full' ? 'selected' : ''}>🔓 สิทธิ์เต็ม (รันคำสั่ง/ติดตั้งได้)</option></select><span style="flex:1"></span><button class="primary" data-rsend="1">ส่ง ➤</button></div>
     <p class="muted note">คุยต่อในเธรดเดิม น้องจำทุกอย่างในแชทนี้ · ใช้บัญชี 👤 ${esc(accNameNow())} (สลับบัญชีแล้วก็คุยต่อได้)</p></div>`;
 }
 function bindReplyBox(scope, t) {
@@ -789,7 +789,7 @@ function renderTaskList() {
     const th = threadOf(r.id), t = th[th.length - 1] || r, n = th.length - 1;
     return `<li data-id="${r.id}">
     <div class="top"><span class="pill ${t.status}">${statusTH(t.status)}</span><span class="pr" title="${esc(r.prompt)}">${esc(r.prompt)}</span>${n ? `<span class="pill idle" title="คุยต่อ ${n} ครั้ง">💬 ${n}</span>` : ''}<span>▾</span></div>
-    <div class="sub">${t.mode === 'edit' ? '✏️ แก้ไฟล์ได้' : '👀 อ่านอย่างเดียว'} · ${fmtTime(t.createdAt)}${t.endedAt ? ' · ใช้เวลา ' + fmtDur(t.createdAt, t.endedAt) : ''}${t.accountName ? ' · 👤 ' + esc(t.accountName) : ''}${isLimitTask(t) ? ' · <b style="color:#d6365d">⛔ ติดลิมิต</b>' : ''}</div>
+    <div class="sub">${t.mode === 'full' ? '🔓 สิทธิ์เต็ม' : t.mode === 'edit' ? '✏️ แก้ไฟล์ได้' : '👀 อ่านอย่างเดียว'}${t.denials && t.denials.length && t.status !== 'running' ? ' · <b style="color:#b77900">🔐 รออนุญาต ' + t.denials.length + '</b>' : ''} · ${fmtTime(t.createdAt)}${t.endedAt ? ' · ใช้เวลา ' + fmtDur(t.createdAt, t.endedAt) : ''}${t.accountName ? ' · 👤 ' + esc(t.accountName) : ''}${isLimitTask(t) ? ' · <b style="color:#d6365d">⛔ ติดลิมิต</b>' : ''}</div>
     <div class="more"></div></li>`;
   }).join('') : '<li class="empty" style="border:0">ยังไม่มีงานในห้องนี้</li>';
   $('#taskList').querySelectorAll('.top').forEach((el) => el.onclick = () => expandTask(el.parentElement.dataset.id, true));

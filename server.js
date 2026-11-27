@@ -177,7 +177,8 @@ function setCharStyle(idx, style) {
 }
 
 // โฟลเดอร์เก็บไฟล์แนบ = ในโฟลเดอร์ที่งานจะทำจริง (งาน/แชท/ห้อง) เพื่อให้ claude อ่านได้โดยไม่ต้องขอสิทธิ์นอกโฟลเดอร์
-const STAGE_DIR = path.join(DATA_DIR, 'attach-staging'); // ที่พักไฟล์แนบของคำสั่งหลายแผนก
+const runs = new Map(); // คำสั่งที่รันจากแชท: id -> { status, out, code }
+const STAGE_DIR =path.join(DATA_DIR, 'attach-staging'); // ที่พักไฟล์แนบของคำสั่งหลายแผนก
 function attachDir(target) {
   const i = target.indexOf(':'), k = target.slice(0, i), id = target.slice(i + 1);
   if (k === 'stage') {
@@ -612,11 +613,11 @@ function pushLog(t, k, v) {
 }
 function update(t) { save(); broadcast({ type: 'task', task: publicTask(t) }); }
 
-function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle, noFork, parent }) {
+function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle, noFork, parent, allow }) {
   const cwd = cwdOverride ? safe(path.relative(ROOT, cwdOverride)) : safe(roomPath(room));
   if (!fs.statSync(cwd).isDirectory()) throw new Error('ไม่ใช่โฟลเดอร์');
   const t = {
-    id: crypto.randomBytes(5).toString('hex'), room: room || '', batch: batch || null, prompt, mode: mode === 'edit' ? 'edit' : 'read',
+    id: crypto.randomBytes(5).toString('hex'), room: room || '', batch: batch || null, prompt, mode: mode === 'full' ? 'full' : mode === 'edit' ? 'edit' : 'read',
     cwd, replyTo: resume || null, replyTitle: replyTitle || null, status: 'running', createdAt: Date.now(), endedAt: null, result: '', error: '', cost: null, log: [],
   };
   const acc = accActive();
@@ -629,11 +630,21 @@ function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle,
     `คุณคือพนักงานประจำ${roomLabel} ของออฟฟิศนี้ ทำงานในโฟลเดอร์ปัจจุบัน (${cwd})\n` +
     (dept && dept.role ? `หน้าที่ของคุณ: ${dept.role}\n` : '') +
     `ตอบเป็นภาษาไทย กระชับ และจบด้วยสรุปผลงานสั้นๆ ว่าทำอะไรไป / ไฟล์ไหนถูกสร้างหรือแก้\n` +
-    (t.mode === 'read' ? `โหมดนี้อ่าน/วิเคราะห์อย่างเดียว ห้ามแก้หรือสร้างไฟล์\n` : `แก้หรือสร้างไฟล์ได้เฉพาะในโฟลเดอร์นี้\n`) +
+    (t.mode === 'read' ? `โหมดนี้อ่าน/วิเคราะห์อย่างเดียว ห้ามแก้หรือสร้างไฟล์\n` : t.mode === 'full'
+      ? `โหมดสิทธิ์เต็ม: รันคำสั่ง ติดตั้ง และแก้ไฟล์ได้โดยไม่ต้องขออนุญาต แต่ก่อนทำสิ่งที่ย้อนกลับไม่ได้ (ลบไฟล์จำนวนมาก, เผยแพร่/โพสต์/ส่งข้อความออกภายนอก, จ่ายเงิน) ให้หยุดแล้วถามผู้ใช้ก่อน\n`
+      : `แก้หรือสร้างไฟล์ได้เฉพาะในโฟลเดอร์นี้\n`) +
     `\nงานที่ได้รับ:\n${prompt}`;
   // อาร์กิวเมนต์ทั้งหมดเป็นค่าคงที่ — ข้อความงานส่งผ่าน stdin เท่านั้น
   const args = ['-p', '--output-format', 'stream-json', '--verbose'];
   if (t.mode === 'edit') args.push('--permission-mode', 'acceptEdits');
+  if (t.mode === 'full') args.push('--permission-mode', 'bypassPermissions');
+  // อนุญาตเฉพาะสิ่งที่น้องขอไว้ (กดอนุญาตในแชท) → เขียนเป็นไฟล์ settings ชั่วคราว ไม่ส่งข้อความผ่าน shell
+  if (Array.isArray(allow) && allow.length) {
+    const f = path.join(DATA_DIR, 'allow-' + t.id + '.json');
+    fs.writeFileSync(f, JSON.stringify({ permissions: { allow: allow.map(String).slice(0, 30) } }));
+    args.push('--settings', f);
+    t.allowed = allow.slice(0, 30);
+  }
   // ตอบต่อจากแชทเดิม: จำบริบทแชทเดิม แต่แยกเป็นแชทใหม่ (ไม่ไปแก้แชทเดิมในแอป) — id ตรวจรูปแบบ UUID ก่อนส่งให้ shell
   // noFork = คุยต่อในเธรดเดิมของงานออฟฟิศ (ต่อท้ายแชทเดิม) · ไม่งั้นแยกเป็นแชทใหม่ที่จำบริบทเดิม
   if (resume) { try { ensureTranscript(resume, acc); } catch {} args.push('--resume', resume); if (!noFork) args.push('--fork-session'); }
@@ -664,6 +675,11 @@ function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle,
         }
       } else if (ev.type === 'result') {
         t.result = ev.result || '';
+        // สิ่งที่น้องอยากทำแต่ยังไม่ได้รับอนุญาต → แสดงปุ่มอนุญาตในแชท
+        t.denials = (Array.isArray(ev.permission_denials) ? ev.permission_denials : []).slice(0, 10).map((d) => {
+          const i = d.tool_input || {};
+          return { tool: String(d.tool_name || ''), input: String(i.command || i.file_path || i.url || i.pattern || i.path || '').slice(0, 600) };
+        });
         t.cost = typeof ev.total_cost_usd === 'number' ? ev.total_cost_usd : null;
         if (ev.is_error) { t.status = 'error'; t.error = t.result || ev.subtype; } else t.status = 'done';
         if (t.status === 'error' && isLimitMsg(t.error)) { t.limitHit = true; markLimit(t.account, t.error); }
@@ -719,6 +735,36 @@ const server = http.createServer(async (req, res) => {
       if (origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return send(res, 403, { error: 'forbidden' });
     }
     if (p === '/api/info') return send(res, 200, { root: ROOT, name: path.basename(ROOT) });
+    // รันคำสั่งจากแชท (ผู้ใช้กดยืนยันเองทุกครั้ง): PowerShell ในโฟลเดอร์ของงาน/แชท · terminal=true เปิดหน้าต่างให้ดู/ตอบเอง
+    if (p === '/api/run' && req.method === 'POST') {
+      const body = await readBody(req);
+      const command = String(body.command || '').trim();
+      if (!command || command.length > 8000) return send(res, 400, { error: 'ไม่มีคำสั่ง หรือยาวเกินไป' });
+      if (String(body.target || '').startsWith('stage:')) return send(res, 400, { error: 'เลือกห้องก่อน' });
+      const cwd = path.dirname(attachDir(String(body.target || '')));
+      fs.mkdirSync(cwd, { recursive: true });
+      const env = { ...accEnv(accActive()), PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' };
+      const enc = Buffer.from("$ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; $OutputEncoding=[Text.Encoding]::UTF8\n" + command, 'utf16le').toString('base64');
+      if (body.terminal) {
+        spawn('cmd.exe', ['/c', 'start', '"Office Agent"', 'powershell.exe', '-NoExit', '-NoProfile', '-EncodedCommand', enc], { cwd, env, detached: true, windowsHide: false, windowsVerbatimArguments: true }).unref();
+        return send(res, 200, { ok: true, terminal: true, cwd });
+      }
+      const id = crypto.randomBytes(5).toString('hex');
+      const r = { id, cmd: command, cwd, status: 'running', out: '', code: null, startedAt: Date.now() };
+      runs.set(id, r);
+      const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', enc], { cwd, env, windowsHide: true });
+      r.child = child;
+      const add = (d) => { r.out += d.toString('utf8').replace(/#< CLIXML\r?\n?/g, '').replace(/<Objs Version=[\s\S]*?<\/Objs>/g, ''); if (r.out.length > 300000) r.out = r.out.slice(-300000); };
+      child.stdout.on('data', add); child.stderr.on('data', add);
+      const kill = setTimeout(() => { add('\n⏱️ เกิน 15 นาที หยุดให้แล้ว\n'); spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }); }, 15 * 60e3);
+      child.on('close', (code) => { clearTimeout(kill); r.status = 'done'; r.code = code; r.endedAt = Date.now(); delete r.child; });
+      child.on('error', (e) => { add('\n' + e.message); r.status = 'done'; r.code = -1; });
+      if (runs.size > 50) runs.delete(runs.keys().next().value);
+      return send(res, 200, { id, cwd });
+    }
+    let mr;
+    if ((mr = p.match(/^\/api\/run\/([a-f0-9]+)$/))) { const r = runs.get(mr[1]); if (!r) return send(res, 404, { error: 'ไม่พบ' }); const { child, ...pub } = r; return send(res, 200, pub); }
+    if ((mr = p.match(/^\/api\/run\/([a-f0-9]+)\/stop$/)) && req.method === 'POST') { const r = runs.get(mr[1]); if (r && r.child) spawn('taskkill', ['/pid', String(r.child.pid), '/T', '/F'], { windowsHide: true }); return send(res, 200, { ok: true }); }
     // แนบไฟล์: บันทึกลง <โฟลเดอร์ที่งานจะทำ>/.office-attachments/ เพื่อให้น้องเปิดอ่านได้ (ส่งไฟล์มาเป็น body ดิบ)
     if (p === '/api/attach' && req.method === 'POST') {
       const dir = attachDir(url.searchParams.get('target') || '');
@@ -927,7 +973,8 @@ const server = http.createServer(async (req, res) => {
       if (tasks.some((x) => x.status === 'running' && x.sessionId === t.sessionId)) return send(res, 409, { error: 'แชทนี้กำลังทำงานอยู่ รอให้เสร็จก่อน' });
       chats();
       const root = tasks.find((x) => x.id === (t.parent || t.id)) || t;
-      const nt = startTask({ room: t.room, cwdOverride: t.cwd, resume: t.sessionId, noFork: true, parent: root.id, replyTitle: root.prompt.slice(0, 60), prompt: text.slice(0, 20000), mode: body.mode });
+      const allow = Array.isArray(body.allow) ? body.allow.map(String).filter((x) => /^[A-Za-z_][\w-]*(\(.{0,600}\))?$/s.test(x)) : null; // เช่น Bash(python x.py) · Write · WebFetch
+      const nt = startTask({ room: t.room, cwdOverride: t.cwd, resume: t.sessionId, noFork: true, parent: root.id, replyTitle: root.prompt.slice(0, 60), prompt: text.slice(0, 20000), mode: body.mode, allow });
       nt.sessionId = t.sessionId;
       return send(res, 200, publicTask(nt));
     }

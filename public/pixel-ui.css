@@ -340,3 +340,24 @@ html[data-theme=dark] .attchip.err{background:#4a1f25}
 .officeBox .offRow label{min-width:92px}
 .officeBox .offHint{font-size:11.5px;margin:2px 0 0}
 .hftlogo{cursor:pointer}
+
+/* ---------- ทำงานจากในแชท: ไฟล์ / รันคำสั่ง / ขอสิทธิ์ ---------- */
+#modal{z-index:30}
+.mdx code.flink,.mdv code.flink,.mdx .mdlink.flink{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.mdx code.flink:hover,.mdv code.flink:hover{background:#ffd23f!important;color:#2a1a12!important}
+.codebar{display:flex;gap:4px;flex-wrap:wrap;margin:-6px 0 8px}
+.codebar button{font-size:11.5px;padding:3px 9px}
+.runout{margin:0 0 10px;box-shadow:var(--fr2);background:#1d1426}
+.runout .rh{display:flex;align-items:center;gap:6px;padding:4px 8px;background:#2c2338;color:#ece9f7;font-size:12px}
+.runout .rh button{font-size:11px;padding:2px 8px}
+.runout pre{margin:0;padding:8px 10px;max-height:320px;overflow:auto;color:#ece9f7;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.denybox{margin:10px 0;padding:8px 10px;background:#fff6dc;box-shadow:0 -2px 0 0 #b77900,0 2px 0 0 #b77900,-2px 0 0 0 #b77900,2px 0 0 0 #b77900;font-family:"Prompt",sans-serif}
+.denybox .dh{font-weight:700;color:#8a5a00;font-size:13.5px}
+.denybox ul{margin:6px 0;padding-left:1.2em;font-size:12.5px}
+.denybox li{margin:3px 0;border:0!important;box-shadow:none!important;background:none!important;padding:0!important}
+.denybox code{background:#f1e2c6;padding:0 4px;font-size:11.5px;word-break:break-all}
+.denybox .da{display:flex;gap:4px;flex-wrap:wrap}
+.denybox .da button{font-size:12px;padding:4px 10px}
+html[data-theme=dark] .denybox{background:#3a2f12}
+html[data-theme=dark] .denybox .dh{color:#ffd27a}
+html[data-theme=dark] .denybox code{background:#4a3a1c;color:#ffd9a8}

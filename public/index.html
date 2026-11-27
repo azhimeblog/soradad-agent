@@ -38,7 +38,7 @@
   <select id="qbRoom"></select>
   <button type="button" id="qbAttach" title="แนบไฟล์ (หรือลากไฟล์มาวางตรงไหนก็ได้ / Ctrl+V รูป)">📎</button>
   <input id="qbText" data-attkey="qb" placeholder="สั่งงานด่วน… ลากไฟล์/ลิงก์มาวางได้ เช่น สรุปไฟล์นี้ให้หน่อย">
-  <select id="qbMode"><option value="read">👀 อ่านอย่างเดียว</option><option value="edit">✏️ แก้ไฟล์ได้</option></select>
+  <select id="qbMode"><option value="read">👀 อ่านอย่างเดียว</option><option value="edit">✏️ แก้ไฟล์ได้</option><option value="full">🔓 สิทธิ์เต็ม</option></select>
   <button type="submit">ส่งงาน ➤</button>
 </form>
 
@@ -71,6 +71,7 @@
     <div class="mode">
       <label><input type="radio" name="mode" value="read" checked> 👀 อ่าน/วิเคราะห์อย่างเดียว</label>
       <label><input type="radio" name="mode" value="edit"> ✏️ ให้สร้าง/แก้ไฟล์ในห้องนี้ได้</label>
+      <label><input type="radio" name="mode" value="full"> 🔓 สิทธิ์เต็ม — รันคำสั่ง ติดตั้ง และทำได้ทุกอย่างโดยไม่ต้องขอ</label>
     </div>
     <button id="tSend" class="primary">ส่งงาน ➤</button>
     <div id="live"></div>
@@ -113,7 +114,7 @@
         <div class="tcmdHead"><b>🚀 สั่งงานทีเดียวหลายแผนก</b><span class="muted" id="tPick"></span></div>
         <div class="sugg" id="tPresets"></div>
         <textarea id="tbPrompt" data-attkey="team" data-att="stage:team" rows="3" placeholder="พิมพ์คำสั่งครั้งเดียว ส่งให้น้องทุกแผนกที่ติ๊ก “สั่ง” ไว้ — แต่ละแผนกทำในโฟลเดอร์ของตัวเองพร้อมกัน"></textarea>
-        <div class="row"><select id="tbMode"><option value="read">👀 อ่าน/วิเคราะห์อย่างเดียว</option><option value="edit">✏️ ให้สร้าง/แก้ไฟล์ได้</option></select><button id="tbSave">⭐ บันทึกเป็นคำสั่งลัด</button><span style="flex:1"></span><button class="primary" id="tbSend">ส่งให้ทุกแผนกที่เลือก ➤</button></div>
+        <div class="row"><select id="tbMode"><option value="read">👀 อ่าน/วิเคราะห์อย่างเดียว</option><option value="edit">✏️ ให้สร้าง/แก้ไฟล์ได้</option><option value="full">🔓 สิทธิ์เต็ม (รันคำสั่ง/ติดตั้งได้)</option></select><button id="tbSave">⭐ บันทึกเป็นคำสั่งลัด</button><span style="flex:1"></span><button class="primary" id="tbSend">ส่งให้ทุกแผนกที่เลือก ➤</button></div>
       </div>
       <div id="tUploads"></div>
       <h4 class="bhd">📊 ผลงานที่สั่งพร้อมกัน (เทียบกันทีละแผนก)</h4>
@@ -130,6 +131,7 @@
 <script src="app.js"></script>
 <script src="attach.js"></script>
 <script src="chatview.js"></script>
+<script src="actions.js"></script>
 <script src="office.js"></script>
 <script src="life.js"></script>
 <script src="janitor.js"></script>
