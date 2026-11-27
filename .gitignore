@@ -1,0 +1,7 @@
+# ข้อมูลส่วนตัวของแต่ละเครื่อง (งาน, บัญชี, token YouTube) — ห้ามขึ้น git
+data/
+node_modules/
+dist/
+_backup/
+*.lnk
+*.log

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Office Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pixel-ui.css">
+<link rel="stylesheet" href="dark.css">
+<script>/* ธีม: จำค่าที่เลือก ถ้ายังไม่เคยเลือกให้ตามระบบ */ (function () { var t = null; try { t = localStorage.getItem('oa-theme'); } catch (e) {} if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = t; })();</script>
+<script>if (/[?&]wallpaper=1/.test(location.search)) document.documentElement.classList.add('wallpaper');</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="hftlogo">HOME<em>FIT</em>TOOLS</span><div class="sub"><b id="officeName" title="คลิกเพื่อเปลี่ยนชื่อออฟฟิศ">Office Agent</b><small id="rootName">…</small></div></div>
+  <div class="chips">
+    <span class="chip" id="chipRooms">0 ห้อง</span>
+    <span class="chip work" id="chipWorking">ว่างทุกคน</span>
+    <span class="chip" id="chipWaiting"></span>
+    <span class="chip" id="chipDone">วันนี้เสร็จ 0 งาน</span>
+  </div>
+  <div class="zoom">
+    <button id="zoomOut" title="ซูมออก">−</button><button id="zoomFit" title="พอดีจอ">⤢</button><button id="zoomIn" title="ซูมเข้า">+</button><button id="btnAcc" class="setbtn accbtn" title="บัญชี Claude ที่ใช้ทำงาน — คลิกเพื่อสลับ">👤 บัญชี</button><button id="btnTeam" class="setbtn teambtn" title="ภาพรวมทีม + สั่งงานหลายแผนก">👥 ทีม</button><button id="btnSettings" class="setbtn" title="ตั้งค่า">⚙️ ตั้งค่า</button>
+  </div>
+</header>
+<aside id="accPop" class="hidden"></aside>
+
+<main id="stage">
+  <svg id="office" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="hint">คลิกโซน/ตัวละครเพื่อดูไฟล์ · สั่งงาน · คลิกแมวเพื่อลูบหัว 🐱 · ลากเพื่อเลื่อน · ล้อเมาส์เพื่อซูม</div>
+  <aside id="filterPop" class="hidden"></aside>
+  <aside id="feed"><h4>กิจกรรมล่าสุด</h4><ul id="feedList"></ul></aside>
+</main>
+
+<form id="quickbar" autocomplete="off">
+  <select id="qbRoom"></select>
+  <button type="button" id="qbAttach" title="แนบไฟล์ (หรือลากไฟล์มาวางตรงไหนก็ได้ / Ctrl+V รูป)">📎</button>
+  <input id="qbText" data-attkey="qb" placeholder="สั่งงานด่วน… ลากไฟล์/ลิงก์มาวางได้ เช่น สรุปไฟล์นี้ให้หน่อย">
+  <select id="qbMode"><option value="read">👀 อ่านอย่างเดียว</option><option value="edit">✏️ แก้ไฟล์ได้</option></select>
+  <button type="submit">ส่งงาน ➤</button>
+</form>
+
+<aside id="panel" class="hidden">
+  <div class="phead">
+    <div class="avatar" id="pAvatar"></div>
+    <div class="ptitle"><b id="pName"></b><small id="pAgent"></small><small id="pPath" class="muted"></small></div>
+    <button class="icon" id="pClose" title="ปิด">✕</button>
+  </div>
+  <div class="profile" id="pProfile"></div>
+  <nav class="tabs">
+    <button data-tab="files" class="on">📁 ไฟล์</button>
+    <button data-tab="chats">💬 แชท <span id="badgeChat" class="badge hidden"></span></button>
+    <button data-tab="task">🚀 สั่งงาน</button>
+    <button data-tab="check">✅ เช็คงาน <span id="badgeRun" class="badge hidden"></span></button>
+  </nav>
+  <section id="tab-chats" class="tab">
+    <p class="muted" style="font-size:12.5px;margin:0 0 8px">แชท Claude Code ทุกแชทที่ทำงานในโฟลเดอร์นี้ (14 วันล่าสุด) — ดูได้อย่างเดียว ถ้าจะคุยต่อให้กลับไปที่แชทนั้นในแอป</p>
+    <ul class="tasks" id="chatList"></ul>
+  </section>
+  <section id="tab-files" class="tab on">
+    <div class="crumbs" id="crumbs"></div>
+    <div class="rowbtns"><button id="btnOpenFolder">📂 เปิดใน Explorer</button><button id="btnRefresh">↻ รีเฟรช</button><span style="flex:1"></span><button id="btnHideRoom" title="เอาห้องนี้ออกจากออฟฟิศ (โฟลเดอร์จริงไม่ถูกลบ แสดงกลับได้ในตั้งค่า)">🙈 ซ่อนห้องนี้</button></div>
+    <ul class="files" id="fileList"></ul>
+  </section>
+  <section id="tab-task" class="tab">
+    <label class="lbl">สั่งงานให้<span id="tAgent"></span></label>
+    <textarea id="tPrompt" data-attkey="task" rows="5" placeholder="พิมพ์งานที่ต้องการ เช่น อ่าน CSV ทั้งหมดแล้วสรุปยอดรวมรายเดือนเป็นตาราง"></textarea>
+    <div class="sugg" id="sugg"></div>
+    <div class="mode">
+      <label><input type="radio" name="mode" value="read" checked> 👀 อ่าน/วิเคราะห์อย่างเดียว</label>
+      <label><input type="radio" name="mode" value="edit"> ✏️ ให้สร้าง/แก้ไฟล์ในห้องนี้ได้</label>
+    </div>
+    <button id="tSend" class="primary">ส่งงาน ➤</button>
+    <div id="live"></div>
+  </section>
+  <section id="tab-check" class="tab">
+    <ul class="tasks" id="taskList"></ul>
+  </section>
+</aside>
+
+<div id="modal" class="hidden">
+  <div class="mbox">
+    <div class="mhead"><b id="mTitle"></b><div class="mbtns">
+      <button id="mTab">↗ แท็บใหม่</button><button id="mOpen">เปิดด้วยโปรแกรม</button><button id="mReveal">แสดงในโฟลเดอร์</button><button id="mShorts" class="hidden">📤 ส่งเข้าคิว Shorts</button><button id="mAsk">💬 ให้น้องช่วยดูไฟล์นี้</button><button class="icon" id="mClose">✕</button>
+    </div></div>
+    <div class="mbody" id="mBody"></div>
+  </div>
+</div>
+<div id="settings" class="hidden">
+  <div class="sbox">
+    <div class="mhead"><b>⚙️ ตั้งค่า · ตัวละครประจำห้อง</b><span style="flex:1"></span><button id="setTheme"></button><button id="styleToggle"></button><button class="icon" id="setClose">✕</button></div>
+    <div class="sbody">
+      <div class="setRooms" id="setRooms"></div>
+      <div class="setRight">
+        <div class="officeBox" id="officeBox"></div>
+        <div class="setInfo" id="setInfo"></div>
+        <div class="colorBox" id="colorBox"></div>
+        <div class="picker" id="picker"></div>
+        <p class="muted" style="font-size:12px;margin:8px 2px 0">เลือกตัวที่อยู่ห้องอื่น = สลับตัวละครระหว่าง 2 ห้อง (ตัวละครไม่ซ้ำกันเสมอ)</p>
+        <div class="roomMgr" id="roomMgr"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="team" class="hidden">
+  <div class="tbox">
+    <div class="mhead"><b>👥 ภาพรวมทีม</b><nav class="teamTabs" id="teamTabs"></nav><button id="teamEdit">✏️ จัดทีม</button><button class="icon" id="teamClose">✕</button></div>
+    <div class="tbody">
+      <div class="tcards" id="tCards"></div>
+      <div class="tcmd">
+        <div class="tcmdHead"><b>🚀 สั่งงานทีเดียวหลายแผนก</b><span class="muted" id="tPick"></span></div>
+        <div class="sugg" id="tPresets"></div>
+        <textarea id="tbPrompt" data-attkey="team" data-att="stage:team" rows="3" placeholder="พิมพ์คำสั่งครั้งเดียว ส่งให้น้องทุกแผนกที่ติ๊ก “สั่ง” ไว้ — แต่ละแผนกทำในโฟลเดอร์ของตัวเองพร้อมกัน"></textarea>
+        <div class="row"><select id="tbMode"><option value="read">👀 อ่าน/วิเคราะห์อย่างเดียว</option><option value="edit">✏️ ให้สร้าง/แก้ไฟล์ได้</option></select><button id="tbSave">⭐ บันทึกเป็นคำสั่งลัด</button><span style="flex:1"></span><button class="primary" id="tbSend">ส่งให้ทุกแผนกที่เลือก ➤</button></div>
+      </div>
+      <div id="tUploads"></div>
+      <h4 class="bhd">📊 ผลงานที่สั่งพร้อมกัน (เทียบกันทีละแผนก)</h4>
+      <div id="tBatches"></div>
+    </div>
+  </div>
+</div>
+<div id="chatView" class="hidden"></div>
+<div id="toast"></div>
+<script src="characters.js"></script>
+<script src="pixel.js"></script>
+<script src="pixel-chars.js"></script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+<script src="attach.js"></script>
+<script src="chatview.js"></script>
+<script src="office.js"></script>
+<script src="life.js"></script>
+<script src="team.js"></script>
+<script src="uploads.js"></script>
+</body>
+</html>

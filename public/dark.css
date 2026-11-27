@@ -1,0 +1,74 @@
+/* ================================================================
+   DARK MODE — โทนไม้เข้ม/ป่ากลางคืน (เปิดด้วย html[data-theme=dark])
+   โหลดหลัง pixel-ui.css · กรอบพิกเซลยังเป็นสีหมึกเข้ม เนื้อหาเป็นสีครีมอ่อน
+   ================================================================ */
+html[data-theme=dark]{
+  --paper:#251e18; --paper2:#30271f; --cream:#382e25; --line:#5b4a39; --muted:#b5a48e; --ink2:#dccbb2;
+  --ink:#0b0705; --wood:#e0a46a; --moss:#4f8a5a;
+  --txt:#efe4d1; --txt2:#fff3dd; --field:#1c1712; --hover:#43372c; --sel:#5a3d24;
+  color-scheme:dark;
+}
+html[data-theme=dark] body{color:var(--txt);background:#0d140f}
+html[data-theme=dark] #stage{background:radial-gradient(1100px 700px at 50% 40%,#1d3324 0%,#112018 55%,#070d09 100%)}
+
+/* ปุ่ม + ช่องกรอก */
+html[data-theme=dark] button{color:var(--txt);box-shadow:var(--fr2),inset -2px -3px 0 0 #0000004d,inset 2px 2px 0 0 #ffffff1f!important}
+html[data-theme=dark] button:hover{background:var(--hover)}
+html[data-theme=dark] button:active{box-shadow:var(--fr2),inset 2px 3px 0 0 #0000004d!important}
+html[data-theme=dark] input:not([type=checkbox]):not([type=radio]),html[data-theme=dark] select,html[data-theme=dark] textarea{background:var(--field)!important;color:var(--txt)}
+html[data-theme=dark] ::placeholder{color:#8e7f6c}
+html[data-theme=dark] .tabs button{background:#2b231c!important}
+html[data-theme=dark] .tabs button.on{background:var(--paper)!important}
+
+/* ข้อความทั่วไป */
+html[data-theme=dark] .muted,html[data-theme=dark] .files .meta,html[data-theme=dark] .tasks .sub,html[data-theme=dark] small{color:var(--muted)}
+html[data-theme=dark] .crumbs a,html[data-theme=dark] #feed h4,html[data-theme=dark] .roomMgr h4,html[data-theme=dark] .colorBox h4,html[data-theme=dark] .officeBox label{color:var(--wood)!important}
+html[data-theme=dark] .profile,html[data-theme=dark] .avatar,html[data-theme=dark] #pProfile{background:var(--cream)!important;color:var(--txt)}
+html[data-theme=dark] .avatar{box-shadow:var(--fr2),inset 0 -12px 0 0 #2e4a33!important;background:#3a5a3f!important}
+html[data-theme=dark] .profile .say,html[data-theme=dark] .setInfo .say{color:#ffa86b}
+
+/* พื้นหลังสีอ่อนที่ฝังไว้ → เข้ม */
+html[data-theme=dark] .tasks .res,html[data-theme=dark] .bcol,html[data-theme=dark] .convo,html[data-theme=dark] .tstat,html[data-theme=dark] .techeck label,html[data-theme=dark] .handoff{background:var(--field)!important}
+html[data-theme=dark] .files li:hover,html[data-theme=dark] .sr:hover,html[data-theme=dark] .fpi:hover,html[data-theme=dark] .picker .pk:hover{background:var(--hover)!important}
+html[data-theme=dark] .sr.on,html[data-theme=dark] .picker .pk.cur,html[data-theme=dark] #accPop .api.on{background:var(--sel)!important}
+html[data-theme=dark] .convo .text{background:#2c241d!important;color:var(--txt)}
+html[data-theme=dark] .uqw{background:#4a3a12;color:#ffe08a}
+html[data-theme=dark] .uqdone{background:#1f3a2a;color:#bdf0cf}
+html[data-theme=dark] .uqbar{background:#3a3027!important}
+html[data-theme=dark] .new{color:#fff!important}
+html[data-theme=dark] .mbody,html[data-theme=dark] .tbody,html[data-theme=dark] .sbody{background:var(--paper)!important}
+html[data-theme=dark] .mbody pre{color:var(--txt)}
+html[data-theme=dark] .mbody table td{color:var(--txt)}
+html[data-theme=dark] .nopreview{color:var(--muted)}
+html[data-theme=dark] .handoff .hhead,html[data-theme=dark] .phead{background:var(--paper2)}
+html[data-theme=dark] .skins .sw{box-shadow:var(--fr2)!important}
+
+/* Markdown (ผลงาน, ไฟล์ .md, แชท) */
+html[data-theme=dark] .mdx,html[data-theme=dark] .mdv,html[data-theme=dark] .cvcol .mdx{color:var(--txt)}
+html[data-theme=dark] .mdx h1,html[data-theme=dark] .mdx h2,html[data-theme=dark] .mdx h3,html[data-theme=dark] .mdx h4,html[data-theme=dark] .mdx h5,html[data-theme=dark] .mdx h6,
+html[data-theme=dark] .mdv h1,html[data-theme=dark] .mdv h2,html[data-theme=dark] .mdv h3,html[data-theme=dark] .mdv h4,html[data-theme=dark] .mdx b,html[data-theme=dark] .mdv b{color:var(--txt2)}
+html[data-theme=dark] .mdx code,html[data-theme=dark] .mdv code{background:#3b2a1c!important;color:#ffb37a}
+html[data-theme=dark] .mdx blockquote,html[data-theme=dark] .mdv blockquote{background:#33261b!important;color:#e6d6c0}
+html[data-theme=dark] .mdx th,html[data-theme=dark] .mdv th{background:var(--paper2)!important;color:var(--txt2)}
+html[data-theme=dark] .mdx th,html[data-theme=dark] .mdx td,html[data-theme=dark] .mdv th,html[data-theme=dark] .mdv td{border-color:var(--line)!important}
+html[data-theme=dark] .mdv tbody tr:nth-child(even){background:#2b231c}
+html[data-theme=dark] .mdx a,html[data-theme=dark] .mdv a,html[data-theme=dark] .mdx .mdlink,html[data-theme=dark] .mdv .mdlink{color:#82bfff;border-color:#82bfff}
+html[data-theme=dark] .mdv h2,html[data-theme=dark] .mdx h2{border-color:var(--line)}
+html[data-theme=dark] .mdbar{background:linear-gradient(var(--paper),var(--paper) 70%,transparent)!important}
+
+/* แชทเต็มจอ */
+html[data-theme=dark] .cvbox{background:#1f1914}
+html[data-theme=dark] .cvu .mdx{background:#3b3128;color:var(--txt)}
+html[data-theme=dark] .cvtools{color:#c9b9a2}
+html[data-theme=dark] .cvtools>summary{background:#2c241d;box-shadow:inset 0 0 0 2px var(--line)}
+html[data-theme=dark] .cvtools[open]{background:#251e18}
+html[data-theme=dark] .cvtool .tn{color:#8cc4ff}
+html[data-theme=dark] .cvcompose{background:var(--paper)}
+
+/* ป้ายสถานะให้อ่านง่ายบนพื้นเข้ม */
+html[data-theme=dark] .pill.idle{background:#4a3f33!important;color:var(--txt)!important}
+html[data-theme=dark] .chip{background:#0f1a12!important}
+
+/* ปุ่มสลับธีม */
+#btnTheme{background:#3b3550!important;color:#fff!important}
+html[data-theme=dark] #btnTheme{background:#d9a441!important;color:#2a1a12!important}
