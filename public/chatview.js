@@ -116,12 +116,13 @@ function renderCompose() {
   const attTarget = CV.kind === 'task' && meta.latest ? 'task:' + meta.latest.id : 'chat:' + CV.id;
   box.innerHTML = `<div class="cvcomp"><textarea id="cvText" rows="3" data-attkey="cv:${esc(CV.id)}" data-att="${esc(attTarget)}" placeholder="${meta.running ? 'น้องกำลังทำงานอยู่ — รอให้เสร็จก่อนค่อยพิมพ์ต่อ' : !meta.canReply ? 'งานเก่านี้คุยต่อไม่ได้ (ไม่มีแชท)' : 'พิมพ์คุยต่อ… (Ctrl+Enter เพื่อส่ง)'}" ${disabled ? 'disabled' : ''}>${esc(d.text)}</textarea>
     <div class="row"><select id="cvMode" ${disabled ? 'disabled' : ''}><option value="read" ${d.mode !== 'edit' ? 'selected' : ''}>👀 อ่าน/วิเคราะห์อย่างเดียว</option><option value="edit" ${d.mode === 'edit' ? 'selected' : ''}>✏️ ให้สร้าง/แก้ไฟล์ได้</option></select>
-      <span class="muted cvacc">👤 ${esc(accNameNow())}${CV.kind === 'chat' ? ' · ตอบจากที่นี่จะแยกเป็นงานใหม่ที่จำแชทนี้' : ''}</span><button class="primary" id="cvSend" ${disabled ? 'disabled' : ''}>ส่ง ➤</button></div></div>`;
+      <span class="muted cvacc">👤 ${esc(accNameNow())}${CV.kind === 'chat' ? ' · ตอบจากที่นี่จะแยกเป็นงานใหม่ที่จำแชทนี้' : ''}</span>${CV.kind === 'chat' && meta.chat && meta.chat.appLink ? '<button id="cvSendApp" title="คัดลอกข้อความแล้วเปิดแชทนี้ในแอป Claude — กด Ctrl+V แล้ว Enter">💬 ส่งในแอป Claude</button>' : ''}<button class="primary" id="cvSend" ${disabled ? 'disabled' : ''}>ส่ง ➤</button></div></div>`;
   const ta = $('#cvText'), sel = $('#cvMode');
   const keep = () => { state.replyDrafts[key] = { text: ta.value, mode: sel.value }; };
   ta.oninput = keep; sel.onchange = keep;
   ta.onkeydown = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#cvSend').click(); };
   $('#cvSend').onclick = sendFromChatView;
+  const sa = $('#cvSendApp'); if (sa) sa.onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); sendInClaudeApp(CV.id, $('#cvText')); };
   if (!disabled) setTimeout(() => ta.focus(), 30);
 }
 async function sendFromChatView() {

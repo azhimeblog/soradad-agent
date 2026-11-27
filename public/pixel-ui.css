@@ -333,3 +333,10 @@ html[data-theme=dark] .attchip.err{background:#4a1f25}
 .sparkle{animation:spark .9s steps(3) forwards}
 @keyframes spark{0%{opacity:1;transform:scale(.6)}60%{opacity:1}100%{opacity:0}}
 .sparkle{transform-box:fill-box;transform-origin:center}
+
+/* ชื่อออฟฟิศ + โลโก้ในตั้งค่า */
+.officeBox{flex-direction:column;align-items:stretch}
+.officeBox .offRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.officeBox .offRow label{min-width:92px}
+.officeBox .offHint{font-size:11.5px;margin:2px 0 0}
+.hftlogo{cursor:pointer}

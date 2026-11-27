@@ -305,22 +305,41 @@ async function retryOnOtherAccount(t) {
 }
 
 // ---------- ชื่อออฟฟิศ ----------
+// โลโก้ (เดิม HOMEFITTOOLS): *คำ* = ไฮไลต์สีส้ม เช่น HOME*FIT*TOOLS
+const DEFAULT_BRAND = 'HOME*FIT*TOOLS';
+const brandText = () => (state.office && state.office.brand) || DEFAULT_BRAND;
+const brandHTML = (b, tag = 'em') => esc(b).replace(/\*([^*]+)\*/g, `<${tag}>$1</${tag}>`);
+const brandPlain = (b) => b.replace(/\*/g, '');
 function applyOfficeName() {
   const n = (state.office && state.office.name) || 'Office Agent';
   $('#officeName').textContent = n; document.title = n;
+  const logo = document.querySelector('.hftlogo');
+  if (logo) { logo.innerHTML = brandHTML(brandText()); logo.title = 'คลิกเพื่อแก้โลโก้'; }
 }
-async function renameOffice(name) {
-  try { state.office = await api('/api/office', { body: { name } }); applyOfficeName(); render(); toast(`ตั้งชื่อออฟฟิศเป็น “${(state.office.name || 'Office Agent')}” แล้ว 🏠`); }
-  catch (e) { toast('เปลี่ยนชื่อไม่ได้: ' + e.message); }
+async function saveOffice(patch, msg) {
+  try { state.office = await api('/api/office', { body: patch }); applyOfficeName(); render(); renderOfficeBox(true); toast(msg()); }
+  catch (e) { toast('บันทึกไม่ได้: ' + e.message); }
 }
+const renameOffice = (name) => saveOffice({ name }, () => `ตั้งชื่อออฟฟิศเป็น “${state.office.name || 'Office Agent'}” แล้ว 🏠`);
+const rebrand = (brand) => saveOffice({ brand }, () => `เปลี่ยนโลโก้เป็น “${brandPlain(brandText())}” แล้ว ✨`);
 $('#officeName').onclick = () => { const n = prompt('ตั้งชื่อออฟฟิศ (เว้นว่าง = Office Agent)', (state.office && state.office.name) || ''); if (n !== null) renameOffice(n); };
-function renderOfficeBox() {
+document.querySelector('.hftlogo').onclick = () => { const n = prompt('แก้โลโก้ (ใส่ *คำ* เพื่อให้คำนั้นเป็นสีส้ม เช่น HOME*FIT*TOOLS · เว้นว่าง = ค่าเดิม)', (state.office && state.office.brand) || DEFAULT_BRAND); if (n !== null) rebrand(n); };
+function renderOfficeBox(force) {
   const box = $('#officeBox'); if (!box) return;
-  if (box.dataset.ready) { const inp = box.querySelector('input'); if (document.activeElement !== inp) inp.value = (state.office && state.office.name) || ''; return; }
+  if (box.dataset.ready && !force) {
+    const a = $('#offName'), b = $('#offBrand');
+    if (document.activeElement !== a) a.value = (state.office && state.office.name) || '';
+    if (document.activeElement !== b) b.value = (state.office && state.office.brand) || '';
+    return;
+  }
   box.dataset.ready = 1;
-  box.innerHTML = `<label>🏠 ชื่อออฟฟิศ</label><input id="offName" maxlength="40" placeholder="Office Agent" value="${esc((state.office && state.office.name) || '')}"><button id="offSave">บันทึก</button>`;
+  box.innerHTML = `<div class="offRow"><label>🏠 ชื่อออฟฟิศ</label><input id="offName" maxlength="40" placeholder="Office Agent" value="${esc((state.office && state.office.name) || '')}"><button id="offSave">บันทึก</button></div>
+    <div class="offRow"><label>✨ โลโก้</label><input id="offBrand" maxlength="30" placeholder="${DEFAULT_BRAND}" value="${esc((state.office && state.office.brand) || '')}"><button id="offBrandSave">บันทึก</button></div>
+    <p class="muted offHint">โลโก้: ใส่ *คำ* ให้เป็นสีส้ม เช่น HOME*FIT*TOOLS · เว้นว่าง = ใช้ค่าเดิม · ถ้ายังไม่ตั้งชื่อออฟฟิศ ป้ายไม้บนผนังจะแสดงโลโก้นี้</p>`;
   $('#offSave').onclick = () => renameOffice($('#offName').value);
   $('#offName').onkeydown = (e) => { if (e.key === 'Enter') renameOffice($('#offName').value); };
+  $('#offBrandSave').onclick = () => rebrand($('#offBrand').value);
+  $('#offBrand').onkeydown = (e) => { if (e.key === 'Enter') rebrand($('#offBrand').value); };
 }
 
 // ---------- สีตัวละคร ----------
@@ -439,13 +458,14 @@ function renderChatList() {
     ${state.handoff && state.handoff.id === c.id ? `<div class="handoff"><div class="hhead"><b>📋 สรุปส่งต่อ (คัดลอกแล้ว — ไปวางในแชทใหม่ได้เลย)</b><span style="flex:1"></span><button data-hcopy="${c.id}">คัดลอกอีกครั้ง</button><button data-htask="${c.id}">🚀 ใช้สั่งงานในออฟฟิศ</button><button class="icon" data-hclose="1">✕</button></div><div class="mdx">${mdToHtml(state.handoff.markdown)}</div></div>` : ''}
     <div class="replyBox hidden" data-box="${c.id}">
       <textarea rows="3" data-attkey="chat:${c.id}" data-att="chat:${c.id}" placeholder="พิมพ์คำตอบ/คำสั่งต่อ — น้องจะจำบริบทแชทนี้แล้วทำต่อให้ (ลากไฟล์มาวางได้)"></textarea>
-      <div class="row"><select><option value="read">👀 อ่าน/วิเคราะห์อย่างเดียว</option><option value="edit">✏️ ให้สร้าง/แก้ไฟล์ได้</option></select><span style="flex:1"></span><button class="primary" data-send="${c.id}">ส่ง ➤</button></div>
+      <div class="row"><select><option value="read">👀 อ่าน/วิเคราะห์อย่างเดียว</option><option value="edit">✏️ ให้สร้าง/แก้ไฟล์ได้</option></select><span style="flex:1"></span>${c.appLink ? `<button data-sendapp="${c.id}" title="คัดลอกข้อความแล้วเปิดแชทนี้ในแอป Claude — กด Ctrl+V แล้ว Enter ข้อความจะไปอยู่ในแชทเดิมในแอป">💬 ส่งในแอป Claude</button>` : ''}<button class="primary" data-send="${c.id}" title="ให้น้องทำต่อที่นี่ (แยกเป็นงานใหม่ ผลอยู่ใน Office Agent)">ส่ง ➤</button></div>
       <p class="muted note">จะแยกทำเป็นงานใหม่ที่จำบริบทแชทเดิมทั้งหมด (แชทเดิมในแอปไม่ถูกแก้) ผลดูได้ในแท็บ 🚀 สั่งงาน / ✅ เช็คงาน — งานที่ต้องใช้เบราว์เซอร์ควรตอบในแอปแทน</p>
     </div>
     <div class="more"></div></li>`).join('') : '<li class="empty" style="border:0">ยังไม่มีแชทในโฟลเดอร์นี้ (14 วันล่าสุด)</li>';
   $('#chatList').querySelectorAll('.top').forEach((el) => el.onclick = () => expandChat(el.parentElement.dataset.id, true));
   $('#chatList').querySelectorAll('[data-reply]').forEach((b) => b.onclick = () => { const box = $(`#chatList [data-box="${b.dataset.reply}"]`); box.classList.toggle('hidden'); if (!box.classList.contains('hidden')) box.querySelector('textarea').focus(); });
   $('#chatList').querySelectorAll('[data-send]').forEach((b) => b.onclick = () => replyToChat(b.dataset.send));
+  $('#chatList').querySelectorAll('[data-sendapp]').forEach((b) => b.onclick = () => { const box = $(`#chatList [data-box="${b.dataset.sendapp}"]`); sendInClaudeApp(b.dataset.sendapp, box.querySelector('textarea')); });
   $('#chatList').querySelectorAll('[data-cont]').forEach((b) => b.onclick = async () => {
     try { await api(`/api/chats/${b.dataset.cont}/continue`, { body: {} }); toast('เปิด Terminal แล้ว — แชทเดิมกำลังโหลด (ถ้ายังไม่ล็อกอิน พิมพ์ /login ในหน้าต่างนั้น)'); }
     catch (e) { toast('เปิดไม่ได้: ' + e.message); }
@@ -464,6 +484,18 @@ function renderChatList() {
   $('#chatList').querySelectorAll('[data-hclose]').forEach((b) => b.onclick = () => { state.handoff = null; renderChatList(); });
   open.forEach((id) => expandChat(id));
   for (const [id, text, mode, focus] of drafts) { const b = $(`#chatList [data-box="${id}"]`); if (!b) continue; b.classList.remove('hidden'); b.querySelector('textarea').value = text; b.querySelector('select').value = mode; if (focus) b.querySelector('textarea').focus(); }
+}
+// ตอบในแชทเดิมของแอป Claude: แอปไม่ให้โปรแกรมอื่นใส่ข้อความเข้าแชทได้ → คัดลอกข้อความ (รวมไฟล์แนบ) แล้วเปิดแชทนั้นในแอป ให้กด Ctrl+V + Enter
+async function sendInClaudeApp(chatId, ta) {
+  const c = state.chats.find((x) => x.id === chatId);
+  if (!c || !c.appLink) return toast('หาแชทนี้ในแอป Claude ไม่เจอ (แชทเก่าหรือเปิดจาก Terminal)');
+  const text = Attach.take('chat:' + chatId, ta ? ta.value : '');
+  if (text == null) return;
+  if (!text.trim()) return toast('พิมพ์ข้อความก่อนนะ');
+  await copyText(text);
+  if (ta) { ta.value = ''; ta.dispatchEvent(new Event('input', { bubbles: true })); }
+  location.href = c.appLink; // เปิดแชทนี้ในแอป Claude
+  toast('คัดลอกข้อความแล้ว 📋 ในแอป Claude กด Ctrl+V แล้ว Enter ได้เลย', 6000);
 }
 async function copyText(s) {
   try { await navigator.clipboard.writeText(s); return true; }

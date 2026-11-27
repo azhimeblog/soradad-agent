@@ -656,7 +656,11 @@ function render() {
   svg += put(wallsSprite(FW, FD, backWins, leftWins, `${FW}|${FD}`), 0, 0);
   const oName = state.office && state.office.name;
   svg += oName ? wallText(0.85, 2.12, esc(oName), Math.max(6, Math.min(12, Math.floor(96 / (oName.length * 0.62)))), '#4e2f19', 'brandtxt')
-    : wallText(0.85, 2.12, 'HOME<tspan fill="#FD5003">FIT</tspan>TOOLS', 12, '#4e2f19', 'brandtxt');
+    : (() => { // ยังไม่ตั้งชื่อออฟฟิศ → ป้ายแสดงโลโก้ (*คำ* = สีส้ม)
+      const b = typeof brandText === 'function' ? brandText() : 'HOME*FIT*TOOLS';
+      const plain = b.replace(/\*/g, '');
+      return wallText(0.85, 2.12, esc(b).replace(/\*([^*]+)\*/g, '<tspan fill="#FD5003">$1</tspan>'), Math.max(6, Math.min(12, Math.floor(96 / (plain.length * 0.62)))), '#4e2f19', 'brandtxt');
+    })();
   svg += wallText(0.9, 1.7, 'HOME OFFICE · IN THE WOODS', 5.5, '#7a4a2a', 'subtxt');
   { const [kx, ky] = P(0, Y0 + 0.9, 2.45); svg += `<g transform="matrix(0.894 -0.447 0 1 ${Math.round(kx)} ${Math.round(ky)})"><rect x="-8" y="-8" width="16" height="16" fill="#f4ece0" stroke="#4e2f19" stroke-width="2"/><path d="M0,0 V-5 M0,0 H4" stroke="#3a2414" stroke-width="1.5"/></g>`; }
   // วัตถุทั้งหมด → เรียงตามความลึก

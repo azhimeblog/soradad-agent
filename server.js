@@ -804,6 +804,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/office' && req.method === 'POST') {
       const body = await readBody(req);
       if (typeof body.name === 'string') office.name = body.name.replace(/[\x00-\x1f<>]/g, '').trim().slice(0, 40);
+      if (typeof body.brand === 'string') office.brand = body.brand.replace(/[\x00-\x1f<>]/g, '').trim().slice(0, 30); // โลโก้มุมซ้ายบน (*คำ* = สีส้ม)
       saveOffice(); broadcast({ type: 'office', office });
       return send(res, 200, office);
     }
