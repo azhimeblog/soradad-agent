@@ -423,7 +423,7 @@
   }
 
   // พี่นัท — พนักงานทำความสะอาดประจำออฟฟิศ (ไม่ผูกกับห้องไหน)
-  const NUT = { key: 'npc-nut', name: 'พี่นัท', th: 'พนักงานทำความสะอาดประจำออฟฟิศ', body: '#5fa8d3', accent: '#5fa8d3', acc: ['cap'], human: { g: 'm', skin: '#d9a070', hair: '#2d1d14', style: 'short', shirt: '#5fa8d3', pants: '#3d4a63' } };
+  const NUT = { key: 'npc-nut', name: 'พี่นัท', th: 'พนักงานทำความสะอาดประจำออฟฟิศ', body: '#5fa8d3', accent: '#5fa8d3', acc: ['bandana'], human: { g: 'm', skin: '#d9a070', hair: '#2d1d14', style: 'short', shirt: '#5fa8d3', pants: '#3d4a63' } };
   root.PIXC = { NUT, POSES, frame, CATS, catFrame, STYLE, defaultsOf, SKINS: ['#f6d5b8', '#f1c7a0', '#e0ac80', '#c98e62', '#a8714d', '#7a4e33'] };
   root.charSVG = charSVG; // แทนตัวเดิมจาก characters.js
 })(window);

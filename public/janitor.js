@@ -53,9 +53,8 @@
     const g = dirtLayer(); if (!g) return;
     const [sx, sy] = P(x, y, 0.2);
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    s.setAttribute('class', 'sparkle');
     s.setAttribute('transform', `translate(${Math.round(sx)},${Math.round(sy)})`);
-    s.innerHTML = '<rect x="-1" y="-6" width="2" height="12" fill="#fff6b0"/><rect x="-6" y="-1" width="12" height="2" fill="#fff6b0"/><rect x="5" y="-9" width="2" height="2" fill="#ffffff"/><rect x="-8" y="4" width="2" height="2" fill="#ffffff"/>';
+    s.innerHTML = '<g class="sparkle"><rect x="-1" y="-6" width="2" height="12" fill="#fff6b0"/><rect x="-6" y="-1" width="12" height="2" fill="#fff6b0"/><rect x="5" y="-9" width="2" height="2" fill="#ffffff"/><rect x="-8" y="4" width="2" height="2" fill="#ffffff"/></g>';
     g.appendChild(s);
     setTimeout(() => s.remove(), 900);
   }

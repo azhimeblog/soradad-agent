@@ -686,6 +686,7 @@ function render() {
     // แมวตัวเล็ก อาจโดนป้ายชื่อลอยทับ → เช็คทุกชั้นใต้เมาส์ก่อน
     const under = document.elementsFromPoint(e.clientX, e.clientY).slice(0, 6).map((x) => x.closest && x.closest('[data-cat]')).find(Boolean);
     if (under && window.petCat) return petCat(+under.dataset.cat);
+    if (e.target.closest('[data-npc]') && window.pokeNpc) return pokeNpc();
     const t = e.target.closest('[data-room]');
     if (t) return openRoom(t.dataset.room);
     if (e.target.closest('[data-add]')) addRoom();

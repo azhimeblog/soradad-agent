@@ -327,3 +327,9 @@ html[data-theme=dark] .attchip.err{background:#4a1f25}
 
 /* ซูมออกไกล → ซ่อนป้ายชื่อ/ชื่อห้องบนพื้น (บับเบิลสถานะยังแสดง) */
 #office.far .sign,#office.far .ftxt{display:none}
+
+/* พี่นัท + ประกายตอนเก็บขยะ */
+.npc{cursor:pointer}
+.sparkle{animation:spark .9s steps(3) forwards}
+@keyframes spark{0%{opacity:1;transform:scale(.6)}60%{opacity:1}100%{opacity:0}}
+.sparkle{transform-box:fill-box;transform-origin:center}
