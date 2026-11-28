@@ -41,6 +41,7 @@
       <div class="ncards">${card('discord')}${card('telegram')}</div>
       <div class="nopts">
         <div><b>แจ้งเมื่อ</b> <label><input type="checkbox" data-ev="done" ${ev.done ? 'checked' : ''}> ✅ งานเสร็จ</label> <label><input type="checkbox" data-ev="error" ${ev.error ? 'checked' : ''}> ⚠️ ไม่สำเร็จ</label> <label><input type="checkbox" data-ev="plan" ${ev.plan ? 'checked' : ''}> 📋 แผนรออนุมัติ</label> <label><input type="checkbox" data-ev="level" ${ev.level ? 'checked' : ''}> 🎉 เลเวลอัป</label> <label title="แชท Claude Code ที่คุณคุยอยู่ (เช่นในแอป Claude) ตอบเสร็จแล้วรอคุณ"><input type="checkbox" data-ev="chat" ${ev.chat ? 'checked' : ''}> 💬 แชท Claude ตอบเสร็จ</label></div>
+        <div><label title="รูป/วิดีโอที่คำตอบพูดถึง (เฉพาะไฟล์ในโฟลเดอร์ของงานนั้น สูงสุด 4 ไฟล์) แนบไปกับแจ้งเตือน"><input type="checkbox" data-n="media" ${N.media ? 'checked' : ''}> 🖼️ แนบรูป/วิดีโอในแจ้งเตือน</label> <small class="muted">เฉพาะไฟล์ในโฟลเดอร์ของงานนั้น · Discord รวม ≤ 9.5 MB · Telegram รูป ≤ 10 MB วิดีโอ ≤ 50 MB</small></div>
         <div><b>งานใหม่ที่สั่งจากแชท</b> <select data-n="remoteMode">${['read', 'plan', 'edit'].concat(N.remoteFull ? ['full'] : []).map((m) => `<option value="${m}" ${N.remoteMode === m ? 'selected' : ''}>${MODE[m]}</option>`).join('')}</select>
           <label title="อนุญาตให้งานจากแชทใช้สิทธิ์เต็ม (รันคำสั่ง/ติดตั้งได้) — ถ้าบัญชีแชทหลุด คนอื่นสั่งเครื่องคุณได้"><input type="checkbox" data-n="remoteFull" ${N.remoteFull ? 'checked' : ''}> อนุญาต 🔓 สิทธิ์เต็มจากแชท</label></div>
         <small class="muted">token เก็บในเครื่องที่ ${esc(N.secretFile)} (นอกโฟลเดอร์โปรเจกต์และ OneDrive)</small>
@@ -69,6 +70,7 @@
     const t = e.target;
     if (t.dataset.ev) return post({ events: { [t.dataset.ev]: t.checked } });
     if (t.dataset.n === 'enabled') return post({ [t.closest('[data-svc]').dataset.svc]: { enabled: t.checked } });
+    if (t.dataset.n === 'media') return post({ media: t.checked }, t.checked ? 'แนบรูปในแจ้งเตือนแล้ว' : 'ปิดแนบรูปแล้ว');
     if (t.dataset.n === 'remoteMode') return post({ remoteMode: t.value }, 'ตั้งโหมดงานจากแชทแล้ว');
     if (t.dataset.n === 'remoteFull') {
       if (t.checked && !confirm('อนุญาตให้งานที่สั่งจากแชทใช้ 🔓 สิทธิ์เต็ม (รันคำสั่ง ติดตั้งโปรแกรม แก้ไฟล์ได้ทุกอย่าง)?\n\nถ้ามีคนเข้าบัญชี Discord/Telegram ของคุณได้ เขาจะสั่งเครื่องนี้ได้')) { t.checked = false; return; }

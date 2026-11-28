@@ -19,7 +19,7 @@ module.exports = function createNotify(D) {
     discord: { token: '', enabled: true, chatId: '', userIds: [], userName: '', botName: '', botId: '' },
     telegram: { token: '', enabled: true, chatId: '', userIds: [], userName: '', botName: '' },
     events: { done: true, error: true, plan: true, level: true, chat: true },
-    remoteMode: 'plan', remoteFull: false,
+    remoteMode: 'plan', remoteFull: false, media: true,
   };
   let cfg = JSON.parse(JSON.stringify(DEF));
   try { const j = JSON.parse(fs.readFileSync(CFG_FILE, 'utf8')); cfg = { ...cfg, ...j, discord: { ...cfg.discord, ...(j.discord || {}) }, telegram: { ...cfg.telegram, ...(j.telegram || {}) }, events: { ...cfg.events, ...(j.events || {}) } }; } catch {}
@@ -34,7 +34,7 @@ module.exports = function createNotify(D) {
 
   function publicCfg() {
     const pub = (s) => ({ enabled: cfg[s].enabled, hasToken: !!cfg[s].token, paired: !!(cfg[s].chatId && cfg[s].userIds.length), userName: cfg[s].userName, botName: cfg[s].botName, botId: cfg[s].botId || '', state: status[s].state, error: status[s].error, last: status[s].last || null, pairing: pairing[s] && pairing[s].until > Date.now() ? { code: pairing[s].code, until: pairing[s].until } : null });
-    return { discord: pub('discord'), telegram: pub('telegram'), events: cfg.events, remoteMode: cfg.remoteMode, remoteFull: !!cfg.remoteFull, secretFile: CFG_FILE };
+    return { discord: pub('discord'), telegram: pub('telegram'), events: cfg.events, remoteMode: cfg.remoteMode, remoteFull: !!cfg.remoteFull, media: cfg.media !== false, secretFile: CFG_FILE };
   }
 
   // ---------- ส่งข้อความ ----------
@@ -61,13 +61,60 @@ module.exports = function createNotify(D) {
     return j.result && String(j.result.message_id);
   }
   const SEND = { discord: sendDiscord, telegram: sendTelegram };
-  async function broadcastMsg(text, taskId) {
+
+  // ---------- แนบรูป/วิดีโอ ----------
+  const MB = 1024 * 1024, mb = (n) => (n / MB).toFixed(1) + ' MB';
+  const fileBlob = (f) => new Blob([fs.readFileSync(f.abs)]);
+  const tooBigNote = (list) => (list.length ? '\n📎 ไฟล์ใหญ่เกินส่ง: ' + list.map((f) => `${f.name} (${mb(f.size)})`).join(', ') : '');
+  // Discord: แนบในข้อความเดียวกัน (รวมไม่เกิน ~9.5 MB ตามลิมิตบอท) — ตอบกลับข้อความนี้ได้เหมือนเดิม
+  async function sendDiscordMedia(text, media) {
+    let sum = 0; const pick = [], big = [];
+    for (const f of media) { if (sum + f.size <= 9.5 * MB) { pick.push(f); sum += f.size; } else big.push(f); }
+    if (!pick.length) return [await sendDiscord(text + tooBigNote(big))];
+    const fd = new FormData();
+    fd.append('payload_json', JSON.stringify({ content: clip(text + tooBigNote(big), 1950), allowed_mentions: { parse: [] }, attachments: pick.map((f, i) => ({ id: i, filename: f.name })) }));
+    pick.forEach((f, i) => fd.append(`files[${i}]`, fileBlob(f), f.name));
+    try {
+      const j = await http(`${DISCORD_API}/channels/${cfg.discord.chatId}/messages`, { method: 'POST', headers: { Authorization: `Bot ${cfg.discord.token}`, 'User-Agent': dHeaders()['User-Agent'] }, body: fd, timeout: 120000 });
+      return [j.id];
+    } catch (e) { log('discord', 'แนบไฟล์ไม่ได้:', e.message); return [await sendDiscord(text + `\n📎 แนบรูปไม่สำเร็จ (${e.message})`)]; }
+  }
+  // Telegram: ข้อความก่อน แล้วส่งรูป/วิดีโอตอบใต้ข้อความนั้น (รูป ≤ 10 MB · วิดีโอ ≤ 50 MB)
+  async function sendTelegramMedia(text, media) {
+    const ok = media.filter((f) => f.size <= (f.video ? 50 : 10) * MB), big = media.filter((f) => !ok.includes(f));
+    const id = await sendTelegram(text + tooBigNote(big)); const ids = [id];
+    if (!ok.length) return ids;
+    const api = (m) => `${TELEGRAM_API}/bot${cfg.telegram.token}/${m}`;
+    const reply = JSON.stringify({ message_id: Number(id), allow_sending_without_reply: true });
+    const one = async (f, asDoc) => {
+      const fd = new FormData(); const kind = asDoc ? 'document' : f.video ? 'video' : 'photo';
+      fd.append('chat_id', cfg.telegram.chatId); fd.append('reply_parameters', reply); fd.append(kind, fileBlob(f), f.name);
+      const j = await http(api(asDoc ? 'sendDocument' : f.video ? 'sendVideo' : 'sendPhoto'), { method: 'POST', body: fd, timeout: 120000 });
+      return j.result && String(j.result.message_id);
+    };
+    try {
+      if (ok.length === 1) { try { ids.push(await one(ok[0])); } catch { ids.push(await one(ok[0], true)); } return ids; }
+      const fd = new FormData();
+      fd.append('chat_id', cfg.telegram.chatId); fd.append('reply_parameters', reply);
+      fd.append('media', JSON.stringify(ok.map((f, i) => ({ type: f.video ? 'video' : 'photo', media: `attach://f${i}` }))));
+      ok.forEach((f, i) => fd.append(`f${i}`, fileBlob(f), f.name));
+      try { const j = await http(api('sendMediaGroup'), { method: 'POST', body: fd, timeout: 180000 }); for (const m of j.result || []) ids.push(String(m.message_id)); }
+      catch { for (const f of ok) { try { ids.push(await one(f, true)); } catch (e) { log('telegram', 'แนบไฟล์ไม่ได้:', f.name, e.message); } } } // รูปทรงแปลก/ใหญ่ → ส่งเป็นไฟล์แทน
+    } catch (e) { log('telegram', 'แนบไฟล์ไม่ได้:', e.message); }
+    return ids;
+  }
+  const SEND_MEDIA = { discord: sendDiscordMedia, telegram: sendTelegramMedia };
+  async function broadcastMsg(text, taskId, media) {
+    const files = cfg.media !== false && Array.isArray(media) ? media.slice(0, 4) : [];
     for (const s of ['discord', 'telegram']) {
       const c = cfg[s]; if (!c.enabled || !c.token || !c.chatId) continue;
-      try { const id = await SEND[s](text); if (id && taskId) { msgMap[`${s}:${id}`] = taskId; saveMap(); } }
-      catch (e) { status[s].error = 'ส่งข้อความไม่ได้: ' + e.message; log(s, e.message); changed(); }
+      try {
+        const ids = files.length ? await SEND_MEDIA[s](text, files) : [await SEND[s](text)];
+        if (taskId) { for (const id of ids) if (id) msgMap[`${s}:${id}`] = taskId; saveMap(); } // ตอบกลับที่รูปก็สั่งต่อได้
+      } catch (e) { status[s].error = 'ส่งข้อความไม่ได้: ' + e.message; log(s, e.message); changed(); }
     }
   }
+  const mediaFor = (text, cwd, extra) => { try { return cfg.media !== false && D.mediaOf ? D.mediaOf(text, cwd, extra) : []; } catch { return []; } };
 
   // ---------- เหตุการณ์จากออฟฟิศ ----------
   function taskText(t) {
@@ -89,7 +136,7 @@ module.exports = function createNotify(D) {
     if (t.status === 'error' && /ถูกหยุดโดยผู้ใช้/.test(t.error || '')) return;
     const ev = t.mode === 'plan' && t.status === 'done' ? 'plan' : t.status === 'done' ? 'done' : 'error';
     if (!cfg.events[ev]) return;
-    broadcastMsg(taskText(t), t.id);
+    broadcastMsg(taskText(t), t.id, ev === 'done' ? mediaFor(t.result, t.cwd, t.media) : []);
   }
   const chatSent = {}; // กันแจ้งแชทเดิมถี่เกิน
   function onChat(c) {
@@ -103,7 +150,7 @@ module.exports = function createNotify(D) {
 
 ${clip(c.lastText || '', 1300)}
 
-↩️ ตอบกลับข้อความนี้เพื่อสั่งต่อในแชทนี้ (น้องจำบริบทเดิม · แยกเป็นแชทใหม่ ไม่แก้แชทเดิมในแอป)`, 'chat:' + c.id);
+↩️ ตอบกลับข้อความนี้เพื่อสั่งต่อในแชทนี้ (น้องจำบริบทเดิม · แยกเป็นแชทใหม่ ไม่แก้แชทเดิมในแอป)`, 'chat:' + c.id, mediaFor(c.lastText, c.cwd));
   }
   function onLevel(room, level, title) {
     if (!cfg.events.level) return;
@@ -288,6 +335,7 @@ ${clip(c.lastText || '', 1300)}
     if (b.events) for (const k of Object.keys(cfg.events)) if (typeof b.events[k] === 'boolean') cfg.events[k] = b.events[k];
     if (['read', 'plan', 'edit', 'full'].includes(b.remoteMode)) cfg.remoteMode = b.remoteMode;
     if (typeof b.remoteFull === 'boolean') cfg.remoteFull = b.remoteFull;
+    if (typeof b.media === 'boolean') cfg.media = b.media;
     if (b.unpair && cfg[b.unpair]) { Object.assign(cfg[b.unpair], { chatId: '', userIds: [], userName: '' }); }
     if (b.forget && cfg[b.forget]) { Object.assign(cfg[b.forget], { ...DEF[b.forget] }); if (b.forget === 'discord') restartD = true; else restartT = true; }
     save();
@@ -303,7 +351,12 @@ ${clip(c.lastText || '', 1300)}
   }
   async function test(svc) {
     if (!cfg[svc] || !cfg[svc].chatId) throw new Error('ยังไม่ได้จับคู่');
-    await SEND[svc]('🔔 ทดสอบจาก Office Agent — ถ้าเห็นข้อความนี้ แปลว่าแจ้งเตือนใช้ได้แล้ว\n\n' + helpText());
+    const msg = '🔔 ทดสอบจาก Office Agent — ถ้าเห็นข้อความนี้ แปลว่าแจ้งเตือนใช้ได้แล้ว\n\n' + helpText();
+    // แนบไอคอนแอปเป็นรูปตัวอย่าง (ถ้าเปิดแนบรูปไว้) — เห็นรูป = แนบรูปใช้ได้
+    const icon = path.join(__dirname, 'desktop', 'icon.png');
+    let st = null; try { st = fs.statSync(icon); } catch {}
+    if (cfg.media !== false && st) await SEND_MEDIA[svc](msg + '\n\n🖼️ รูปตัวอย่าง: ถ้าเห็นไอคอนแอป แปลว่าแนบรูปได้', [{ abs: icon, name: 'office-agent.png', size: st.size, video: false }]);
+    else await SEND[svc](msg);
     return { ok: true };
   }
 

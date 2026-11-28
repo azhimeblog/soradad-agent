@@ -171,6 +171,31 @@ function safe(rel) {
   if (p !== ROOT && !p.startsWith(ROOT + path.sep)) throw new Error('path นอกโฟลเดอร์ออฟฟิศ');
   return p;
 }
+// รูป/วิดีโอที่คำตอบพูดถึง (ส่งไปกับแจ้งเตือน Discord/Telegram) — เอาเฉพาะไฟล์จริงที่อยู่ในโฟลเดอร์ของงาน/แชทนั้น สูงสุด 4 ไฟล์
+const MEDIA_EXT = /\.(png|jpe?g|gif|webp|mp4|mov|webm|m4v)$/i;
+function mediaOf(text, cwd, extra) {
+  if (!cwd) return [];
+  const base = path.resolve(cwd), s = String(text || ''), out = [], seen = new Set();
+  const cands = [...(extra || [])];
+  for (const m of s.matchAll(/`([^`\n]{1,300})`/g)) cands.push(m[1]);
+  for (const m of s.matchAll(/\]\(([^)\n]{1,300})\)/g)) cands.push(m[1]);
+  for (const m of s.matchAll(/(?:file:\/\/\/?)?(?:[A-Za-z]:)?[^\s<>"'|?*`()[\]]+\.(?:png|jpe?g|gif|webp|mp4|mov|webm|m4v)(?![\w])/gi)) cands.push(m[0]);
+  for (let c of cands) {
+    c = String(c || '').trim().replace(/^["'<]|["'>]$/g, '');
+    if (/^file:/i.test(c)) { c = c.replace(/^file:\/*/i, ''); try { c = decodeURIComponent(c); } catch {} }
+    if (!MEDIA_EXT.test(c) || /^[a-z]+:\/\//i.test(c)) continue;
+    try {
+      const full = path.resolve(base, c), key = full.toLowerCase();
+      if (seen.has(key) || !inside(full, base)) continue;
+      safe(relOf(full)); // ต้องอยู่ในออฟฟิศ/ห้องที่ลิงก์ไว้ด้วย
+      const st = fs.statSync(full); if (!st.isFile() || !st.size) continue;
+      seen.add(key);
+      out.push({ abs: full, name: path.basename(full), size: st.size, video: /\.(mp4|mov|webm|m4v)$/i.test(full) });
+      if (out.length >= 4) break;
+    } catch {}
+  }
+  return out;
+}
 function relOf(full) {
   const l = linkOf(full);
   if (l) { const r = path.relative(path.resolve(l.abs), full).split(path.sep).join('/'); return r ? `${l.id}/${r}` : l.id; }
@@ -1075,7 +1100,11 @@ function launch(t) {
       if (ev.type === 'assistant' && ev.message && Array.isArray(ev.message.content)) {
         for (const c of ev.message.content) {
           if (c.type === 'text' && c.text.trim()) pushLog(t, 'text', c.text);
-          else if (c.type === 'tool_use') pushLog(t, 'tool', `${c.name} ${shortInput(c.input)}`);
+          else if (c.type === 'tool_use') {
+            pushLog(t, 'tool', `${c.name} ${shortInput(c.input)}`);
+            const fp = c.input && c.input.file_path; // รูปที่น้องเขียนเอง → แนบไปกับแจ้งเตือน
+            if (fp && MEDIA_EXT.test(fp) && (t.media ||= []).length < 8) t.media.push(String(fp));
+          }
         }
       } else if (ev.type === 'result') {
         t.result = ev.result || '';
@@ -1589,6 +1618,7 @@ USAGE = require('./usage.js')({ DATA_DIR, broadcast, accActive, accEnv, engLimit
 NOTIFY = require('./notify.js')({
   DATA_DIR, tasks: () => tasks, startTask, planAction, update, publicTask, queueInfo: queuePublic, replyChat,
   rooms: () => rooms(),
+  mediaOf,
   roomInfo: (id) => { const r = rooms().find((x) => x.id === String(id || '')); const a = r && ROSTER[r.agentIdx]; return { name: r ? r.name : (id || 'ห้องหลัก'), agent: a ? 'น้อง' + a.name : 'น้อง' }; },
   engineName: (id) => (ENGINES[id] ? ENGINES[id].name : id),
   broadcast, log: (...a) => console.log(...a),
