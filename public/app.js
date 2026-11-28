@@ -241,6 +241,7 @@ function renderSettings() {
   const r = roomById(state.setRoom) || state.rooms[0];
   state.setRoom = r.id;
   if (window.renderEngineSettings) renderEngineSettings();
+  if (window.NotifyUI && !renderSettings._n) { renderSettings._n = 1; NotifyUI.load(); setTimeout(() => (renderSettings._n = 0), 3000); }
   $('#setRooms').innerHTML = state.rooms.map((x) => `<div class="sr ${x.id === r.id ? 'on' : ''}" data-id="${esc(x.id)}">${miniAvatar(x.agent, 34)}<div><b>${esc(x.name)}</b><small>${esc(x.agent.name)}</small></div></div>`).join('');
   $('#setRooms').querySelectorAll('.sr').forEach((el) => el.onclick = () => { state.setRoom = el.dataset.id; renderSettings(); });
   renderOfficeBox();
@@ -1028,6 +1029,10 @@ function connectEvents() {
     } else if (ev.type === 'office') {
       state.office = ev.office; window.CHAR_STYLE = ev.office.charStyle || {};
       applyOfficeName(); state._roomSig = null; loadRooms().then(() => renderSettings());
+    } else if (ev.type === 'usage') {
+      if (window.onUsageEvent) onUsageEvent(ev);
+    } else if (ev.type === 'notify') {
+      if (window.onNotifyEvent) onNotifyEvent(ev);
     } else if (ev.type === 'engines') {
       state.engines = ev.engines; renderEngineRow(); renderQbEngine(); if (window.renderEngineSettings) renderEngineSettings();
     } else if (ev.type === 'queue' || ev.type === 'schedules') {

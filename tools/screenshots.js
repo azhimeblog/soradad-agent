@@ -71,7 +71,7 @@ function buildDemo() {
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   buildDemo();
-  const srv = spawn(process.execPath, [path.join(ROOT_DIR, 'server.js')], { env: { ...process.env, PORT: String(PORT), OFFICE_ROOT: OFFICE, OFFICE_DATA: DATA }, stdio: 'ignore', windowsHide: true });
+  const srv = spawn(process.execPath, [path.join(ROOT_DIR, 'server.js')], { env: { ...process.env, PORT: String(PORT), OFFICE_ROOT: OFFICE, OFFICE_DATA: DATA, OFFICE_SECRETS: path.join(DEMO, 'secrets') }, stdio: 'ignore', windowsHide: true });
   try {
     for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${PORT}/api/info`); break; } catch { await sleep(200); } }
     const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--window-size=1600,960', '--autoplay-policy=no-user-gesture-required', '--lang=th-TH'] });
@@ -128,7 +128,9 @@ async function main() {
       const pt = state.tasks.find((t) => t.mode === 'plan'); openRoom('เว็บไซต์ร้านค้า','task'); state.liveId = pt.id;
       document.querySelector('input[name=mode][value=plan]').checked = true;
       renderLive().then(() => { const b = document.querySelector('#live .planbox'); if (b) { b.querySelector('textarea').value = 'ให้แค่โชว์ "ส่งแล้ว" ไปก่อน ยังไม่ต้องส่งอีเมล'; b.scrollIntoView({ block: 'end' }); } });`, 1600);
-    // 8) เพลง lofi
+    // 8) แจ้งเตือน Discord / Telegram (หน้าตั้งค่า)
+    await shot('18-notify.png', `(${reset})(); document.getElementById('btnSettings').click(); setTimeout(() => { NotifyUI.load().then(() => { const b = document.getElementById('setNotify'); b.scrollIntoView({ block: 'start' }); }); }, 400);`, 1800);
+    // 9) เพลง lofi
     await shot('16-lofi.png', `(${reset})(); setScene('city'); render(); fit(); document.getElementById('btnMusic').click();`, 3500);
     await browser.close();
   } finally { srv.kill(); }

@@ -552,3 +552,52 @@ html[data-ui=diablo] #musicPop{background:#140f0a;box-shadow:0 0 0 1px #000,0 0 
 html[data-theme=dark] .planbox,html[data-ui=diablo] .planbox{background:#1b2236;box-shadow:inset 0 0 0 2px #5a74d6;color:var(--txt)}
 html[data-theme=dark] .planbox.done,html[data-ui=diablo] .planbox.done{background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff22}
 html[data-ui=diablo] .planbox{box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px var(--gold2)}
+/* ---------- 🔔 Discord / Telegram ---------- */
+.notifyBox{margin:0 3px 12px;padding:8px 10px;background:var(--cream)}
+.notifyBox:empty{display:none}
+.notifyBox h4{margin:0 0 4px;font-size:13.5px}
+.notifyBox>p{font-size:12px;margin:0 0 8px}
+.ncards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:900px){.ncards{grid-template-columns:1fr}}
+.ncard{padding:8px;background:#ffffff80;box-shadow:inset 0 0 0 1px #0002;font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+.ncard .nh{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.ncard .nst{font-size:11.5px;text-align:right}
+.nrow{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.nrow input[type=password]{flex:1;min-width:120px;font-size:12px;padding:5px 7px}
+.nrow button,.btnlink{font-size:11.5px;padding:4px 8px}
+.btnlink{display:inline-block;text-decoration:none;box-shadow:inset 0 0 0 1px #0003}
+.nrow .ok{color:#1d8a4e}
+.nrow.small{font-size:11.5px;justify-content:space-between}
+.paircode{background:#fff3c4;padding:6px 8px;font-size:12px;line-height:1.6}
+.paircode b{font-size:16px;letter-spacing:2px}
+.ncard details{font-size:11.5px}.ncard details ol{margin:4px 0;padding-left:18px;line-height:1.55}
+.nopts{margin-top:8px;display:flex;flex-direction:column;gap:5px;font-size:12px}
+.nopts label{white-space:nowrap}
+html[data-theme=dark] .ncard,html[data-ui=diablo] .ncard{background:#ffffff0a;box-shadow:inset 0 0 0 1px #ffffff22}
+html[data-theme=dark] .paircode,html[data-ui=diablo] .paircode{background:#3a3010;color:#ffe08a}
+html[data-ui=diablo] .notifyBox{background:#0f0b08!important;box-shadow:var(--fr2)!important}
+.nlast{font-size:11.5px;opacity:.85}
+
+/* ===== 📊 ลิมิตการใช้งานของแต่ละ AI ===== */
+.usageList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:6px 0}
+.ucard{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;display:flex;flex-direction:column;gap:5px}
+.ucard .uh{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.ucard .uh small{color:var(--muted)}
+.ubar{display:flex;flex-direction:column;gap:2px}
+.ubar .ul{display:flex;justify-content:space-between;gap:6px}
+.ubar .ul b{font-variant-numeric:tabular-nums}
+.ubar .track{height:7px;border-radius:4px;background:#e9e6f2;overflow:hidden}
+.ubar .fill{height:100%;border-radius:4px;background:#2fb36b;transition:width .4s}
+.ubar.mid .fill{background:#e6a521}.ubar.low .fill{background:#d8432f}
+.ubar small,.ucard .umeta{color:var(--muted);font-size:11.5px}
+.ucard .urenew{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.ucard .urenew input,.ucard .urenew select{font-size:11.5px;padding:1px 3px}
+.ucard .soon{color:#d8432f;font-weight:600}
+.ucard button{font-size:11px;padding:1px 7px}
+.qbUsage{font-size:12px;padding:3px 7px;white-space:nowrap}
+.qbUsage.low{color:#d8432f}.qbUsage.mid{color:#b07a00}
+.usagePop{position:fixed;z-index:60;width:min(560px,92vw);max-height:70vh;overflow:auto;background:var(--card,#fff);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0003;padding:10px}
+.usagePop h4{margin:0 0 4px;font-size:13.5px}
+html[data-ui=diablo] .ucard{background:#17110c;border-color:#4a3a28;color:#e8d9b5}
+html[data-ui=diablo] .ubar .track{background:#2a2018}
+html[data-ui=diablo] .usagePop{background:#0f0b08;border-color:#6b5434;color:#e8d9b5}

@@ -644,13 +644,24 @@ function continueInTerminal(id) {
 }
 
 let lastChatSig = '';
+let chatPrev = null; // แชท id -> state รอบก่อน (null = ยังไม่เคยอ่าน ไม่แจ้งของเก่า)
 setInterval(() => {
   try {
     const list = chats();
     const sig = JSON.stringify(list.map(c => [c.id, c.state, c.mtime]));
     if (sig !== lastChatSig) { lastChatSig = sig; broadcast({ type: 'chats', chats: list }); }
+    // แชท Claude Code ตอบเสร็จ (กำลังทำ → รอคุณ) → แจ้ง Discord / Telegram
+    if (chatPrev && NOTIFY) for (const c of list) if (c.state === 'waiting' && chatPrev[c.id] !== 'waiting' && Date.now() - c.mtime < 60e3) { try { NOTIFY.onChat(c); } catch {} }
+    chatPrev = Object.fromEntries(list.map((c) => [c.id, c.state]));
   } catch {}
 }, 4000);
+// ตอบแชท Claude Code จากที่อื่น (Discord/Telegram) — เหมือนปุ่มตอบในแอป: จำบริบทเดิมแต่แยกเป็นแชทใหม่
+function replyChat(id, text, mode) {
+  const c = chats().find((x) => x.id === id);
+  if (!c) throw new Error('หาแชทนั้นไม่เจอแล้ว (เก่ากว่า 14 วัน หรือถูกซ่อน)');
+  if (c.state === 'working') throw new Error('แชทนี้ยังทำงานอยู่ รอให้ตอบเสร็จก่อน');
+  return startTask({ room: c.room, cwdOverride: c.cwd, resume: c.id, replyTitle: c.title, prompt: String(text).slice(0, 20000), mode });
+}
 
 // ---------- จับคู่แชท CLI กับแชทในแอป Claude (อ่านจาก log ของแอป) เพื่อทำลิงก์เปิดแชท ----------
 const APP_LOG_DIR = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'Claude', 'logs');
@@ -704,7 +715,7 @@ function shortInput(input) {
   return String(v).replace(ROOT, '').slice(0, 120);
 }
 function publicTask(t, withLog) {
-  const { log, _run, _pumped, ...rest } = t;
+  const { log, _run, _pumped, _notified, ...rest } = t;
   if (t.status === 'queued') { const q = tasks.filter((x) => x.status === 'queued').sort((a, b) => a.createdAt - b.createdAt); rest.queuePos = q.indexOf(t) + 1; }
   return withLog ? { ...rest, log } : { ...rest, logCount: (log || []).length, lastLog: (log || []).slice(-1)[0] || null };
 }
@@ -740,10 +751,14 @@ function awardXP(t, quiet) {
   s.xp += g; if (t.status === 'done') s.done++; else s.err++; s.lastAt = t.endedAt;
   saveXP();
   if (!quiet) broadcast({ type: 'xp', room: k, gained: g, xp: s.xp, level: lvOf(s.xp), up: lvOf(s.xp) > before, task: t.id });
+  if (!quiet && lvOf(s.xp) > before && NOTIFY) { try { NOTIFY.onLevel(k, lvOf(s.xp)); } catch {} }
 }
 if (!XPS.seeded) { for (const t of tasks) awardXP(t, true); XPS.seeded = true; saveXP(); save(); }
+var USAGE = null; // ลิมิตการใช้งานของแต่ละ AI (usage.js)
+var NOTIFY = null; // Discord / Telegram (สร้างตอนเปิดเซิร์ฟเวอร์ — ดูท้ายไฟล์)
 function update(t) {
   if (t.mode === 'plan' && t.status === 'done' && !t.planState) t.planState = 'awaiting'; // แผนเสร็จ = รออนุมัติ
+  if (NOTIFY && (t.status === 'done' || t.status === 'error') && t.endedAt && !t._notified) { t._notified = 1; try { NOTIFY.onTask(t); } catch {} }
   awardXP(t); save(); broadcast({ type: 'task', task: publicTask(t) });
   if (t.status !== 'running' && t.status !== 'queued' && t.endedAt && !t._pumped) { t._pumped = 1; setImmediate(pump); } // มีที่ว่าง → ดึงงานถัดไปในคิว
 }
@@ -1055,6 +1070,7 @@ function launch(t) {
       if (!line) continue;
       let ev; try { ev = JSON.parse(line); } catch { pushLog(t, 'out', line); continue; }
       if (ev.type === 'system' && ev.model) t.modelUsed = ev.model;
+      if (ev.type === 'rate_limit_event' && USAGE) { try { USAGE.fromClaude(ev.rate_limit_info, t.account); } catch {} }
       if (ev.session_id && !t.sessionId) { t.sessionId = ev.session_id; update(t); } // เก็บไว้เปิดเป็นแชท/คุยต่อ
       if (ev.type === 'assistant' && ev.message && Array.isArray(ev.message.content)) {
         for (const c of ev.message.content) {
@@ -1392,6 +1408,11 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { path: await pickFolder() });
     }
     if (p === '/api/xp') return send(res, 200, XPS.rooms);
+    // ---- แจ้งเตือน Discord / Telegram ----
+    if (p === '/api/notify' && req.method === 'GET') return send(res, 200, NOTIFY.publicCfg());
+    if (p === '/api/notify' && req.method === 'POST') return send(res, 200, NOTIFY.setCfg(await readBody(req)));
+    if (p === '/api/notify/pair' && req.method === 'POST') { const b = await readBody(req); return send(res, 200, NOTIFY.startPair(String(b.service))); }
+    if (p === '/api/notify/test' && req.method === 'POST') { const b = await readBody(req); return send(res, 200, await NOTIFY.test(String(b.service))); }
     // ---- คิว + งานตั้งเวลา ----
     if (p === '/api/queue' && req.method === 'GET') return send(res, 200, queuePublic());
     if (p === '/api/queue' && req.method === 'POST') { const b = await readBody(req); setQueueMax(b.max); return send(res, 200, queuePublic()); }
@@ -1402,6 +1423,9 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, queuePublic());
     }
     if (p === '/api/engines' && req.method === 'GET') return send(res, 200, enginesPublic());
+    if (p === '/api/usage' && req.method === 'GET') return send(res, 200, USAGE.get());
+    if (p === '/api/usage/check' && req.method === 'POST') { const ok = await USAGE.checkClaude(); return send(res, ok ? 200 : 502, ok ? USAGE.get() : { error: 'เช็คลิมิต Claude ไม่ได้ (ล็อกอินหมดอายุ หรือ claude ไม่ตอบ)' }); }
+    if (p === '/api/usage/renew' && req.method === 'POST') { const b = await readBody(req); return send(res, 200, USAGE.setRenew(String(b.engine || ''), String(b.date || ''), b.cycle)); }
     if (p === '/api/models' && req.method === 'GET') { const e = url.searchParams.get('engine'); return send(res, 200, ENGINES[e] ? await listModels(e) : []); }
     if (p === '/api/engines' && req.method === 'POST') {
       const b = await readBody(req);
@@ -1559,4 +1583,13 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`\n  🏢 Office Agent พร้อมแล้ว → http://localhost:${PORT}`);
   console.log(`  📂 โฟลเดอร์ออฟฟิศ: ${ROOT}\n`);
   pump(); // งานที่ค้างคิวจากรอบก่อน
+});
+// Discord / Telegram: แจ้งเตือน + สั่งงานจากแชท
+USAGE = require('./usage.js')({ DATA_DIR, broadcast, accActive, accEnv, engLimit });
+NOTIFY = require('./notify.js')({
+  DATA_DIR, tasks: () => tasks, startTask, planAction, update, publicTask, queueInfo: queuePublic, replyChat,
+  rooms: () => rooms(),
+  roomInfo: (id) => { const r = rooms().find((x) => x.id === String(id || '')); const a = r && ROSTER[r.agentIdx]; return { name: r ? r.name : (id || 'ห้องหลัก'), agent: a ? 'น้อง' + a.name : 'น้อง' }; },
+  engineName: (id) => (ENGINES[id] ? ENGINES[id].name : id),
+  broadcast, log: (...a) => console.log(...a),
 });

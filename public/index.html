@@ -43,6 +43,7 @@
   <select id="qbMode"><option value="read">👀 อ่านอย่างเดียว</option><option value="plan">📋 วางแผนก่อน</option><option value="edit">✏️ แก้ไฟล์ได้</option><option value="full">🔓 สิทธิ์เต็ม</option></select>
   <select id="qbEngine" title="AI ที่จะให้ทำงานนี้"><option value="">🤖 ตามห้อง</option></select>
   <select id="qbModel" title="โมเดล (ว่าง = ตามห้อง/ค่าเริ่มต้นของ AI)"><option value="">🧠 โมเดล: ตามห้อง</option></select>
+  <button type="button" id="qbUsage" class="qbUsage" title="ลิมิตที่เหลือของแต่ละ AI">📊</button>
   <button type="submit">ส่งงาน ➤</button>
 </form>
 
@@ -105,6 +106,8 @@
         <div class="sceneBox"><b>🖼️ ฉากออฟฟิศ</b><div id="setScene"></div></div>
         <div class="sceneBox"><b>🎨 หน้าตา UI</b><div id="setUI"></div></div>
         <div class="aiBox" id="setAI"></div>
+        <div class="aiBox usageBox" id="setUsage"></div>
+        <div class="notifyBox" id="setNotify"></div>
         <div class="officeBox" id="officeBox"></div>
         <div class="setInfo" id="setInfo"></div>
         <div class="colorBox" id="colorBox"></div>
@@ -146,6 +149,8 @@
 <script src="office.js"></script>
 <script src="ui.js"></script>
 <script src="schedule.js"></script>
+<script src="notify-ui.js"></script>
+<script src="usage-ui.js"></script>
 <script src="life.js"></script>
 <script src="janitor.js"></script>
 <script src="team.js"></script>
