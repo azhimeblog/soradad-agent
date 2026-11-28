@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Office Agent</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="pixel-ui.css">
 <link rel="stylesheet" href="dark.css">
+<link rel="stylesheet" href="diablo.css">
 <script>/* ธีม: จำค่าที่เลือก ถ้ายังไม่เคยเลือกให้ตามระบบ */ (function () { var t = null; try { t = localStorage.getItem('oa-theme'); } catch (e) {} if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = t; })();</script>
+<script>/* สกิน UI */ try { document.documentElement.dataset.ui = localStorage.getItem('oa-ui') === 'diablo' ? 'diablo' : 'pixel'; } catch (e) {}</script>
 <script>if (/[?&]wallpaper=1/.test(location.search)) document.documentElement.classList.add('wallpaper');</script>
 </head>
 <body>
@@ -22,7 +24,7 @@
     <span class="chip" id="chipDone">วันนี้เสร็จ 0 งาน</span>
   </div>
   <div class="zoom">
-    <button id="zoomOut" title="ซูมออก">−</button><button id="zoomFit" title="พอดีจอ">⤢</button><button id="zoomIn" title="ซูมเข้า">+</button><button id="btnAcc" class="setbtn accbtn" title="บัญชี Claude ที่ใช้ทำงาน — คลิกเพื่อสลับ">👤 บัญชี</button><button id="btnTeam" class="setbtn teambtn" title="ภาพรวมทีม + สั่งงานหลายแผนก">👥 ทีม</button><button id="btnSettings" class="setbtn" title="ตั้งค่า">⚙️ ตั้งค่า</button>
+    <button id="zoomOut" title="ซูมออก">−</button><button id="zoomFit" title="พอดีจอ">⤢</button><button id="zoomIn" title="ซูมเข้า">+</button><button id="btnScene" title="เปลี่ยนฉาก">🌲</button><button id="btnUI" title="หน้าตา UI">🎮</button><button id="btnSched" title="งานตั้งเวลา และคิวงาน">⏰</button><button id="btnAcc" class="setbtn accbtn" title="บัญชี Claude ที่ใช้ทำงาน — คลิกเพื่อสลับ">👤 บัญชี</button><button id="btnTeam" class="setbtn teambtn" title="ภาพรวมทีม + สั่งงานหลายแผนก">👥 ทีม</button><button id="btnSettings" class="setbtn" title="ตั้งค่า">⚙️ ตั้งค่า</button>
   </div>
 </header>
 <aside id="accPop" class="hidden"></aside>
@@ -39,6 +41,8 @@
   <button type="button" id="qbAttach" title="แนบไฟล์ (หรือลากไฟล์มาวางตรงไหนก็ได้ / Ctrl+V รูป)">📎</button>
   <input id="qbText" data-attkey="qb" placeholder="สั่งงานด่วน… ลากไฟล์/ลิงก์มาวางได้ เช่น สรุปไฟล์นี้ให้หน่อย">
   <select id="qbMode"><option value="read">👀 อ่านอย่างเดียว</option><option value="edit">✏️ แก้ไฟล์ได้</option><option value="full">🔓 สิทธิ์เต็ม</option></select>
+  <select id="qbEngine" title="AI ที่จะให้ทำงานนี้"><option value="">🤖 ตามห้อง</option></select>
+  <select id="qbModel" title="โมเดล (ว่าง = ตามห้อง/ค่าเริ่มต้นของ AI)"><option value="">🧠 โมเดล: ตามห้อง</option></select>
   <button type="submit">ส่งงาน ➤</button>
 </form>
 
@@ -68,12 +72,14 @@
     <label class="lbl">สั่งงานให้<span id="tAgent"></span></label>
     <textarea id="tPrompt" data-attkey="task" rows="5" placeholder="พิมพ์งานที่ต้องการ เช่น อ่าน CSV ทั้งหมดแล้วสรุปยอดรวมรายเดือนเป็นตาราง"></textarea>
     <div class="sugg" id="sugg"></div>
+    <div class="engRow" id="tEngine"></div>
     <div class="mode">
       <label><input type="radio" name="mode" value="read" checked> 👀 อ่าน/วิเคราะห์อย่างเดียว</label>
       <label><input type="radio" name="mode" value="edit"> ✏️ ให้สร้าง/แก้ไฟล์ในห้องนี้ได้</label>
       <label><input type="radio" name="mode" value="full"> 🔓 สิทธิ์เต็ม — รันคำสั่ง ติดตั้ง และทำได้ทุกอย่างโดยไม่ต้องขอ</label>
     </div>
-    <button id="tSend" class="primary">ส่งงาน ➤</button>
+    <div class="tSendRow"><button id="tSend" class="primary">ส่งงาน ➤</button><button id="tSched" title="ตั้งเวลาให้ทำทีหลัง หรือทำเป็นประจำ (ทุกวัน/ทุกสัปดาห์/ทุกกี่ชั่วโมง)">⏰ ตั้งเวลา</button></div>
+    <div id="schedNote" class="schedNote"></div>
     <div id="live"></div>
   </section>
   <section id="tab-check" class="tab">
@@ -95,6 +101,9 @@
     <div class="sbody">
       <div class="setRooms" id="setRooms"></div>
       <div class="setRight">
+        <div class="sceneBox"><b>🖼️ ฉากออฟฟิศ</b><div id="setScene"></div></div>
+        <div class="sceneBox"><b>🎨 หน้าตา UI</b><div id="setUI"></div></div>
+        <div class="aiBox" id="setAI"></div>
         <div class="officeBox" id="officeBox"></div>
         <div class="setInfo" id="setInfo"></div>
         <div class="colorBox" id="colorBox"></div>
@@ -128,11 +137,14 @@
 <script src="pixel.js"></script>
 <script src="pixel-chars.js"></script>
 <script src="sound.js"></script>
+<script src="music.js"></script>
 <script src="app.js"></script>
 <script src="attach.js"></script>
 <script src="chatview.js"></script>
 <script src="actions.js"></script>
 <script src="office.js"></script>
+<script src="ui.js"></script>
+<script src="schedule.js"></script>
 <script src="life.js"></script>
 <script src="janitor.js"></script>
 <script src="team.js"></script>

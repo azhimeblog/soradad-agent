@@ -1,0 +1,140 @@
+/* ================================================================
+   DIABLO UI — หินมืด กรอบทอง ปุ่มแดงเลือด ลูกแก้วพลังชีวิต/มานา แถบ EXP
+   เปิดด้วย html[data-ui=diablo] (สลับได้ที่ปุ่ม ⚔️ แถบบน หรือ ⚙️ ตั้งค่า) · โหลดหลัง dark.css
+   ฉากออฟฟิศไม่ถูกแตะ (กลางวัน/กลางคืนยังตามธีมสว่าง/มืด)
+   ส่วน "ใช้กฎของโหมดมืด" คัดลอกจาก dark.css (เปลี่ยน selector) — ถ้าแก้ dark.css ให้แก้ตรงนี้ด้วย
+   ================================================================ */
+html[data-ui=diablo]{
+  --paper:#16110c; --paper2:#1f1811; --cream:#221a12; --line:#4a3a22; --muted:#9c8a6a; --ink2:#e0cfa8;
+  --ink:#050302; --wood:#c9a24a; --wood2:#6b5428; --moss:#7a1c1c; --pri:#8b1a1a; --pri2:#b02a22;
+  --txt:#d9c7a0; --txt2:#f2e2b8; --field:#0b0806; --hover:#2a2117; --sel:#3d2a14;
+  --gold:#c9a24a; --gold2:#8a6d3b; --gold3:#5c4520;
+  --fr2:0 0 0 1px #000,0 0 0 2px var(--gold2);
+  --fr3:0 0 0 1px #000,0 0 0 3px var(--gold2),0 0 0 4px #000;
+  --dfont:"Cinzel","Prompt","Noto Sans Thai",serif;
+  color-scheme:dark;
+}
+/* ---- ใช้กฎของโหมดมืดเพื่อให้อ่านข้อความบนพื้นเข้มได้ ---- */
+
+/* ปุ่ม + ช่องกรอก */
+html[data-ui=diablo] button{color:var(--txt);box-shadow:var(--fr2),inset -2px -3px 0 0 #0000004d,inset 2px 2px 0 0 #ffffff1f!important}
+html[data-ui=diablo] button:hover{background:var(--hover)}
+html[data-ui=diablo] button:active{box-shadow:var(--fr2),inset 2px 3px 0 0 #0000004d!important}
+html[data-ui=diablo] input:not([type=checkbox]):not([type=radio]),html[data-ui=diablo] select,html[data-ui=diablo] textarea{background:var(--field)!important;color:var(--txt)}
+html[data-ui=diablo] ::placeholder{color:#8e7f6c}
+html[data-ui=diablo] .tabs button{background:#2b231c!important}
+html[data-ui=diablo] .tabs button.on{background:var(--paper)!important}
+
+/* ข้อความทั่วไป */
+html[data-ui=diablo] .muted,html[data-ui=diablo] .files .meta,html[data-ui=diablo] .tasks .sub,html[data-ui=diablo] small{color:var(--muted)}
+html[data-ui=diablo] .crumbs a,html[data-ui=diablo] #feed h4,html[data-ui=diablo] .roomMgr h4,html[data-ui=diablo] .colorBox h4,html[data-ui=diablo] .officeBox label{color:var(--wood)!important}
+html[data-ui=diablo] .profile,html[data-ui=diablo] .avatar,html[data-ui=diablo] #pProfile{background:var(--cream)!important;color:var(--txt)}
+html[data-ui=diablo] .avatar{box-shadow:var(--fr2),inset 0 -12px 0 0 #2e4a33!important;background:#3a5a3f!important}
+html[data-ui=diablo] .profile .say,html[data-ui=diablo] .setInfo .say{color:#ffa86b}
+
+/* พื้นหลังสีอ่อนที่ฝังไว้ → เข้ม */
+html[data-ui=diablo] .tasks .res,html[data-ui=diablo] .bcol,html[data-ui=diablo] .convo,html[data-ui=diablo] .tstat,html[data-ui=diablo] .techeck label,html[data-ui=diablo] .handoff{background:var(--field)!important}
+html[data-ui=diablo] .files li:hover,html[data-ui=diablo] .sr:hover,html[data-ui=diablo] .fpi:hover,html[data-ui=diablo] .picker .pk:hover{background:var(--hover)!important}
+html[data-ui=diablo] .sr.on,html[data-ui=diablo] .picker .pk.cur,html[data-ui=diablo] #accPop .api.on{background:var(--sel)!important}
+html[data-ui=diablo] .convo .text{background:#2c241d!important;color:var(--txt)}
+html[data-ui=diablo] .uqw{background:#4a3a12;color:#ffe08a}
+html[data-ui=diablo] .uqdone{background:#1f3a2a;color:#bdf0cf}
+html[data-ui=diablo] .uqbar{background:#3a3027!important}
+html[data-ui=diablo] .new{color:#fff!important}
+html[data-ui=diablo] .mbody,html[data-ui=diablo] .tbody,html[data-ui=diablo] .sbody{background:var(--paper)!important}
+html[data-ui=diablo] .mbody pre{color:var(--txt)}
+html[data-ui=diablo] .mbody table td{color:var(--txt)}
+html[data-ui=diablo] .nopreview{color:var(--muted)}
+html[data-ui=diablo] .handoff .hhead,html[data-ui=diablo] .phead{background:var(--paper2)}
+html[data-ui=diablo] .skins .sw{box-shadow:var(--fr2)!important}
+
+/* Markdown (ผลงาน, ไฟล์ .md, แชท) */
+html[data-ui=diablo] .mdx,html[data-ui=diablo] .mdv,html[data-ui=diablo] .cvcol .mdx{color:var(--txt)}
+html[data-ui=diablo] .mdx h1,html[data-ui=diablo] .mdx h2,html[data-ui=diablo] .mdx h3,html[data-ui=diablo] .mdx h4,html[data-ui=diablo] .mdx h5,html[data-ui=diablo] .mdx h6,
+html[data-ui=diablo] .mdv h1,html[data-ui=diablo] .mdv h2,html[data-ui=diablo] .mdv h3,html[data-ui=diablo] .mdv h4,html[data-ui=diablo] .mdx b,html[data-ui=diablo] .mdv b{color:var(--txt2)}
+html[data-ui=diablo] .mdx code,html[data-ui=diablo] .mdv code{background:#3b2a1c!important;color:#ffb37a}
+html[data-ui=diablo] .mdx blockquote,html[data-ui=diablo] .mdv blockquote{background:#33261b!important;color:#e6d6c0}
+html[data-ui=diablo] .mdx th,html[data-ui=diablo] .mdv th{background:var(--paper2)!important;color:var(--txt2)}
+html[data-ui=diablo] .mdx th,html[data-ui=diablo] .mdx td,html[data-ui=diablo] .mdv th,html[data-ui=diablo] .mdv td{border-color:var(--line)!important}
+html[data-ui=diablo] .mdv tbody tr:nth-child(even){background:#2b231c}
+html[data-ui=diablo] .mdx a,html[data-ui=diablo] .mdv a,html[data-ui=diablo] .mdx .mdlink,html[data-ui=diablo] .mdv .mdlink{color:#82bfff;border-color:#82bfff}
+html[data-ui=diablo] .mdv h2,html[data-ui=diablo] .mdx h2{border-color:var(--line)}
+html[data-ui=diablo] .mdbar{background:linear-gradient(var(--paper),var(--paper) 70%,transparent)!important}
+
+/* แชทเต็มจอ */
+html[data-ui=diablo] .cvbox{background:#1f1914}
+html[data-ui=diablo] .cvu .mdx{background:#3b3128;color:var(--txt)}
+html[data-ui=diablo] .cvtools{color:#c9b9a2}
+html[data-ui=diablo] .cvtools>summary{background:#2c241d;box-shadow:inset 0 0 0 2px var(--line)}
+html[data-ui=diablo] .cvtools[open]{background:#251e18}
+html[data-ui=diablo] .cvtool .tn{color:#8cc4ff}
+
+/* ---- พื้นฐาน ---- */
+html[data-ui=diablo] body{color:var(--txt);background:#070504}
+html[data-ui=diablo] ::selection{background:#8b1a1a;color:#fff}
+html[data-ui=diablo] ::-webkit-scrollbar-track{background:#0b0806}
+html[data-ui=diablo] ::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#3a2c1c,#5c4520,#3a2c1c);box-shadow:inset 0 0 0 1px #000}
+
+/* ---- แถบบน: หินแกะสลัก ขอบทอง ---- */
+html[data-ui=diablo] .topbar{background:linear-gradient(#2a221a,#120d09)!important;box-shadow:0 1px 0 #000,0 3px 0 var(--gold2),0 4px 0 #000,0 8px 18px #000c!important}
+html[data-ui=diablo] .hftlogo{background:#0b0806!important;box-shadow:var(--fr2)!important}
+html[data-ui=diablo] .brand .sub b{font-family:var(--dfont);color:var(--txt2);letter-spacing:1px;text-shadow:0 0 8px #000,0 2px 0 #000}
+html[data-ui=diablo] .chip{background:#0b0806!important;color:var(--txt)!important;box-shadow:var(--fr2)!important}
+html[data-ui=diablo] .chip.work.active{background:#5a1010!important;color:#ffd9b0!important}
+
+/* ---- ปุ่ม: หินนูน ขอบทอง ---- */
+html[data-ui=diablo] button{background:linear-gradient(#352a1f,#1a130d)!important;color:var(--txt)!important;font-family:var(--dfont);letter-spacing:.3px;box-shadow:0 0 0 1px #000,0 0 0 2px var(--gold3),inset 0 1px 0 #ffffff14,inset 0 -2px 0 #0008!important;text-shadow:0 1px 0 #000}
+html[data-ui=diablo] button:hover{background:linear-gradient(#45372a,#221910)!important;color:var(--txt2)!important;box-shadow:0 0 0 1px #000,0 0 0 2px var(--gold),0 0 10px #c9a24a55,inset 0 1px 0 #ffffff1f!important;filter:none}
+html[data-ui=diablo] button:active{transform:translateY(1px)}
+html[data-ui=diablo] button.primary,html[data-ui=diablo] #quickbar button[type=submit],html[data-ui=diablo] .teambtn,html[data-ui=diablo] #tbSend{background:linear-gradient(#a3231b,#5a0d0a)!important;color:#ffe9c8!important;box-shadow:0 0 0 1px #000,0 0 0 2px var(--gold),inset 0 1px 0 #ff9a8040,inset 0 -2px 0 #0008!important}
+html[data-ui=diablo] button.primary:hover,html[data-ui=diablo] #quickbar button[type=submit]:hover{background:linear-gradient(#c22e24,#6e110c)!important;box-shadow:0 0 0 1px #000,0 0 0 2px #ffd96b,0 0 14px #ff3a2a66!important}
+html[data-ui=diablo] button.icon,html[data-ui=diablo] .mhead .icon{background:transparent!important;box-shadow:none!important;color:var(--gold)!important}
+html[data-ui=diablo] button.danger{background:linear-gradient(#7a1414,#3d0808)!important}
+html[data-ui=diablo] #btnTheme{background:linear-gradient(#352a1f,#1a130d)!important;color:var(--gold)!important}
+
+/* ---- ช่องกรอก ---- */
+html[data-ui=diablo] input:not([type=checkbox]):not([type=radio]),html[data-ui=diablo] select,html[data-ui=diablo] textarea{background:#0b0806!important;color:var(--txt2)!important;box-shadow:0 0 0 1px #000,0 0 0 2px var(--gold3),inset 0 2px 6px #000!important;border:0!important}
+html[data-ui=diablo] input:focus,html[data-ui=diablo] textarea:focus,html[data-ui=diablo] select:focus{outline:none;box-shadow:0 0 0 1px #000,0 0 0 2px var(--gold),0 0 10px #c9a24a44,inset 0 2px 6px #000!important}
+
+/* ---- หน้าต่าง/แผง: หินมืด กรอบทองสองชั้น ---- */
+html[data-ui=diablo] #panel,html[data-ui=diablo] .mbox,html[data-ui=diablo] .sbox,html[data-ui=diablo] .tbox,html[data-ui=diablo] #feed,html[data-ui=diablo] #filterPop,html[data-ui=diablo] #accPop,html[data-ui=diablo] .cvbox,html[data-ui=diablo] #webView .wvbox{
+  background:radial-gradient(120% 80% at 50% 0%,#241b13 0%,#140f0a 60%,#0c0906 100%)!important;
+  box-shadow:0 0 0 1px #000,0 0 0 3px var(--gold2),0 0 0 4px #000,0 0 0 6px #2a2015,0 0 0 7px #000,0 14px 40px #000d!important}
+html[data-ui=diablo] .mbody,html[data-ui=diablo] .tbody,html[data-ui=diablo] .sbody,html[data-ui=diablo] .cvcompose{background:transparent!important}
+html[data-ui=diablo] #modal,html[data-ui=diablo] #settings,html[data-ui=diablo] #team,html[data-ui=diablo] #addRoomDlg,html[data-ui=diablo] #webView{background:#000a!important;background-image:none!important}
+html[data-ui=diablo] .mhead,html[data-ui=diablo] .tbox .mhead,html[data-ui=diablo] .phead{background:linear-gradient(#2e2419,#17110c)!important;color:var(--txt2)!important;box-shadow:0 1px 0 #000,0 2px 0 var(--gold2),0 3px 0 #000!important}
+html[data-ui=diablo] .mhead b,html[data-ui=diablo] .ptitle b,html[data-ui=diablo] #feed h4,html[data-ui=diablo] .roomMgr h4,html[data-ui=diablo] .colorBox h4{font-family:var(--dfont)!important;color:var(--gold)!important;letter-spacing:1px;text-shadow:0 0 6px #000,0 1px 0 #000}
+html[data-ui=diablo] .profile,html[data-ui=diablo] .roomMgr,html[data-ui=diablo] .officeBox,html[data-ui=diablo] .colorBox,html[data-ui=diablo] .attchip,html[data-ui=diablo] .picker .pk{background:#0f0b08!important;box-shadow:var(--fr2)!important}
+html[data-ui=diablo] .avatar,html[data-ui=diablo] #pAvatar{background:radial-gradient(#3a2a1a,#0b0806)!important;box-shadow:var(--fr2)!important}
+html[data-ui=diablo] #pProfile{background:#0f0b08!important}
+html[data-ui=diablo] .tabs{border-bottom:2px solid var(--gold2)!important}
+html[data-ui=diablo] .tabs button{background:#120d09!important;color:var(--muted)!important;box-shadow:0 0 0 1px #000!important}
+html[data-ui=diablo] .tabs button.on{background:linear-gradient(#3a2c1c,#1c150e)!important;color:var(--gold)!important;box-shadow:0 0 0 1px #000,inset 0 -2px 0 var(--gold)!important}
+html[data-ui=diablo] .picker .pk.cur,html[data-ui=diablo] .sr.on{box-shadow:0 0 0 1px #000,0 0 0 2px var(--gold),0 0 10px #c9a24a55!important;background:#2a1e12!important}
+
+/* ---- แถบสั่งงานล่าง: แถบแอ็กชันแบบ Diablo + ลูกแก้ว 2 ข้าง ---- */
+html[data-ui=diablo] #quickbar{background:linear-gradient(#2a2119,#0e0a07)!important;box-shadow:0 -1px 0 #000,0 -3px 0 var(--gold2),0 -4px 0 #000,0 -10px 24px #000c!important;padding-left:118px!important;padding-right:118px!important}
+html[data-ui=diablo] #toast{background:#0b0806!important;color:var(--gold)!important;box-shadow:0 0 0 1px #000,0 0 0 2px var(--gold2),0 6px 20px #000!important;font-family:var(--dfont)}
+html[data-ui=diablo] .hint{color:#a89676!important;text-shadow:0 1px 0 #000}
+.dorb,.dxp{display:none}
+html[data-ui=diablo] .dorb{display:block;position:fixed;bottom:4px;width:104px;height:104px;z-index:7;cursor:default}
+html[data-ui=diablo] .dorb.l{left:8px}
+html[data-ui=diablo] .dorb.r{right:8px}
+html[data-ui=diablo] .dorb .glass{position:absolute;inset:8px;border-radius:50%!important;overflow:hidden;background:#050302;box-shadow:inset 0 0 18px #000,0 0 0 2px #000}
+html[data-ui=diablo] .dorb .liq{position:absolute;left:0;right:0;bottom:0;transition:height .8s ease}
+html[data-ui=diablo] .dorb.l .liq{background:radial-gradient(120% 90% at 40% 20%,#ff5a4a 0%,#b3140f 40%,#4a0302 100%)}
+html[data-ui=diablo] .dorb.r .liq{background:radial-gradient(120% 90% at 40% 20%,#6aa8ff 0%,#1b3fb3 40%,#030a3d 100%)}
+html[data-ui=diablo] .dorb .liq::before{content:"";position:absolute;left:-10%;right:-10%;top:-6px;height:12px;background:inherit;filter:brightness(1.3);border-radius:50%!important;animation:dwave 3s ease-in-out infinite alternate}
+@keyframes dwave{from{transform:translateX(-6px)}to{transform:translateX(6px)}}
+html[data-ui=diablo] .dorb .shine{position:absolute;left:22%;top:14%;width:34%;height:22%;border-radius:50%!important;background:radial-gradient(#ffffff55,transparent 70%)}
+html[data-ui=diablo] .dorb .rim{position:absolute;inset:0;border-radius:50%!important;box-shadow:0 0 0 2px #000,inset 0 0 0 5px #6b5428,inset 0 0 0 7px #000,inset 0 0 0 8px #c9a24a66,0 4px 12px #000;pointer-events:none}
+html[data-ui=diablo] .dorb .num{position:absolute;inset:0;display:grid;place-items:center;font:700 12px/1.15 var(--dfont);color:#fff3d6;text-shadow:0 0 4px #000,0 1px 0 #000;text-align:center;pointer-events:none}
+html[data-ui=diablo] .dorb .num b{display:block;font-size:24px}
+html[data-ui=diablo] .dxp{display:block;position:fixed;left:118px;right:118px;bottom:64px;height:9px;z-index:7;background:#0b0806;box-shadow:0 0 0 1px #000,0 0 0 2px var(--gold3);cursor:default}
+html[data-ui=diablo] .dxp i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffe48a,#c9a24a 50%,#7a5a1c);transition:width .8s ease}
+html[data-ui=diablo] .dxp::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#000a calc(10% - 1px) 10%)}
+html[data-ui=diablo] .dxp span{position:absolute;left:50%;top:-17px;transform:translateX(-50%);font:700 10.5px var(--dfont);color:var(--gold);text-shadow:0 1px 0 #000,0 0 4px #000;white-space:nowrap}
+html[data-ui=diablo] .xpbar i,html[data-ui=diablo] .lvrow .lvb{background:linear-gradient(#ffe48a,#c9a24a 50%,#7a5a1c)!important;color:#1a1006!important}
+html[data-ui=diablo] .xpbar{background:#0b0806;box-shadow:0 0 0 1px var(--gold3)}
+html.wallpaper .dorb,html.wallpaper .dxp{display:none!important}
+html[data-ui=diablo] .hint{left:126px;bottom:22px}

@@ -150,7 +150,7 @@ function showMain() {
   win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 900, minHeight: 600, title: 'Office Agent', icon: ICON,
     autoHideMenuBar: true, backgroundColor: '#1b2a4a', show: false,
-    webPreferences: { contextIsolation: true, sandbox: true },
+    webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.js') },
   });
   guardLinks(win);
   win.loadURL(BASE);
@@ -319,6 +319,19 @@ app.on('window-all-closed', () => {}); // อยู่ที่ไอคอน�
 app.on('before-quit', () => { quitting = true; });
 
 app.whenReady().then(async () => {
+  // หน้าต่างเว็บในแอป (iframe ในแชท): ให้เว็บที่ห้ามฝัง (X-Frame-Options / frame-ancestors) เปิดในกรอบได้ — เฉพาะ subframe เท่านั้น
+  const { session } = require('electron');
+  session.defaultSession.webRequest.onHeadersReceived({ urls: ['http://*/*', 'https://*/*'] }, (d, cb) => {
+    if (d.resourceType !== 'subFrame') return cb({});
+    const h = {};
+    for (const [k, v] of Object.entries(d.responseHeaders || {})) {
+      const lk = k.toLowerCase();
+      if (lk === 'x-frame-options') continue;
+      if (lk === 'content-security-policy') { h[k] = v.map((p) => p.replace(/(^|;)\s*frame-ancestors[^;]*/gi, '$1')); continue; }
+      h[k] = v;
+    }
+    cb({ responseHeaders: h });
+  });
   serverExternal = await ping();
   if (!serverExternal) startServer();
   if (!(await waitServer())) {

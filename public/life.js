@@ -101,7 +101,7 @@ function scanTasks() {
     const p = seen[t.id];
     seen[t.id] = t.status;
     if (!seenInit) continue;
-    if (p === undefined && t.status === 'running') { if (window.SFX) SFX.play('start'); onTaskStart(t); }
+    if ((p === undefined || p === 'queued') && t.status === 'running') { if (window.SFX) SFX.play('start'); onTaskStart(t); }
     else if (p === 'running' && t.status !== 'running') { if (window.SFX) SFX.play(t.status === 'done' ? 'done' : 'error'); onTaskEnd(t); }
   }
   seenInit = true;

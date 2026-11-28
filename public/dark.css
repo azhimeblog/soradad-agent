@@ -72,3 +72,7 @@ html[data-theme=dark] .chip{background:#0f1a12!important}
 /* ปุ่มสลับธีม */
 #btnTheme{background:#3b3550!important;color:#fff!important}
 html[data-theme=dark] #btnTheme{background:#d9a441!important;color:#2a1a12!important}
+html[data-theme=dark] .wlink{color:#82bfff}
+html[data-theme=dark][data-scene=city] #stage{background:radial-gradient(1100px 700px at 50% 35%,#24304a 0%,#151c2e 55%,#080b14 100%)}
+html[data-theme=dark][data-scene=hospital] #stage{background:radial-gradient(1100px 700px at 50% 35%,#1f3346 0%,#12202f 55%,#070d14 100%)}
+html[data-theme=dark][data-scene=scifi] #stage{background:radial-gradient(1100px 700px at 50% 30%,#2a1250 0%,#120a2e 50%,#04030c 100%)}

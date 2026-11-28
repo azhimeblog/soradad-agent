@@ -74,6 +74,11 @@ function itemsHTML(items) {
     tools = [];
   };
   for (const m of items) {
+    if (m.k === 'tool' && m.files && m.files.length) { // ไฟล์ที่น้องส่งมาให้ดู → การ์ดไฟล์ + รูป/วิดีโอ (actions.js ใส่ให้)
+      tools.push(m); flush();
+      out += `<div class="cva sentfiles"><div class="mdx">${m.caption ? mdToHtml(m.caption) : ''}<div class="sentlist">📎 ${m.files.map((f) => `<code data-ref="${esc(f)}">${esc(f.split(/[\\/]/).pop())}</code>`).join(' ')}</div></div></div>`;
+      continue;
+    }
     if (m.k === 'tool') { tools.push(m); continue; }
     flush();
     if (m.k === 'user') out += `<div class="cvu"><div class="mdx">${mdToHtml(stripPreamble(m.v))}</div>${m.at ? `<time>${esc(fmtTime(Date.parse(m.at)))}</time>` : ''}</div>`;

@@ -169,6 +169,20 @@ button.icon{border:0;background:transparent;font-size:18px;padding:4px 8px}
 /* settings dialog */
 .setbtn{margin-left:6px;width:auto!important;padding:6px 12px!important}
 #settings{position:fixed;inset:0;background:#2d2a4366;display:grid;place-items:center;z-index:9}
+#webView{position:fixed;inset:0;background:#2d2a4399;display:grid;place-items:center;z-index:20}
+#webView .wvbox{width:94vw;height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:14px;overflow:hidden}
+#webView .wvhead{display:flex;align-items:center;gap:6px;padding:6px 8px}
+#webView .wvurl{flex:1;min-width:0;font:13px/1.4 ui-monospace,Consolas,monospace;padding:6px 10px;border:1px solid #0002;border-radius:8px;background:var(--paper,#fff);color:var(--ink2,#222)}
+#webView .wvframe{flex:1;border:0;width:100%;background:#fff}
+.wlink{cursor:pointer;color:#0b63c9;text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+code.wlink{text-decoration-style:dotted}
+.wlink:hover{filter:brightness(1.2)}
+#addRoomDlg{position:fixed;inset:0;background:#2d2a4366;display:grid;place-items:center;z-index:10}
+#addRoomDlg .addRoomBox{width:min(560px,92vw)}
+.addRoomBody{padding:14px;display:flex;flex-direction:column;gap:8px}
+.addRoomBody button{text-align:left;padding:12px 14px;font-size:15px}
+.addRoomBody button small{display:block;font-weight:400;font-size:12px;opacity:.8;margin-top:2px}
+.addRoomBody p{margin:4px 2px 0;font-size:12px;min-height:1em}
 .sbox{width:min(860px,94vw);max-height:86vh;background:#fff;border-radius:18px;display:flex;flex-direction:column;overflow:hidden}
 .sbody{display:flex;gap:12px;padding:12px;overflow:hidden;flex:1;min-height:0}
 .setRooms{width:200px;flex:none;overflow:auto;display:flex;flex-direction:column;gap:4px}
@@ -399,3 +413,131 @@ body{background:#14241a}
 /* โหมดวอลเปเปอร์ (แอปเดสก์ท็อป ?wallpaper=1) — เหลือแค่ฉากออฟฟิศเต็มจอ */
 html.wallpaper .topbar,html.wallpaper #quickbar,html.wallpaper .hint,html.wallpaper #feed,html.wallpaper #panel,html.wallpaper #toast{display:none!important}
 html.wallpaper #stage{inset:0!important;cursor:default}
+.sceneBox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.sceneBox #setScene{display:flex;gap:6px;flex-wrap:wrap}
+.sceneBox #setScene button{font-size:13px;padding:6px 10px}
+.lampglow{pointer-events:none}
+html[data-scene=city] #stage{background:radial-gradient(1100px 700px at 50% 35%,#cfdde8 0%,#a9bccb 55%,#7f93a5 100%)}
+#addRoomDlg .addRoomBox{max-height:86vh;display:flex;flex-direction:column}
+#addRoomDlg .addRoomBody{overflow:auto;min-height:0}
+#addRoomDlg .addRoomBody button{word-break:break-all;flex:none}
+#addRoomDlg .mhead b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* ---------- MMORPG เลเวล ---------- */
+.lvrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 6px}
+.lvrow .lvb{background:#2f3236;color:#ffd96b;padding:1px 6px;font-size:12px}
+.lvrow small{opacity:.8;font-size:11px}
+.xpbar{display:inline-block;width:120px;height:7px;background:#00000030;box-shadow:inset 0 0 0 1px #0004;vertical-align:middle}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,#7c5cff,#b59cff)}
+.xpfloat{font:700 12px var(--pxf,sans-serif);fill:#ffd96b;stroke:#3a2414;stroke-width:3px;paint-order:stroke;animation:xpUp 2.2s ease-out forwards;pointer-events:none}
+@keyframes xpUp{0%{opacity:0;transform:translateY(6px)}15%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
+#lvup{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:60;text-align:center;pointer-events:none;animation:lvIn 3.6s ease-out forwards}
+#lvup .lvbig{font:900 54px/1 "Cinzel",var(--pxf,serif);letter-spacing:4px;color:#ffd96b;text-shadow:0 0 18px #ffb000,0 3px 0 #7a4a00,0 0 40px #ff8a00}
+#lvup .lvsub{margin-top:8px;font:700 18px var(--pxf,sans-serif);color:#fff6d8;text-shadow:0 2px 0 #000,0 0 10px #000}
+#lvup .lvsub span{color:#ffd96b}
+@keyframes lvIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+/* ---------- ⏰ งานตั้งเวลา + 🕒 คิว ---------- */
+.tSendRow{display:flex;gap:8px;align-items:center}
+.tSendRow #tSend{flex:1}
+.schedNote{font-size:12px;color:var(--muted);margin:6px 2px 0}
+.schedNote:empty{display:none}
+.queuenote{font-size:12.5px;padding:7px 10px;margin:0 0 8px;background:#fff3c4;color:#5b4300;box-shadow:inset 0 0 0 1px #e5c76b}
+html[data-theme=dark] .queuenote,html[data-ui=diablo] .queuenote{background:#2e2610;color:#f3d98a;box-shadow:inset 0 0 0 1px #6b5428}
+.pill.queued{background:#ffe9a8!important;color:#5b4300!important}
+html[data-theme=dark] .pill.queued,html[data-ui=diablo] .pill.queued{background:#4a3a12!important;color:#ffe08a!important}
+#btnSched{position:relative}
+#btnSched .sbadge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 3px;font-size:10px;line-height:16px;background:#e0505f;color:#fff;text-align:center}
+.schedOverlay{position:fixed;inset:0;background:#2d2a4366;display:grid;place-items:center;z-index:25}
+.schedBox{width:min(560px,94vw);max-height:90vh;display:flex;flex-direction:column}
+.mgrBox{width:min(820px,96vw);max-height:88vh;display:flex;flex-direction:column}
+.schedBody,.mgrBody{padding:12px 14px;overflow:auto;display:flex;flex-direction:column;gap:9px;min-height:0}
+.schedBody>label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600}
+.schedBody>label.chk{flex-direction:row;align-items:center;gap:6px}
+.schedBody input:not([type=checkbox]):not([type=radio]),.schedBody select,.schedBody textarea{font:inherit;font-weight:400;padding:6px 8px}
+.sdWhen{border:1px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:7px;margin:0}
+.sdWhen legend{font-size:13px;font-weight:600;padding:0 4px}
+.sdWhen .opt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.sdDays{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:24px;font-size:12.5px}
+.schedBody .row{display:flex;gap:8px}
+.mgrBody section h4{margin:2px 0 8px;font-size:14px}
+.qrow{font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.qlist,.slist{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.qlist li{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:5px 8px;background:var(--cream)}
+.qlist li button{font-size:11.5px;padding:2px 7px}
+.slist li{padding:8px 10px;background:var(--cream);display:flex;flex-direction:column;gap:3px;font-size:12.5px}
+.slist li.off{opacity:.6}
+.slist .st b{font-size:13.5px}
+.slist .sp{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slist .sa{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.slist .sa button{font-size:11.5px;padding:3px 8px}
+.slist .serr{color:#c0392b}
+html[data-theme=dark] .qlist li,html[data-theme=dark] .slist li{background:var(--cream)}
+html[data-ui=diablo] .qlist li,html[data-ui=diablo] .slist li{background:#0f0b08;box-shadow:var(--fr2)}
+html[data-ui=diablo] .schedOverlay{background:#000a}
+html[data-ui=diablo] .schedBox,html[data-ui=diablo] .mgrBox{background:radial-gradient(120% 80% at 50% 0%,#241b13 0%,#140f0a 60%,#0c0906 100%)!important;box-shadow:0 0 0 1px #000,0 0 0 3px var(--gold2),0 0 0 4px #000,0 14px 40px #000d!important}
+html[data-ui=diablo] .sdWhen{border-color:var(--gold3)}
+/* ---------- 🤖 AI หลายตัว ---------- */
+.engRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px;font-size:12.5px}
+.engRow .lbl2{font-weight:600;margin-right:2px}
+.engRow button{font-size:12px;padding:4px 9px;opacity:.75}
+.engRow button.on{opacity:1;box-shadow:0 0 0 2px var(--pri,#fd5003)!important;font-weight:700}
+.engRow button:disabled{opacity:.35;cursor:not-allowed}
+.engRow a{font-size:12px}
+.engb{display:inline-block;font-size:11px;padding:1px 6px;margin-right:4px;background:#00000012;white-space:nowrap}
+.engb.eng-gemini{background:#4d8bff22;color:#1c4fa8}
+.engb.eng-codex{background:#33c27f22;color:#17784a}
+.engb.eng-claude{background:#fd500318;color:#a33a06}
+html[data-theme=dark] .engb,html[data-ui=diablo] .engb{color:#f0dfb5;background:#ffffff14}
+#qbEngine{max-width:130px}
+.aiBox{margin:0 3px 12px;padding:8px 10px;background:var(--cream)}
+.aiBox:empty{display:none}
+.aiBox h4{margin:0 0 6px;font-size:13.5px}
+.aiList{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+.aiItem{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12.5px}
+.aiItem small{flex-basis:100%}
+.aiItem .ok{color:#1d8a4e}.aiItem .no{color:#c0392b}
+.aiItem button{font-size:11px;padding:1px 6px}
+.aiBox .chk{display:flex;gap:6px;align-items:center;font-size:12.5px;margin:4px 0}
+.aiBox .row{display:flex;gap:8px;align-items:center}
+html[data-ui=diablo] .aiBox{background:#0f0b08!important;box-shadow:var(--fr2)!important}
+.mdlRow{display:inline-flex;align-items:center;gap:5px;flex-basis:100%;margin-top:2px}
+.mdlRow select{font-size:12px;padding:3px 6px;max-width:300px}
+.usage{display:inline-block;font-size:11px;padding:1px 6px;margin-right:4px;background:#ffd23f33;white-space:nowrap}
+html[data-theme=dark] .usage,html[data-ui=diablo] .usage{background:#ffd23f22;color:#f3d98a}
+.usageBox div{font-size:12.5px;line-height:1.7}
+/* ---------- รูป/วิดีโอในคำตอบ + เมนูคลิกขวาไฟล์ ---------- */
+.mediaStrip{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
+.mediaItem{margin:0;max-width:260px;background:#0000000d;padding:4px;cursor:context-menu}
+.mediaItem img,.mediaItem video{display:block;width:100%;max-height:420px;object-fit:contain;background:#000;cursor:zoom-in}
+.mediaItem video{cursor:default}
+.mediaItem audio{width:100%}
+.mediaItem figcaption{font-size:11.5px;padding:4px 2px 0;word-break:break-all}
+.mediaItem figcaption small{opacity:.7}
+html[data-theme=dark] .mediaItem,html[data-ui=diablo] .mediaItem{background:#ffffff0d}
+#fileCtx{position:fixed;z-index:80;min-width:210px;background:var(--paper,#fff);box-shadow:var(--fr2,0 0 0 1px #0003),6px 6px 0 #0005;padding:4px;display:flex;flex-direction:column}
+#fileCtx .fcHead{font-size:11.5px;padding:4px 8px 6px;opacity:.75;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fileCtx button{text-align:left;font-size:12.5px;padding:6px 10px;margin:1px 0;box-shadow:none!important;background:transparent!important}
+#fileCtx button:hover{background:#0000001a!important}
+html[data-ui=diablo] #fileCtx{background:#140f0a;box-shadow:0 0 0 1px #000,0 0 0 2px var(--gold2),0 8px 20px #000}
+.sentfiles .sentlist{font-size:12px;opacity:.85;margin-top:4px}
+#qbModel{max-width:150px}
+html[data-scene=hospital] #stage{background:radial-gradient(1100px 700px at 50% 35%,#e3f4f7 0%,#bfe0e6 55%,#8fbcc6 100%)}
+html[data-scene=scifi] #stage{background:radial-gradient(1100px 700px at 50% 30%,#2a1250 0%,#120a2e 50%,#04030c 100%)}
+.glowwin.soft{animation:glowSoft 3s ease-in-out infinite alternate}
+@keyframes glowSoft{from{opacity:.1}to{opacity:.22}}
+/* ---------- 🎵 lofi ---------- */
+#btnMusic{min-width:34px}
+#btnMusic.on{background:#7c5cff!important;color:#fff!important}
+#btnMusic .eq{display:inline-flex;align-items:flex-end;gap:2px;height:13px}
+#btnMusic .eq i{display:block;width:3px;background:#fff;animation:eqb .9s ease-in-out infinite alternate}
+#btnMusic .eq i:nth-child(2){animation-delay:-.3s}#btnMusic .eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eqb{from{height:3px}to{height:13px}}
+#musicPop{position:fixed;z-index:40;width:290px;background:var(--paper,#fff);box-shadow:var(--fr3,0 0 0 2px #0003),6px 6px 0 #0006;padding:10px 12px;font-size:13px}
+#musicPop .mh{display:flex;align-items:center;margin-bottom:6px}
+#musicPop .now{min-height:34px;margin-bottom:8px;line-height:1.35}
+#musicPop .now small{display:block;opacity:.7;font-size:11.5px}
+#musicPop .ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+#musicPop .ctl button{font-size:12.5px;padding:5px 10px}
+#musicPop .rain{font-size:12.5px;display:flex;gap:4px;align-items:center;margin-left:auto}
+#musicPop .vol{display:flex;align-items:center;gap:6px}
+#musicPop .vol input{flex:1}
+html[data-ui=diablo] #musicPop{background:#140f0a;box-shadow:0 0 0 1px #000,0 0 0 3px var(--gold2),0 10px 24px #000}

@@ -303,7 +303,7 @@ button.danger:hover{background:#ec6573!important}
 
 /* ---------- แนบไฟล์ / ลิงก์ ---------- */
 .atttray{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 2px;font-size:12px}
-.atttray .attbtn,.atttray .attlink{font-size:11.5px;padding:3px 9px}
+.atttray .attbtn,.atttray .attdir,.atttray .attlink{font-size:11.5px;padding:3px 9px}
 .atthint{color:var(--muted);font-size:11.5px}
 .attchip{display:inline-flex;align-items:center;gap:4px;background:var(--cream);box-shadow:var(--fr2);padding:2px 4px 2px 8px;margin:2px;max-width:100%}
 .attchip small{color:var(--muted)}
@@ -314,7 +314,7 @@ button.danger:hover{background:#ec6573!important}
 #quickbar .atttray{position:absolute;left:16px;bottom:72px;margin:0;max-width:calc(100vw - 32px)}
 #quickbar .atttray.empty{display:none}
 #quickbar .atttray .attchip{background:var(--paper);box-shadow:var(--fr2),4px 4px 0 0 #0005}
-body.att-dragging::after{content:'📎 วางไฟล์ตรงนี้เพื่อแนบ';position:fixed;inset:10px;z-index:50;display:grid;place-items:center;font:700 22px var(--pxf);color:#fff8e8;text-shadow:2px 2px 0 #0008;background:#2b4a33cc;box-shadow:0 -4px 0 0 #ffd23f,0 4px 0 0 #ffd23f,-4px 0 0 0 #ffd23f,4px 0 0 0 #ffd23f;pointer-events:none}
+body.att-dragging::after{content:'📁 วางโฟลเดอร์บนฉากออฟฟิศ = เพิ่มเป็นแผนกใหม่\A📎 วางบนช่องพิมพ์ / แผงด้านขวา = แนบไฟล์';white-space:pre;text-align:center;line-height:1.8;position:fixed;inset:10px;z-index:50;display:grid;place-items:center;font:700 22px var(--pxf);color:#fff8e8;text-shadow:2px 2px 0 #0008;background:#2b4a33cc;box-shadow:0 -4px 0 0 #ffd23f,0 4px 0 0 #ffd23f,-4px 0 0 0 #ffd23f,4px 0 0 0 #ffd23f;pointer-events:none}
 html[data-theme=dark] .attchip.err{background:#4a1f25}
 
 /* แชทเต็มจอจริง (Fullscreen API) */

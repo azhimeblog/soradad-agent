@@ -23,26 +23,149 @@
   }
 
   // ---------- 1) ชื่อไฟล์ → กดเปิดอ่าน ----------
-  function openFile(raw, ctx) {
-    let p = norm(raw.trim().replace(/^["'`]|["'`]$/g, ''));
-    const root = norm(state.info.root);
-    if (!/^[A-Za-z]:\//.test(p)) p = norm((ctx && ctx.cwd) || root) + '/' + p.replace(/^\.\//, '');
-    // จัดการ ../
-    const parts = []; for (const s of p.split('/')) { if (s === '..') parts.pop(); else if (s !== '.') parts.push(s); }
-    p = parts.join('/');
-    if (p.toLowerCase().indexOf(root.toLowerCase() + '/') !== 0) return toast('ไฟล์นี้อยู่นอกโฟลเดอร์ออฟฟิศ เปิดในนี้ไม่ได้');
-    const rel = p.slice(root.length + 1), ext = (rel.split('.').pop() || '').toLowerCase();
+  // ให้เซิร์ฟเวอร์แปลงชื่อไฟล์ → ไฟล์จริง (รองรับห้องที่ลิงก์จากโฟลเดอร์อื่น และลิงก์ file:///) · จำผลไว้ 30 วินาที
+  const resCache = new Map();
+  async function resolveFiles(list, cwd) {
+    const need = list.filter((r) => { const c = resCache.get(cwd + '|' + r); return !c || Date.now() - c.at > 30000; });
+    if (need.length) {
+      try { const out = await api('/api/resolve', { body: { paths: need, cwd } }); need.forEach((r, i) => resCache.set(cwd + '|' + r, { at: Date.now(), v: out[i] })); } catch (e) {}
+    }
+    return list.map((r) => (resCache.get(cwd + '|' + r) || {}).v || null);
+  }
+  async function openFile(raw, ctx) {
+    const [f] = await resolveFiles([raw.trim()], (ctx && ctx.cwd) || '');
+    if (!f) return toast('หาไฟล์นี้ไม่เจอ หรืออยู่นอกโฟลเดอร์ออฟฟิศ/ห้องที่ลิงก์ไว้');
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    preview(rel, ext);
+    if (f.dir) return openPath(f.rel, false);
+    preview(f.rel, f.ext);
+  }
+  const cleanRef = (s) => { s = String(s || '').trim(); if (/^file:/i.test(s)) { s = s.replace(/^file:\/*/i, ''); try { s = decodeURIComponent(s); } catch (e) {} } return s.replace(/#.*$/, ''); };
+  const MEDIA = { img: /^(png|jpe?g|gif|webp|bmp|svg|avif)$/, vid: /^(mp4|webm|mov|m4v)$/, aud: /^(mp3|wav|ogg|m4a)$/ };
+
+  // ---------- รูป/วิดีโอที่น้องพูดถึง → แสดงใต้ข้อความเลย ----------
+  async function mediaStrip(box) {
+    const refs = [...new Set([...box.querySelectorAll('.flink')].map((el) => el.dataset.ref).filter((r) => r && /\.(png|jpe?g|gif|webp|bmp|svg|avif|mp4|webm|mov|m4v|mp3|wav|ogg|m4a)$/i.test(r)))].slice(0, 12);
+    const sig = refs.join('|');
+    if (!refs.length || box.dataset.mediaSig === sig) return;
+    box.dataset.mediaSig = sig;
+    const ctx = ctxOf(box);
+    const files = (await resolveFiles(refs, (ctx && ctx.cwd) || '')).filter(Boolean);
+    box.querySelector(':scope > .mediaStrip')?.remove();
+    if (!files.length) return;
+    const strip = document.createElement('div'); strip.className = 'mediaStrip';
+    strip.innerHTML = files.map((f) => {
+      const src = '/f/' + f.rel.split('/').map(encodeURIComponent).join('/');
+      const media = MEDIA.img.test(f.ext) ? `<img src="${src}" loading="lazy" alt="">` : MEDIA.vid.test(f.ext) ? `<video src="${src}" controls preload="metadata"></video>` : `<audio src="${src}" controls preload="none"></audio>`;
+      return `<figure class="mediaItem" data-rel="${esc(f.rel)}" data-abs="${esc(f.abs)}" data-ext="${esc(f.ext)}" title="${esc(f.abs)} — คลิกขวาเพื่อเปิดตำแหน่งไฟล์">${media}<figcaption>${esc(f.name)} <small>${fmtSize(f.size)}</small></figcaption></figure>`;
+    }).join('');
+    box.appendChild(strip);
+    strip.querySelectorAll('.mediaItem img').forEach((img) => img.onclick = (e) => { const it = e.target.closest('.mediaItem'); preview(it.dataset.rel, it.dataset.ext); });
+  }
+
+  // ---------- คลิกขวาที่ไฟล์: เปิดดู · เปิดตำแหน่งไฟล์ · เปิดด้วยโปรแกรม · คัดลอกที่อยู่ ----------
+  function fileMenu(e, f) {
+    e.preventDefault(); e.stopPropagation();
+    document.getElementById('fileCtx')?.remove();
+    const m = document.createElement('div'); m.id = 'fileCtx';
+    m.innerHTML = `<div class="fcHead">${esc(f.name || f.rel)}</div>
+      ${f.dir ? '' : '<button data-a="view">👁️ เปิดดูในแอป</button>'}
+      <button data-a="reveal">📂 เปิดตำแหน่งไฟล์ (Explorer)</button>
+      <button data-a="open">🖥️ เปิดด้วยโปรแกรม</button>
+      <button data-a="copy">📋 คัดลอกที่อยู่ไฟล์</button>`;
+    document.body.appendChild(m);
+    const r = m.getBoundingClientRect();
+    m.style.left = Math.min(e.clientX, innerWidth - r.width - 6) + 'px';
+    m.style.top = Math.min(e.clientY, innerHeight - r.height - 6) + 'px';
+    m.onclick = async (ev) => {
+      const a = ev.target.closest('[data-a]'); if (!a) return;
+      m.remove();
+      if (a.dataset.a === 'view') preview(f.rel, f.ext);
+      else if (a.dataset.a === 'reveal') openPath(f.rel, true);
+      else if (a.dataset.a === 'open') openPath(f.rel, false);
+      else { await copyText(f.abs || f.rel); toast('คัดลอกที่อยู่ไฟล์แล้ว 📋'); }
+    };
+  }
+  const closeMenu = () => document.getElementById('fileCtx')?.remove();
+  document.addEventListener('click', (e) => { if (!e.target.closest('#fileCtx')) closeMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+  window.addEventListener('blur', closeMenu);
+  document.addEventListener('contextmenu', async (e) => {
+    const mi = e.target.closest('.mediaItem');
+    if (mi) return fileMenu(e, { rel: mi.dataset.rel, abs: mi.dataset.abs, ext: mi.dataset.ext, name: mi.querySelector('figcaption').firstChild.textContent.trim() });
+    const fl = e.target.closest('.flink');
+    if (fl) { e.preventDefault(); const [f] = await resolveFiles([fl.dataset.ref], (ctxOf(fl) || {}).cwd || ''); return f ? fileMenu(e, f) : toast('หาไฟล์นี้ไม่เจอ'); }
+    const li = e.target.closest('#fileList li[data-p]');
+    if (li) { const rel = li.dataset.p; const root = norm(state.info.root); return fileMenu(e, { rel, ext: li.dataset.ext, dir: li.dataset.t === 'dir', name: rel.split('/').pop(), abs: rel.startsWith('~') ? '' : (root + '/' + rel).replace(/\//g, '\\') }); }
+  });
+  // ---------- ลิงก์เว็บ → เปิดในหน้าต่างเว็บในแอป ----------
+  const URL_RE = /\bhttps?:\/\/[^\s<>"'`]+/gi;
+  const trimUrl = (u) => u.replace(/[.,;:!?)\]}>'"]+$/, '');
+  function openWeb(url) {
+    url = trimUrl(String(url || '').trim());
+    if (!/^https?:\/\//i.test(url)) return;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    let w = $('#webView');
+    if (!w) {
+      w = document.createElement('div');
+      w.id = 'webView';
+      w.innerHTML = `<div class="wvbox"><div class="mhead wvhead">
+          <button class="icon" data-w="reload" title="โหลดใหม่">⟳</button>
+          <input class="wvurl" spellcheck="false">
+          <button data-w="ext" title="เปิดในเบราว์เซอร์ของเครื่อง">🌐 เปิดในเบราว์เซอร์</button>
+          <button class="icon" data-w="close" title="ปิด (Esc)">✕</button></div>
+        <iframe class="wvframe" allow="clipboard-read; clipboard-write; fullscreen; autoplay"></iframe></div>`;
+      document.body.appendChild(w);
+      const f = w.querySelector('iframe'), inp = w.querySelector('.wvurl');
+      w.onclick = (e) => {
+        const b = e.target.closest('[data-w]');
+        if (e.target === w || (b && b.dataset.w === 'close')) w.classList.add('hidden');
+        else if (b && b.dataset.w === 'reload') f.src = f.src;
+        else if (b && b.dataset.w === 'ext') window.open(inp.value, '_blank', 'noopener');
+      };
+      inp.onkeydown = (e) => { if (e.key === 'Enter') { let u = inp.value.trim(); if (!/^https?:\/\//i.test(u)) u = 'http://' + u; inp.value = u; f.src = u; } };
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !w.classList.contains('hidden')) w.classList.add('hidden'); });
+    }
+    w.querySelector('.wvurl').value = url;
+    w.querySelector('iframe').src = url;
+    w.classList.remove('hidden');
+  }
+  // ลิงก์ในข้อความ: [ชื่อ](url) · `url` · url เปล่าๆ
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('.mdx a[href], .mdv a[href], .wlink');
+    if (!a || e.ctrlKey || e.metaKey) return;
+    const url = a.dataset.url || a.getAttribute('href');
+    if (!/^https?:\/\//i.test(url || '')) return;
+    e.preventDefault(); e.stopPropagation(); openWeb(url);
+  }, true);
+  function webLinks(box) {
+    box.querySelectorAll('code:not(.wlink):not(.flink)').forEach((el) => {
+      if (el.closest('pre')) return;
+      const m = el.textContent.trim().match(/^https?:\/\/\S+$/i);
+      if (m) { el.classList.add('wlink'); el.dataset.url = m[0]; el.title = 'เปิด ' + m[0]; }
+    });
+    const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (/https?:\/\//i.test(n.nodeValue) && !n.parentElement.closest('a, code, pre, .wlink, textarea, input') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+    const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+    for (const n of nodes) {
+      const frag = document.createDocumentFragment(); let last = 0; const s = n.nodeValue;
+      s.replace(URL_RE, (raw, at) => {
+        const u = trimUrl(raw);
+        frag.append(s.slice(last, at));
+        const a = document.createElement('a'); a.href = u; a.className = 'wlink'; a.dataset.url = u; a.textContent = u;
+        frag.append(a); last = at + u.length; return raw;
+      });
+      frag.append(s.slice(last)); n.replaceWith(frag);
+    }
   }
   function linkify(box) {
-    box.querySelectorAll('code:not(.flink), .mdlink:not(.flink)').forEach((el) => {
+    webLinks(box);
+    box.querySelectorAll('code:not(.flink):not(.wlink), .mdlink:not(.flink)').forEach((el) => {
       if (el.closest('pre')) return;
-      const txt = (el.classList.contains('mdlink') ? el.getAttribute('title') || el.textContent : el.textContent).trim();
-      if (/^https?:/i.test(txt) || !FILE_RE.test(txt) || txt.length > 260) return;
-      el.classList.add('flink'); el.title = 'เปิดไฟล์ ' + txt;
+      const txt = el.dataset.ref ? cleanRef(el.dataset.ref) : cleanRef((el.classList.contains('mdlink') ? el.getAttribute('title') || el.textContent : el.textContent).trim());
+      if (/^https?:/i.test(txt) || (!el.dataset.ref && !FILE_RE.test(txt)) || txt.length > 400) return;
+      el.classList.add('flink'); el.dataset.ref = txt; el.title = 'เปิดไฟล์ ' + txt + ' (คลิกขวา = เปิดตำแหน่งไฟล์)';
       el.onclick = (e) => { e.preventDefault(); e.stopPropagation(); openFile(txt, ctxOf(el)); };
     });
+    mediaStrip(box);
   }
 
   // ---------- 2) กล่องโค้ด → คัดลอก / รัน / เปิดใน Terminal ----------
@@ -162,5 +285,5 @@
   let pending = false;
   const scan = () => { pending = false; document.querySelectorAll('.mdx, .mdv').forEach((b) => { linkify(b); codeTools(b); }); denials(document); };
   new MutationObserver(() => { if (!pending) { pending = true; setTimeout(scan, 40); } }).observe(document.body, { childList: true, subtree: true });
-  window.OfficeActions = { openFile, runCommand, approve };
+  window.OfficeActions = { openFile, runCommand, approve, openWeb };
 })();

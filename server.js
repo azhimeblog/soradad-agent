@@ -45,11 +45,91 @@ function loadDepts() {
 }
 var DEPTS = [];
 DEPTS = loadDepts();
+// ห้องที่ลิงก์จากโฟลเดอร์ไหนก็ได้ในเครื่อง (data/linked-rooms.json) — id = "~ชื่อ" และ path ในห้อง = "~ชื่อ/ไฟล์"
+const LINKS_FILE = path.join(DATA_DIR, 'linked-rooms.json');
+var LINKS = []; // var: roomIdOf ถูกเรียกตอนโหลดงานเก่าก่อนบรรทัดนี้
+try { LINKS = JSON.parse(fs.readFileSync(LINKS_FILE, 'utf8')).filter((x) => x && /^~[^\\/]+$/.test(x.id) && x.abs); } catch {}
+const saveLinks = () => fs.writeFileSync(LINKS_FILE, JSON.stringify(LINKS, null, 1));
+const inside = (p, dir) => p === dir || p.startsWith(dir.endsWith(path.sep) ? dir : dir + path.sep);
+const sameP = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+// ลิงก์ที่อยู่ลึกสุดที่ครอบ path นี้ไว้
+function linkOf(full) {
+  let best = null;
+  for (const l of LINKS || []) if (inside(full.toLowerCase(), path.resolve(l.abs).toLowerCase()) && (!best || l.abs.length > best.abs.length)) best = l;
+  return best;
+}
+function addLink(abs, name) {
+  abs = path.resolve(String(abs || ''));
+  if (!path.isAbsolute(abs) || !fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) throw new Error('ไม่พบโฟลเดอร์นี้');
+  if (abs === path.parse(abs).root) throw new Error('เลือกทั้งไดรฟ์ไม่ได้ เลือกโฟลเดอร์ย่อยแทน');
+  if (sameP(abs, ROOT)) throw new Error('โฟลเดอร์นี้คือห้องหลักอยู่แล้ว');
+  if (sameP(path.dirname(abs), ROOT)) { // โฟลเดอร์ย่อยตรงของออฟฟิศ = ห้องปกติอยู่แล้ว แค่แสดงกลับถ้าซ่อนไว้
+    const id = path.basename(abs); if (hiddenRooms.has(id)) setHidden(id, false); roomsCache.at = 0; return id;
+  }
+  const dup = LINKS.find((l) => sameP(l.abs, abs)); if (dup) return dup.id;
+  const base = String(name || path.basename(abs)).replace(/[<>:"/\\|?*\x00-\x1f~]/g, '').trim().slice(0, 40) || 'ห้อง';
+  let id = '~' + base, n = 2;
+  while (LINKS.some((l) => l.id === id)) id = `~${base} ${n++}`;
+  LINKS.push({ id, name: base, abs });
+  saveLinks(); roomsCache.at = 0;
+  return id;
+}
+// เบราว์เซอร์ไม่บอกตำแหน่งโฟลเดอร์ที่ลากมาวาง → หาเองจากชื่อโฟลเดอร์ + ชื่อไฟล์ข้างใน ในที่ที่คนมักเก็บงาน
+function findFolder(name, children) {
+  name = String(name || '').toLowerCase(); if (!name) return [];
+  const kids = [...new Set((Array.isArray(children) ? children : []).map((c) => String(c).toLowerCase()))].slice(0, 40);
+  const H = os.homedir();
+  const roots = new Set([ROOT, path.join(H, 'Desktop'), path.join(H, 'Documents'), path.join(H, 'Downloads'), H, ...LINKS.map((l) => path.dirname(l.abs))]);
+  try { for (const e of fs.readdirSync(H, { withFileTypes: true })) if (e.isDirectory() && /^OneDrive/i.test(e.name)) { const od = path.join(H, e.name); roots.add(od); for (const s of fs.readdirSync(od, { withFileTypes: true })) if (s.isDirectory() && !s.name.startsWith('.')) roots.add(path.join(od, s.name)); } } catch {}
+  for (const d of 'DEFGH') { const r = d + ':\\'; try { if (fs.existsSync(r)) roots.add(r); } catch {} }
+  const SKIP = new Set(['node_modules', '.git', 'AppData', 'Windows', 'Program Files', 'Program Files (x86)', 'ProgramData', '$Recycle.Bin', '__pycache__', '.venv', 'venv']);
+  const found = new Map(), seen = new Set(), t0 = Date.now();
+  let visited = 0;
+  const q = [...roots].filter((r) => { try { return fs.statSync(r).isDirectory(); } catch { return false; } }).map((r) => [r, 0]);
+  while (q.length && visited < 30000 && Date.now() - t0 < 2500) {
+    const [dir, depth] = q.shift(), key = dir.toLowerCase();
+    if (seen.has(key)) continue; seen.add(key); visited++;
+    let ents; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }
+    for (const e of ents) {
+      if (!e.isDirectory() || e.name.startsWith('.') || e.name.startsWith('$') || SKIP.has(e.name)) continue;
+      const full = path.join(dir, e.name);
+      if (e.name.toLowerCase() === name && !found.has(full.toLowerCase())) {
+        let score = 0.5;
+        if (kids.length) { let inside = new Set(); try { inside = new Set(fs.readdirSync(full).map((x) => x.toLowerCase())); } catch {} score = kids.filter((k) => inside.has(k)).length / kids.length; }
+        found.set(full.toLowerCase(), { path: full, score });
+      }
+      if (depth < 4) q.push([full, depth + 1]);
+    }
+  }
+  return [...found.values()].filter((x) => x.score >= 0.5).sort((a, b) => b.score - a.score).slice(0, 8);
+}
+function removeLink(id) {
+  const i = LINKS.findIndex((l) => l.id === id); if (i < 0) throw new Error('ไม่พบห้องนี้');
+  if (tasks.some((t) => t.status === 'running' && t.room === id)) throw new Error('มีงานกำลังทำอยู่ในห้องนี้ รอให้เสร็จก่อน');
+  LINKS.splice(i, 1); saveLinks(); roomsCache.at = 0;
+}
+// เปิดหน้าต่างเลือกโฟลเดอร์ของ Windows (ใช้ได้ทั้งในแอปและตอนรันแค่เซิร์ฟเวอร์)
+function pickFolder() {
+  return new Promise((resolve, reject) => {
+    const script = "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::EnableVisualStyles();" +
+      "$f = New-Object System.Windows.Forms.Form; $f.TopMost = $true; $f.ShowInTaskbar = $false; $f.WindowState = 'Minimized'; $f.Show(); $f.Hide();" +
+      "$d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'เลือกโฟลเดอร์ที่จะเป็นห้อง/แผนกใหม่'; $d.ShowNewFolderButton = $true;" +
+      "$d.SelectedPath = $env:OA_START;" +
+      "if ($d.ShowDialog($f) -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [Console]::Out.Write($d.SelectedPath) }";
+    const ps = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-STA', '-Command', script], { env: { ...process.env, OA_START: ROOT }, windowsHide: true });
+    let out = '', err = '';
+    ps.stdout.on('data', (d) => { out += d; });
+    ps.stderr.on('data', (d) => { err += d; });
+    ps.on('error', reject);
+    ps.on('close', (code) => (code === 0 ? resolve(out.trim()) : reject(new Error(err.trim().split('\n')[0] || 'เปิดหน้าต่างเลือกโฟลเดอร์ไม่ได้'))));
+  });
+}
 function roomPath(id) {
   if (id && id.startsWith('@')) { const d = DEPTS.find((x) => x.id === id); if (!d) throw new Error('ไม่พบแผนก'); return d.path; }
   return id || '';
 }
 function roomIdOf(cwd) {
+  const l = linkOf(path.resolve(cwd)); if (l) return l.id;
   const rel = path.relative(ROOT, path.resolve(cwd));
   if (rel.startsWith('..') || path.isAbsolute(rel)) return null;
   const relU = rel.split(path.sep).join('/');
@@ -79,11 +159,23 @@ function hidden(name, full) {
   return name.startsWith('.') || name.startsWith('~$') || HIDE.has(name) || full === APP_DIR;
 }
 function safe(rel) {
-  const p = path.resolve(ROOT, rel || '');
+  rel = String(rel || '');
+  if (rel.startsWith('~')) { // path ในห้องที่ลิงก์ไว้: "~ชื่อ/ไฟล์"
+    const i = rel.search(/[\\/]/), id = i < 0 ? rel : rel.slice(0, i);
+    const l = LINKS.find((x) => x.id === id); if (!l) throw new Error('ไม่พบห้องที่ลิงก์ไว้');
+    const base = path.resolve(l.abs), p = path.resolve(base, i < 0 ? '' : rel.slice(i + 1));
+    if (!inside(p, base)) throw new Error('path นอกโฟลเดอร์ของห้อง');
+    return p;
+  }
+  const p = path.resolve(ROOT, rel);
   if (p !== ROOT && !p.startsWith(ROOT + path.sep)) throw new Error('path นอกโฟลเดอร์ออฟฟิศ');
   return p;
 }
-function relOf(full) { return path.relative(ROOT, full).split(path.sep).join('/'); }
+function relOf(full) {
+  const l = linkOf(full);
+  if (l) { const r = path.relative(path.resolve(l.abs), full).split(path.sep).join('/'); return r ? `${l.id}/${r}` : l.id; }
+  return path.relative(ROOT, full).split(path.sep).join('/');
+}
 
 function walkStats(dir, depth, acc) {
   let entries = [];
@@ -183,7 +275,7 @@ function attachDir(target) {
   const i = target.indexOf(':'), k = target.slice(0, i), id = target.slice(i + 1);
   if (k === 'stage') {
     // ล้างไฟล์ที่พักเก่ากว่า 3 วัน
-    try { for (const f of fs.readdirSync(STAGE_DIR)) { const fp = path.join(STAGE_DIR, f); if (Date.now() - fs.statSync(fp).mtimeMs > 3 * 864e5) fs.rmSync(fp, { force: true }); } } catch {}
+    try { for (const f of fs.readdirSync(STAGE_DIR)) { const fp = path.join(STAGE_DIR, f); if (Date.now() - fs.statSync(fp).mtimeMs > 3 * 864e5) fs.rmSync(fp, { force: true, recursive: true }); } } catch {}
     return STAGE_DIR;
   }
   let cwd;
@@ -191,7 +283,7 @@ function attachDir(target) {
   else if (k === 'chat') { const c = chats().find((x) => x.id === id); if (!c) throw new Error('ไม่พบแชท'); cwd = c.cwd; }
   else if (k === 'room') cwd = safe(roomPath(id));
   else throw new Error('ไม่รู้ว่าจะแนบไว้ที่ไหน');
-  const full = safe(path.relative(ROOT, cwd)); // กันออกนอกโฟลเดอร์ออฟฟิศ
+  const full = safe(relOf(path.resolve(cwd))); // กันออกนอกโฟลเดอร์ออฟฟิศ/ห้องที่ลิงก์
   return path.join(full, '.office-attachments');
 }
 
@@ -201,6 +293,7 @@ let hiddenRooms = new Set();
 try { hiddenRooms = new Set(JSON.parse(fs.readFileSync(HIDDEN_FILE, 'utf8'))); } catch {}
 function setHidden(id, on) {
   if (!id) throw new Error('ซ่อนห้องหลักไม่ได้');
+  if (id.startsWith('~')) { if (on) removeLink(id); return; } // ห้องที่ลิงก์: ซ่อน = เอาลิงก์ออก (โฟลเดอร์จริงไม่ถูกแตะ)
   if (on) hiddenRooms.add(id); else hiddenRooms.delete(id);
   fs.writeFileSync(HIDDEN_FILE, JSON.stringify([...hiddenRooms], null, 1));
   roomsCache.at = 0;
@@ -218,7 +311,7 @@ function trashFolder(full) {
   });
 }
 async function trashRoom(id, confirmName) {
-  if (!id || id.startsWith('@')) throw new Error('ลบได้เฉพาะโฟลเดอร์จริงบน Desktop');
+  if (!id || id.startsWith('@') || id.startsWith('~')) throw new Error('ลบได้เฉพาะโฟลเดอร์จริงบน Desktop');
   if (/[\\/]/.test(id) || id.startsWith('.')) throw new Error('ชื่อห้องไม่ถูกต้อง');
   if (confirmName !== id) throw new Error('พิมพ์ชื่อโฟลเดอร์ไม่ตรง ยกเลิกการลบ');
   const full = safe(id);
@@ -247,6 +340,11 @@ function scanRooms() {
     const full = path.join(ROOT, e.name);
     if (!e.isDirectory() || hidden(e.name, full) || hiddenRooms.has(e.name)) continue;
     out.push({ id: e.name, name: e.name, folder: e.name, ...walkStats(full, 3,{ files: 0, dirs: 0, size: 0, last: 0, recent: 0, lastFile: '' }) });
+  }
+  for (const l of LINKS) {
+    let ok = false; try { ok = fs.statSync(l.abs).isDirectory(); } catch {}
+    if (!ok) continue; // ไดรฟ์ถอดออก/โฟลเดอร์ถูกย้าย — ซ่อนไว้ก่อน ลิงก์ยังจำอยู่
+    out.push({ id: l.id, name: l.name, folder: l.abs, linked: true, ...walkStats(l.abs, 3, { files: 0, dirs: 0, size: 0, last: 0, recent: 0, lastFile: '' }) });
   }
   DEPTS = loadDepts();
   for (const d of DEPTS) {
@@ -482,6 +580,9 @@ function chatDetailFull(id) {
         else if (p.type === 'tool_use') {
           let input = ''; try { input = JSON.stringify(p.input, null, 1); } catch {}
           const it = { k: 'tool', name: p.name, v: `${p.name} ${shortInput(p.input)}`, input: input.slice(0, 4000), at: j.timestamp };
+          // ไฟล์ที่น้องส่งให้ดู (SendUserFile ฯลฯ) → แสดงเป็นรูป/วิดีโอในแชท
+          const fl = p.input && (Array.isArray(p.input.files) ? p.input.files : p.input.file_path && /send|attach|share/i.test(p.name) ? [p.input.file_path] : null);
+          if (fl && /send|attach|share|upload/i.test(p.name)) { it.files = fl.map(String).slice(0, 12); it.caption = String(p.input.caption || '').slice(0, 500); }
           byTool.set(p.id, it); items.push(it);
         }
       }
@@ -603,26 +704,263 @@ function shortInput(input) {
   return String(v).replace(ROOT, '').slice(0, 120);
 }
 function publicTask(t, withLog) {
-  const { log, ...rest } = t;
-  return withLog ? t : { ...rest, logCount: (log || []).length, lastLog: (log || []).slice(-1)[0] || null };
+  const { log, _run, _pumped, ...rest } = t;
+  if (t.status === 'queued') { const q = tasks.filter((x) => x.status === 'queued').sort((a, b) => a.createdAt - b.createdAt); rest.queuePos = q.indexOf(t) + 1; }
+  return withLog ? { ...rest, log } : { ...rest, logCount: (log || []).length, lastLog: (log || []).slice(-1)[0] || null };
 }
 function pushLog(t, k, v) {
   t.log.push({ k, v: String(v).slice(0, 4000), at: Date.now() });
   if (t.log.length > 300) t.log.splice(0, t.log.length - 300);
   broadcast({ type: 'log', id: t.id, entry: t.log[t.log.length - 1] });
 }
-function update(t) { save(); broadcast({ type: 'task', task: publicTask(t) }); }
+// ---------- MMORPG: น้องแต่ละห้องเก็บ EXP จากงานที่ทำเสร็จ (data/xp.json) ----------
+// เลเวล L ต้องมี EXP สะสม 50·L·(L−1): Lv2=100, Lv3=300, Lv4=600, Lv5=1000 …
+const XP_FILE = path.join(DATA_DIR, 'xp.json');
+let XPS = { rooms: {}, seeded: false };
+try { XPS = { ...XPS, ...JSON.parse(fs.readFileSync(XP_FILE, 'utf8')) }; } catch {}
+const lvOf = (xp) => Math.max(1, Math.floor((1 + Math.sqrt(1 + 0.08 * Math.max(0, xp))) / 2));
+let xpSaveTimer = null;
+const saveXP = () => { clearTimeout(xpSaveTimer); xpSaveTimer = setTimeout(() => fs.writeFile(XP_FILE, JSON.stringify(XPS, null, 1), () => {}), 300); };
+function xpFor(t) {
+  if (t.status === 'done') {
+    const min = t.endedAt && t.createdAt ? (t.endedAt - (t.startedAt || t.createdAt)) / 60000 : 0;
+    const luck = parseInt(String(t.id).slice(0, 2), 16) % 10 || 0; // โชคประจำงาน (คงที่ตาม id)
+    return 40 + Math.min(60, Math.round(min * 4)) + (t.mode === 'full' ? 25 : t.mode === 'edit' ? 15 : 0) + luck;
+  }
+  if (t.status === 'error') return t.limitHit || t.authFail || /ถูกหยุด/.test(t.error || '') ? 0 : 5;
+  return 0;
+}
+function awardXP(t, quiet) {
+  if (t.xp != null || t.status === 'running' || !t.endedAt) return;
+  const g = xpFor(t); t.xp = g;
+  if (!g) return;
+  const k = String(t.room || ''), s = (XPS.rooms[k] ||= { xp: 0, done: 0, err: 0 });
+  const before = lvOf(s.xp);
+  s.xp += g; if (t.status === 'done') s.done++; else s.err++; s.lastAt = t.endedAt;
+  saveXP();
+  if (!quiet) broadcast({ type: 'xp', room: k, gained: g, xp: s.xp, level: lvOf(s.xp), up: lvOf(s.xp) > before, task: t.id });
+}
+if (!XPS.seeded) { for (const t of tasks) awardXP(t, true); XPS.seeded = true; saveXP(); save(); }
+function update(t) {
+  awardXP(t); save(); broadcast({ type: 'task', task: publicTask(t) });
+  if (t.status !== 'running' && t.status !== 'queued' && t.endedAt && !t._pumped) { t._pumped = 1; setImmediate(pump); } // มีที่ว่าง → ดึงงานถัดไปในคิว
+}
 
-function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle, noFork, parent, allow }) {
-  const cwd = cwdOverride ? safe(path.relative(ROOT, cwdOverride)) : safe(roomPath(room));
+// ---------- คิวงาน: รันพร้อมกันไม่เกิน max งาน และห้อง/โฟลเดอร์เดียวกันทำทีละงาน (data/queue.json) ----------
+const QUEUE_FILE = path.join(DATA_DIR, 'queue.json');
+let QCFG = { max: 2 };
+try { QCFG = { ...QCFG, ...JSON.parse(fs.readFileSync(QUEUE_FILE, 'utf8')) }; } catch {}
+const queuePublic = () => {
+  const q = tasks.filter((t) => t.status === 'queued').sort((a, b) => a.createdAt - b.createdAt);
+  return { max: QCFG.max, running: tasks.filter((t) => t.status === 'running').length, queued: q.map((t) => t.id) };
+};
+function setQueueMax(n) {
+  n = Math.max(1, Math.min(10, Math.round(Number(n) || 2)));
+  QCFG.max = n; fs.writeFileSync(QUEUE_FILE, JSON.stringify(QCFG, null, 1));
+  pump(); broadcast({ type: 'queue', queue: queuePublic() });
+}
+let pumping = false;
+function pump() {
+  if (pumping) return; pumping = true;
+  try {
+    const run = tasks.filter((t) => t.status === 'running');
+    let n = run.length;
+    const busy = new Set(run.map((t) => String(t.cwd).toLowerCase()));
+    for (const t of tasks.filter((x) => x.status === 'queued').sort((a, b) => a.createdAt - b.createdAt)) {
+      if (n >= QCFG.max) break;
+      const k = String(t.cwd).toLowerCase();
+      if (busy.has(k)) continue; // โฟลเดอร์นี้มีงานทำอยู่ — รอให้เสร็จก่อน กันแก้ไฟล์ชนกัน
+      busy.add(k); n++;
+      launch(t);
+    }
+  } finally { pumping = false; }
+  broadcast({ type: 'queue', queue: queuePublic() });
+}
+// ---------- งานตั้งเวลา (data/schedules.json) ----------
+// when: { type:'once', at:<ms> } | { type:'daily', time:'08:00', days:[0-6] (ว่าง = ทุกวัน, 0 = อาทิตย์) } | { type:'interval', every:<นาที ≥15> }
+// เครื่องปิดอยู่ตอนถึงเวลา → ทำทันทีครั้งเดียวตอนเปิดแอป แล้วนับรอบถัดไปจากตอนนั้น
+const SCHED_FILE = path.join(DATA_DIR, 'schedules.json');
+let SCHEDS = [];
+try { SCHEDS = JSON.parse(fs.readFileSync(SCHED_FILE, 'utf8')).filter((s) => s && s.id); } catch {}
+const saveScheds = () => { fs.writeFileSync(SCHED_FILE, JSON.stringify(SCHEDS, null, 1)); broadcast({ type: 'schedules', schedules: SCHEDS }); };
+function nextRunOf(s, from = Date.now()) {
+  const w = s.when || {};
+  if (w.type === 'once') return s.runs ? null : Number(w.at) || null;
+  if (w.type === 'interval') return from + Math.max(15, Number(w.every) || 60) * 60000;
+  if (w.type === 'daily') {
+    const [hh, mm] = String(w.time || '08:00').split(':').map(Number), days = Array.isArray(w.days) ? w.days.map(Number) : [];
+    for (let d = 0; d < 8; d++) {
+      const c = new Date(from); c.setDate(c.getDate() + d); c.setHours(hh || 0, mm || 0, 0, 0);
+      if (c.getTime() > from && (!days.length || days.includes(c.getDay()))) return c.getTime();
+    }
+  }
+  return null;
+}
+function cleanWhen(w) {
+  w = w || {};
+  if (w.type === 'once') { const at = Number(w.at); if (!at) throw new Error('ยังไม่ได้เลือกวันเวลา'); return { type: 'once', at }; }
+  if (w.type === 'interval') return { type: 'interval', every: Math.max(15, Math.min(7 * 24 * 60, Math.round(Number(w.every) || 60))) };
+  if (!/^\d{1,2}:\d{2}$/.test(String(w.time || ''))) throw new Error('เวลาไม่ถูกต้อง');
+  return { type: 'daily', time: w.time, days: (Array.isArray(w.days) ? w.days : []).map(Number).filter((d) => d >= 0 && d <= 6) };
+}
+function upsertSched(b) {
+  const prompt = String(b.prompt || '').trim().slice(0, 20000);
+  if (!prompt) throw new Error('ยังไม่ได้พิมพ์งาน');
+  const room = String(b.room || '');
+  if (!fs.statSync(safe(roomPath(room))).isDirectory()) throw new Error('ไม่พบห้อง');
+  const when = cleanWhen(b.when);
+  const old = SCHEDS.find((x) => x.id === b.id);
+  // ตรวจให้ผ่านทั้งหมดก่อน แล้วค่อยบันทึก (ถ้าไม่ผ่านจะไม่แตะของเดิม)
+  const s = { ...(old || { id: crypto.randomBytes(4).toString('hex'), createdAt: Date.now(), runs: 0 }) };
+  Object.assign(s, { name: String(b.name || '').trim().slice(0, 60) || prompt.slice(0, 40), room, prompt, mode: ['read', 'edit', 'full'].includes(b.mode) ? b.mode : 'read', engine: ENGINES[b.engine] ? b.engine : '', model: ENGINES[b.engine] ? cleanModel(b.model) : '', when, enabled: b.enabled !== false });
+  if (when.type === 'once' && JSON.stringify(when) !== JSON.stringify(s._when)) s.runs = 0;
+  s._when = when;
+  s.nextRun = s.enabled ? nextRunOf(s) : null;
+  if (when.type === 'once' && s.enabled && (!s.nextRun || s.nextRun < Date.now() - 60000)) throw new Error('เวลาที่เลือกผ่านไปแล้ว');
+  if (old) Object.assign(old, s); else SCHEDS.push(s);
+  saveScheds();
+  return old || s;
+}
+function fireSched(s, manual) {
+  const busy = tasks.some((t) => t.schedule === s.id && (t.status === 'queued' || t.status === 'running'));
+  if (!busy || manual) {
+    try { startTask({ room: s.room, prompt: s.prompt, mode: s.mode, engine: s.engine || undefined, model: s.model || undefined, schedule: s.id, scheduleName: s.name }); s.lastError = ''; }
+    catch (e) { s.lastError = e.message; }
+  } else s.lastError = 'รอบก่อนยังไม่เสร็จ — ข้ามรอบนี้';
+  if (!manual) {
+    s.lastRun = Date.now(); s.runs = (s.runs || 0) + 1;
+    s.nextRun = nextRunOf(s, Date.now());
+    if (s.when.type === 'once') { s.enabled = false; s.nextRun = null; }
+  }
+  saveScheds();
+}
+setInterval(() => { const now = Date.now(); for (const s of SCHEDS) if (s.enabled && s.nextRun && s.nextRun <= now) fireSched(s); }, 20000);
+
+// ---------- AI หลายตัว: Claude Code · Gemini CLI · ChatGPT (Codex CLI) ----------
+// ทุกตัวรับงานทาง stdin และรายงานความคืบหน้าเป็น JSON ทีละบรรทัด · อาร์กิวเมนต์เป็นค่าคงที่เสมอ (ไม่มีข้อความผู้ใช้ใน shell)
+const ENGINES = {
+  claude: { name: 'Claude', icon: '🟠', cmd: 'claude', install: 'irm https://claude.ai/install.ps1 | iex', login: 'claude' },
+  // Gemini ผ่าน Antigravity CLI (agy) — ทางที่ Google ให้ใช้แทน Gemini CLI สำหรับบัญชีส่วนตัว · ข้อความงานส่งเป็น JSON ทาง stdin
+  agy: {
+    name: 'Gemini (Antigravity)', icon: '🔵', cmd: 'agy', install: 'ติดตั้งแอป Antigravity จาก antigravity.google แล้วเปิด agy ครั้งแรก', login: 'agy',
+    args: (mode) => ['--output-format', 'stream-json', '--input-format', 'stream-json', '-p=', ...(mode === 'full' ? ['--mode', 'auto', '--dangerously-skip-permissions'] : mode === 'edit' ? ['--mode', 'accept-edits'] : ['--mode', 'plan'])],
+    input: (text, mode) => JSON.stringify({ event: 'user', message: { role: 'user', content: text + (mode === 'read' ? '\n\n(ตอบคำถามโดยตรงในข้อความเลย ไม่ต้องเขียนแผนงาน implementation plan และไม่ต้องขออนุมัติ · ห้ามใช้ run_command — อ่านไฟล์ด้วย read_file จากรายชื่อไฟล์ที่ให้ไว้ด้านบน)' : mode === 'edit' ? '\n\n(ห้ามใช้ run_command — ใช้เครื่องมืออ่าน/เขียนไฟล์โดยตรงแทน)' : '') } }) + '\n',
+  },
+  gemini: {
+    name: 'Gemini CLI', icon: '🔷', cmd: 'gemini', install: 'npm install -g @google/gemini-cli', login: 'gemini',
+    args: (mode) => ['-p', 'Proceed', '-o', 'stream-json', '--approval-mode', mode === 'full' ? 'yolo' : mode === 'edit' ? 'auto_edit' : 'plan'],
+  },
+  codex: {
+    name: 'ChatGPT (Codex)', icon: '🟢', cmd: 'codex', install: 'npm install -g @openai/codex', login: 'codex',
+    args: (mode) => ['exec', '--json', '--skip-git-repo-check', '--sandbox', mode === 'full' ? 'danger-full-access' : mode === 'edit' ? 'workspace-write' : 'read-only', '-'],
+  },
+};
+const ENG_FILE = path.join(DATA_DIR, 'engines.json');
+let ENGCFG = { rooms: {}, fallback: true };
+try { ENGCFG = { ...ENGCFG, ...JSON.parse(fs.readFileSync(ENG_FILE, 'utf8')) }; } catch {}
+const saveEng = () => fs.writeFileSync(ENG_FILE, JSON.stringify(ENGCFG, null, 1));
+const engLimit = {}; // engine -> เวลาที่ติดลิมิตล่าสุด (พักไว้ 30 นาที)
+let engFound = {}, engAt = 0;
+function detectEngines(force) {
+  if (!force && Date.now() - engAt < 60000) return engFound;
+  engAt = Date.now();
+  const r = {};
+  for (const id of Object.keys(ENGINES)) {
+    try { r[id] = require('child_process').execFileSync('where.exe', [ENGINES[id].cmd], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim().split(/\r?\n/)[0]; }
+    catch { r[id] = ''; }
+  }
+  engFound = r;
+  return r;
+}
+const engOK = (id) => !!(ENGINES[id] && detectEngines()[id]);
+const engLimited = (id) => engLimit[id] && Date.now() - engLimit[id] < 30 * 60e3;
+const engAuth = {}; // engine -> เวลาที่เจอว่าล็อกอินหมดอายุ
+const engNeedLogin = (id) => engAuth[id] && Date.now() - engAuth[id] < 30 * 60e3;
+const engAuthOK = (id) => { if (engAuth[id]) { delete engAuth[id]; broadcast({ type: 'engines', engines: enginesPublic() }); } };
+const enginesPublic = () => {
+  const f = detectEngines();
+  return { list: Object.entries(ENGINES).map(([id, e]) => ({ id, name: e.name, icon: e.icon, installed: !!f[id], install: e.install, login: e.login, limited: !!engLimited(id), needLogin: !!engNeedLogin(id) })), rooms: ENGCFG.rooms, models: ENGCFG.models || {}, fallback: ENGCFG.fallback !== false };
+};
+const roomEngine = (room) => { const e = ENGCFG.rooms[String(room || '')]; return e && ENGINES[e] ? e : 'claude'; };
+// ---------- โมเดลของแต่ละ AI ----------
+// ชื่อโมเดลไปอยู่ในบรรทัดคำสั่ง → ยอมเฉพาะตัวอักษร/ตัวเลข/จุด/ขีด เท่านั้น
+const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+const cleanModel = (m) => (m && MODEL_RE.test(String(m)) ? String(m) : '');
+const MODEL_FLAG = { claude: '--model', agy: '--model', codex: '-m', gemini: '-m' };
+ENGCFG.models = ENGCFG.models || {}; // ห้อง -> { engine: model }
+const roomModel = (room, engine) => cleanModel(((ENGCFG.models || {})[String(room || '')] || {})[engine]);
+let modelCache = {};
+function listModels(engine) {
+  const c = modelCache[engine];
+  if (c && Date.now() - c.at < 3600e3) return Promise.resolve(c.list);
+  const done = (list) => { modelCache[engine] = { at: Date.now(), list }; return list; };
+  if (engine === 'claude') return Promise.resolve(done([
+    { id: 'fable', name: 'Fable', desc: 'รุ่นใหม่ล่าสุด เก่งสุด' }, { id: 'opus', name: 'Opus', desc: 'เก่ง งานยาก/ซับซ้อน' },
+    { id: 'sonnet', name: 'Sonnet', desc: 'สมดุล เร็วและฉลาด' }, { id: 'haiku', name: 'Haiku', desc: 'เร็ว ประหยัดลิมิต งานง่าย' }]));
+  if (engine === 'codex') {
+    try {
+      const j = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.codex', 'models_cache.json'), 'utf8'));
+      return Promise.resolve(done((j.models || []).filter((m) => m.visibility !== 'hide' && MODEL_RE.test(m.slug || '')).map((m) => ({ id: m.slug, name: m.display_name || m.slug, desc: String(m.description || '').slice(0, 80) }))));
+    } catch { return Promise.resolve(done([])); }
+  }
+  if (engine === 'agy') return new Promise((resolve) => {
+    let out = '';
+    const p = spawn('agy', ['models'], { shell: true, windowsHide: true });
+    const timer = setTimeout(() => { try { p.kill(); } catch {} }, 30000);
+    p.stdout.on('data', (d) => { out += d; });
+    p.on('error', () => { clearTimeout(timer); resolve(done([])); });
+    p.on('close', () => { clearTimeout(timer); resolve(done(out.split(/\r?\n/).map((l) => l.split('\t')).filter((x) => x.length >= 2 && MODEL_RE.test(x[0].trim())).map(([id, name]) => ({ id: id.trim(), name: name.trim(), desc: '' })))); });
+  });
+  if (engine === 'gemini') return Promise.resolve(done([{ id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', desc: '' }, { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', desc: '' }]));
+  return Promise.resolve([]);
+}
+// ข้อความที่แปลว่าล็อกอินหมดอายุ/ยังไม่ได้ล็อกอิน (ของทุก AI)
+const isAuthMsg = (s) => /OAuth session expired|Failed to authenticate|authentication (failed|required|error)|not (logged|signed) in|please (run )?\/?login|invalid (api key|x-api-key|credentials)|\b401\b|Unauthorized|token (has )?expired|ยังไม่ได้ล็อกอิน|codex login/i.test(String(s || ''));
+const isEngLimitMsg = (s) => isLimitMsg(s) || /quota|RESOURCE_EXHAUSTED|\b429\b|rate limit|too many requests|usage cap/i.test(String(s || ''));
+// ติดลิมิต → ส่งงานเดิมต่อให้ AI ตัวอื่นที่ติดตั้งไว้และยังไม่ติดลิมิต (ไม่ใช้กับงานคุยต่อในแชท Claude)
+function fallbackTask(t) {
+  if (ENGCFG.fallback === false || t.replyTo || t.fallbackTo) return;
+  const order = [...new Set([t.engine || 'claude', 'claude', 'agy', 'gemini', 'codex'])];
+  let next = null;
+  if ((t.engine || 'claude') === 'claude') { const a = accActive(); if (a.id !== t.account && !a.limit) next = 'claude'; } // มีบัญชี Claude อื่นที่สลับไปแล้ว
+  if (!next) next = order.find((id) => id !== (t.engine || 'claude') && engOK(id) && !engLimited(id) && !engNeedLogin(id));
+  if (!next) return;
+  try {
+    const nt = startTask({ room: t.room, prompt: t.prompt, mode: t.mode, cwdOverride: t.cwd, engine: next, model: next === t.engine ? t.model : undefined, schedule: t.schedule, scheduleName: t.scheduleName });
+    nt.fallbackFrom = t.id; t.fallbackTo = nt.id;
+    pushLog(t, 'sys', `ติดลิมิต — ส่งต่อให้ ${ENGINES[next].name} ทำแทนแล้ว`);
+    update(nt); update(t);
+  } catch {}
+}
+
+// รายชื่อไฟล์ในโฟลเดอร์ ให้ AI ที่โหมดอ่านอย่างเดียวไม่มีเครื่องมือดูรายชื่อไฟล์ (เช่น Antigravity โหมด plan)
+function folderListing(dir) {
+  const out = [];
+  const walk = (d, pre, depth) => {
+    let ents = []; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of ents) {
+      if (out.length >= 120) return;
+      const full = path.join(d, e.name);
+      if (hidden(e.name, full)) continue;
+      out.push(pre + e.name + (e.isDirectory() ? '/' : ''));
+      if (e.isDirectory() && depth < 1) walk(full, pre + e.name + '/', depth + 1);
+    }
+  };
+  walk(dir, '', 0);
+  return out.length ? `\nไฟล์ในโฟลเดอร์นี้ (${out.length >= 120 ? '120 รายการแรก' : out.length + ' รายการ'}):\n${out.map((x) => '- ' + x).join('\n')}\n` : '\n(โฟลเดอร์นี้ว่าง)\n';
+}
+function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle, noFork, parent, allow, ...extra }) {
+  const cwd = cwdOverride ? safe(relOf(path.resolve(cwdOverride))) : safe(roomPath(room));
   if (!fs.statSync(cwd).isDirectory()) throw new Error('ไม่ใช่โฟลเดอร์');
+  // AI ที่ใช้: งานคุยต่อในแชท/อนุญาตสิทธิ์ = Claude เสมอ · ไม่งั้นตามที่เลือก หรือค่าประจำห้อง
+  let engine = resume || (allow && allow.length) ? 'claude' : (extra.engine && ENGINES[extra.engine] ? extra.engine : roomEngine(room));
+  if (engine !== 'claude' && !engOK(engine)) throw new Error(`ยังไม่ได้ติดตั้ง ${ENGINES[engine].name} ในเครื่องนี้`);
   const t = {
     id: crypto.randomBytes(5).toString('hex'), room: room || '', batch: batch || null, prompt, mode: mode === 'full' ? 'full' : mode === 'edit' ? 'edit' : 'read',
-    cwd, replyTo: resume || null, replyTitle: replyTitle || null, status: 'running', createdAt: Date.now(), endedAt: null, result: '', error: '', cost: null, log: [],
+    cwd, replyTo: resume || null, replyTitle: replyTitle || null, model: cleanModel(extra.model) || roomModel(room, engine), status: 'queued', createdAt: Date.now(), endedAt: null, result: '', error: '', cost: null, log: [], engine,
   };
-  const acc = accActive();
-  t.account = acc.id; t.accountName = acc.name;
   if (parent) t.parent = parent;
+  if (extra && extra.schedule) { t.schedule = extra.schedule; t.scheduleName = extra.scheduleName || ''; }
   tasks.push(t);
   const dept = DEPTS.find((x) => x.id === room);
   const roomLabel = dept ? dept.name : room ? `ห้อง "${room}"` : 'ห้องหลัก';
@@ -633,11 +971,13 @@ function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle,
     (t.mode === 'read' ? `โหมดนี้อ่าน/วิเคราะห์อย่างเดียว ห้ามแก้หรือสร้างไฟล์\n` : t.mode === 'full'
       ? `โหมดสิทธิ์เต็ม: รันคำสั่ง ติดตั้ง และแก้ไฟล์ได้โดยไม่ต้องขออนุญาต แต่ก่อนทำสิ่งที่ย้อนกลับไม่ได้ (ลบไฟล์จำนวนมาก, เผยแพร่/โพสต์/ส่งข้อความออกภายนอก, จ่ายเงิน) ให้หยุดแล้วถามผู้ใช้ก่อน\n`
       : `แก้หรือสร้างไฟล์ได้เฉพาะในโฟลเดอร์นี้\n`) +
+    (engine === 'agy' && t.mode === 'read' ? folderListing(cwd) : '') +
     `\nงานที่ได้รับ:\n${prompt}`;
   // อาร์กิวเมนต์ทั้งหมดเป็นค่าคงที่ — ข้อความงานส่งผ่าน stdin เท่านั้น
   const args = ['-p', '--output-format', 'stream-json', '--verbose'];
   if (t.mode === 'edit') args.push('--permission-mode', 'acceptEdits');
   if (t.mode === 'full') args.push('--permission-mode', 'bypassPermissions');
+  if (t.model) args.push('--model', t.model);
   // อนุญาตเฉพาะสิ่งที่น้องขอไว้ (กดอนุญาตในแชท) → เขียนเป็นไฟล์ settings ชั่วคราว ไม่ส่งข้อความผ่าน shell
   if (Array.isArray(allow) && allow.length) {
     const f = path.join(DATA_DIR, 'allow-' + t.id + '.json');
@@ -647,14 +987,30 @@ function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle,
   }
   // ตอบต่อจากแชทเดิม: จำบริบทแชทเดิม แต่แยกเป็นแชทใหม่ (ไม่ไปแก้แชทเดิมในแอป) — id ตรวจรูปแบบ UUID ก่อนส่งให้ shell
   // noFork = คุยต่อในเธรดเดิมของงานออฟฟิศ (ต่อท้ายแชทเดิม) · ไม่งั้นแยกเป็นแชทใหม่ที่จำบริบทเดิม
-  if (resume) { try { ensureTranscript(resume, acc); } catch {} args.push('--resume', resume); if (!noFork) args.push('--fork-session'); }
+  if (resume) { args.push('--resume', resume); if (!noFork) args.push('--fork-session'); }
+  t._run = { args, fullPrompt, resume: resume || null }; // เก็บไว้รันตอนถึงคิว (อยู่ในไฟล์งานด้วย ปิดแอประหว่างรอคิวก็ยังไม่หาย)
+  update(t);
+  pump();
+  return t;
+}
+// เริ่มรันงานจริงตอนถึงคิว (บัญชีเลือกตอนนี้ — ถ้าบัญชีเดิมติดลิมิตระหว่างรอ จะใช้บัญชีที่สลับไปแล้ว)
+function launch(t) {
+  if (t.engine && t.engine !== 'claude') return launchOther(t);
+  const { args, fullPrompt, resume } = t._run || {};
+  const cwd = t.cwd;
+  const acc = accActive();
+  t.account = acc.id; t.accountName = acc.name;
+  t.status = 'running'; t.startedAt = Date.now();
+  if (resume) { try { ensureTranscript(resume, acc); } catch {} }
   const env = accEnv(acc);
   let child;
   try {
+    if (!args) throw new Error('ข้อมูลงานไม่ครบ');
     child = spawn('claude', args, { cwd, env, shell: true, windowsHide: true });
   } catch (e) {
-    t.status = 'error'; t.error = 'เรียก claude ไม่ได้: ' + e.message; t.endedAt = Date.now(); update(t); return t;
+    t.status = 'error'; t.error = 'เรียก claude ไม่ได้: ' + e.message; t.endedAt = Date.now(); delete t._run; update(t); return t;
   }
+  delete t._run;
   procs.set(t.id, child);
   child.stdin.end(fullPrompt, 'utf8');
   pushLog(t, 'sys', 'เริ่มงาน…');
@@ -667,6 +1023,7 @@ function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle,
       const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
       if (!line) continue;
       let ev; try { ev = JSON.parse(line); } catch { pushLog(t, 'out', line); continue; }
+      if (ev.type === 'system' && ev.model) t.modelUsed = ev.model;
       if (ev.session_id && !t.sessionId) { t.sessionId = ev.session_id; update(t); } // เก็บไว้เปิดเป็นแชท/คุยต่อ
       if (ev.type === 'assistant' && ev.message && Array.isArray(ev.message.content)) {
         for (const c of ev.message.content) {
@@ -683,7 +1040,8 @@ function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle,
         t.cost = typeof ev.total_cost_usd === 'number' ? ev.total_cost_usd : null;
         if (ev.is_error) { t.status = 'error'; t.error = t.result || ev.subtype; } else t.status = 'done';
         if (t.status === 'error' && isLimitMsg(t.error)) { t.limitHit = true; markLimit(t.account, t.error); }
-        else if (t.status === 'done') clearLimit(t.account);
+        else if (t.status === 'error' && isAuthMsg(t.error)) { t.authFail = true; engAuth.claude = Date.now(); broadcast({ type: 'engines', engines: enginesPublic() }); }
+        else if (t.status === 'done') { clearLimit(t.account); engAuthOK('claude'); }
         t.endedAt = Date.now(); update(t);
       }
     }
@@ -698,10 +1056,99 @@ function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle,
       if (code !== 0 && !t.error) t.error = `จบงานด้วยรหัส ${code}` + (t.log.filter(l => l.k === 'err').length ? ' (ดูบันทึก)' : '');
       const errText = t.error + ' ' + t.log.filter((l) => l.k === 'err' || l.k === 'out').map((l) => l.v).join(' ');
       if (t.status === 'error' && isLimitMsg(errText)) { t.limitHit = true; markLimit(t.account, t.error); }
+      else if (t.status === 'error' && isAuthMsg(errText)) { t.authFail = true; engAuth.claude = Date.now(); broadcast({ type: 'engines', engines: enginesPublic() }); }
       t.endedAt = Date.now();
     }
     update(t);
+    if (t.limitHit || t.authFail) fallbackTask(t);
   });
+  update(t);
+  return t;
+}
+// ---------- รัน Gemini / Codex ----------
+function launchOther(t) {
+  const E = ENGINES[t.engine], { fullPrompt } = t._run || {};
+  t.status = 'running'; t.startedAt = Date.now(); t.account = t.engine; t.accountName = E.name;
+  const env = { ...process.env, NO_BROWSER: 'true' };
+  delete env.CLAUDECODE; delete env.CLAUDE_CODE_ENTRYPOINT;
+  let child;
+  try {
+    if (!fullPrompt) throw new Error('ข้อมูลงานไม่ครบ');
+    const margs = E.args(t.mode); if (t.model && MODEL_RE.test(t.model)) margs.unshift(MODEL_FLAG[t.engine], t.model);
+    child = spawn(E.cmd, margs, { cwd: t.cwd, env, shell: true, windowsHide: true });
+  } catch (e) {
+    t.status = 'error'; t.error = `เรียก ${E.name} ไม่ได้: ${e.message}`; t.endedAt = Date.now(); delete t._run; update(t); return t;
+  }
+  delete t._run;
+  procs.set(t.id, child);
+  child.stdin.on('error', () => {});
+  child.stdin.end(E.input ? E.input(fullPrompt, t.mode) : fullPrompt, 'utf8');
+  pushLog(t, 'sys', `เริ่มงาน… (${E.name})`);
+  const st = { text: '', all: [], last: '', err: '' };
+  const flush = () => { if (st.text.trim()) { pushLog(t, 'text', st.text.trim()); st.all.push(st.text.trim()); } st.text = ''; };
+  const finish = (ok, msg) => {
+    if (t.status !== 'running') return;
+    flush();
+    t.result = (t.engine === 'codex' ? st.last : st.all[st.all.length - 1]) || st.last || ''; // คำตอบสุดท้าย (หลังใช้เครื่องมือครั้งสุดท้าย)
+    if (ok && !t.result.trim() && st.err) { ok = false; msg = /permission that headless mode cannot/i.test(st.err) ? 'น้องต้องใช้คำสั่งที่ต้องขออนุญาต แต่โหมดนี้ถามไม่ได้ — ลองสั่งใหม่ด้วย 🔓 สิทธิ์เต็ม' : st.err; }
+    if (ok) t.status = 'done'; else { t.status = 'error'; t.error = msg || st.err || 'ทำงานไม่สำเร็จ'; }
+    if (t.status === 'error' && isEngLimitMsg(t.error + ' ' + st.err)) { t.limitHit = true; engLimit[t.engine] = Date.now(); }
+    else if (t.status === 'error' && isAuthMsg(t.error + ' ' + st.err)) { t.authFail = true; engAuth[t.engine] = Date.now(); broadcast({ type: 'engines', engines: enginesPublic() }); }
+    else if (t.status === 'done') engAuthOK(t.engine);
+    t.endedAt = Date.now(); update(t);
+    if (t.limitHit || t.authFail) fallbackTask(t);
+  };
+  const needLogin = () => { finish(false, `${E.name} ยังไม่ได้ล็อกอิน — เปิด PowerShell แล้วพิมพ์ ${E.login} เพื่อล็อกอินครั้งแรก แล้วสั่งงานใหม่`); try { spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }); } catch {} };
+  const onEvent = (ev) => {
+    if (t.engine === 'agy') {
+      const su = ev.step_update;
+      if (ev.event === 'init' && ev.conversation_id) t.agyConv = ev.conversation_id;
+      else if (su && su.step_type === 'agent_response') { if (su.text_delta) st.text += su.text_delta; if (su.state === 'DONE') flush(); }
+      else if (su && su.step_type === 'tool' && su.state === 'ACTIVE') {
+        flush();
+        const prm = {}; for (const [k, v] of Object.entries((su.tool_info && su.tool_info.parameters) || {})) prm[k.replace(/^./, (c) => c.toLowerCase()).replace('commandLine', 'command')] = v;
+        pushLog(t, 'tool', `${su.tool_name || 'tool'} ${shortInput(prm)}`);
+      } else if (ev.event === 'result') {
+        const r = ev.result || {};
+        flush(); if (r.response && !st.all.length) st.all.push(String(r.response).trim());
+        if (r.usage) t.tokens = r.usage;
+        finish(r.status !== 'ERROR' && r.finished_reason !== 'error', String(r.error || st.err || 'Antigravity ทำงานไม่สำเร็จ'));
+      }
+    } else if (t.engine === 'gemini') {
+      if (ev.type === 'init') { if (ev.model) t.modelUsed = ev.model; }
+      else if (ev.type === 'message' && ev.role === 'assistant') { st.text += ev.content || ''; }
+      else if (ev.type === 'tool_use') { flush(); pushLog(t, 'tool', `${ev.tool_name || 'tool'} ${shortInput(ev.parameters || {})}`); }
+      else if (ev.type === 'tool_result' && ev.status === 'error') pushLog(t, 'err', String((ev.error && ev.error.message) || ev.output || 'เครื่องมือทำงานไม่สำเร็จ').slice(0, 400));
+      else if (ev.type === 'error') { st.err = String(ev.message || ev.error || ''); pushLog(t, 'err', st.err); }
+      else if (ev.type === 'result') { const ok = ev.status !== 'error'; finish(ok, ok ? '' : String((ev.error && ev.error.message) || st.err || 'Gemini ทำงานไม่สำเร็จ')); }
+    } else { // codex exec --json (รองรับทั้งรูปแบบใหม่และเก่า)
+      const it = ev.item || {};
+      if (ev.type === 'item.completed' && it.type === 'agent_message') { st.last = it.text || ''; pushLog(t, 'text', st.last); }
+      else if (ev.type === 'item.started' && it.type === 'command_execution') pushLog(t, 'tool', `$ ${String(it.command || '').slice(0, 200)}`);
+      else if (ev.type === 'item.completed' && it.type === 'file_change') pushLog(t, 'tool', `แก้ไฟล์ ${(it.changes || []).map((c) => c.path).join(', ').slice(0, 200)}`);
+      else if (ev.type === 'item.completed' && it.type === 'error') { st.err = String(it.message || ''); pushLog(t, 'err', st.err); }
+      else if (ev.type === 'error') { st.err = String(ev.message || ''); pushLog(t, 'err', st.err); }
+      else if (ev.type === 'turn.completed') { if (ev.usage) t.tokens = ev.usage; finish(true); }
+      else if (ev.type === 'turn.failed') finish(false, String((ev.error && ev.error.message) || st.err || 'Codex ทำงานไม่สำเร็จ'));
+      else if (ev.msg && ev.msg.type === 'agent_message') { st.last = ev.msg.message || ''; pushLog(t, 'text', st.last); }
+      else if (ev.msg && ev.msg.type === 'task_complete') { if (ev.msg.last_agent_message) st.last = ev.msg.last_agent_message; finish(true); }
+    }
+  };
+  let buf = '';
+  const onLine = (line) => {
+    if (!line) return;
+    if (/authentication page|Do you want to continue\? \[Y\/n\]|Please (log ?in|sign in)|not logged in|codex login/i.test(line)) return needLogin();
+    if (/no longer supported for Gemini Code Assist/i.test(line)) return finish(false, 'Google ปิด Gemini CLI สำหรับบัญชีส่วนตัวแล้ว — ใช้ 🔵 Gemini (Antigravity) แทน');
+    let ev; try { ev = JSON.parse(line); } catch { pushLog(t, 'out', line.slice(0, 600)); return; }
+    onEvent(ev);
+  };
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', (chunk) => { buf += chunk; let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); onLine(line); } if (/\[Y\/n\]:\s*$/.test(buf)) { onLine(buf.trim()); buf = ''; } });
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', (d) => { const s = d.trim(); if (!s) return; if (/authentication page|not logged in|codex login/i.test(s)) return needLogin(); if (/^(Loaded cached credentials|Data collection is disabled|Warning: 256-color|Ripgrep is not available|Skill conflict detected)/i.test(s)) return;
+    if (/no longer supported for Gemini Code Assist/i.test(s)) { st.err = 'Google ปิด Gemini CLI สำหรับบัญชีส่วนตัวแล้ว — ใช้ 🔵 Gemini (Antigravity) แทน'; pushLog(t, 'err', st.err); return; } st.err = s.slice(0, 600); pushLog(t, 'err', st.err); });
+  child.on('error', (e) => finish(false, e.message));
+  child.on('close', (code) => { procs.delete(t.id); if (buf.trim()) onLine(buf.trim()); finish(code === 0, `จบงานด้วยรหัส ${code}` + (st.err ? ` — ${st.err.slice(0, 200)}` : '')); update(t); });
   update(t);
   return t;
 }
@@ -710,6 +1157,7 @@ function stopTask(id) {
   const t = tasks.find(x => x.id === id);
   if (child) spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
   if (t && t.status === 'running') { t.status = 'error'; t.error = 'ถูกหยุดโดยผู้ใช้'; t.endedAt = Date.now(); update(t); }
+  if (t && t.status === 'queued') { t.status = 'error'; t.error = 'ถูกหยุดโดยผู้ใช้ (ยกเลิกก่อนถึงคิว)'; t.endedAt = Date.now(); delete t._run; update(t); }
 }
 
 // ---------- http ----------
@@ -766,12 +1214,29 @@ const server = http.createServer(async (req, res) => {
     if ((mr = p.match(/^\/api\/run\/([a-f0-9]+)$/))) { const r = runs.get(mr[1]); if (!r) return send(res, 404, { error: 'ไม่พบ' }); const { child, ...pub } = r; return send(res, 200, pub); }
     if ((mr = p.match(/^\/api\/run\/([a-f0-9]+)\/stop$/)) && req.method === 'POST') { const r = runs.get(mr[1]); if (r && r.child) spawn('taskkill', ['/pid', String(r.child.pid), '/T', '/F'], { windowsHide: true }); return send(res, 200, { ok: true }); }
     // แนบไฟล์: บันทึกลง <โฟลเดอร์ที่งานจะทำ>/.office-attachments/ เพื่อให้น้องเปิดอ่านได้ (ส่งไฟล์มาเป็น body ดิบ)
-    if (p === '/api/attach' && req.method === 'POST') {
+    // แนบทั้งโฟลเดอร์: สร้างโฟลเดอร์ปลายทางก่อน แล้วอัปโหลดทีละไฟล์ด้วย into=<ชื่อโฟลเดอร์> & sub=<โฟลเดอร์ย่อย>
+    if (p === '/api/attach/folder' && req.method === 'POST') {
       const dir = attachDir(url.searchParams.get('target') || '');
+      const clean = String(url.searchParams.get('name') || 'folder').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/^\.+/, '').slice(-80) || 'folder';
+      const stamp = new Date(Date.now() + 7 * 3600e3).toISOString().replace(/[-:T]/g, '').slice(0, 14);
+      const name = `${stamp}-${clean}`;
+      fs.mkdirSync(path.join(dir, name), { recursive: true });
+      return send(res, 200, { name: clean, into: name, rel: '.office-attachments/' + name + '/', abs: path.join(dir, name) });
+    }
+    if (p === '/api/attach' && req.method === 'POST') {
+      let dir = attachDir(url.searchParams.get('target') || '');
       const clean = String(url.searchParams.get('name') || 'file').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/^\.+/, '').slice(-120) || 'file';
       const stamp = new Date(Date.now() + 7 * 3600e3).toISOString().replace(/[-:T]/g, '').slice(0, 14);
+      const into = url.searchParams.get('into');
+      let fname = `${stamp}-${clean}`;
+      if (into) { // ไฟล์ในโฟลเดอร์ที่แนบ: เก็บชื่อเดิม + โครงโฟลเดอร์ย่อย
+        if (!/^\d{14}-[^\\/:*?"<>|]+$/.test(into) || !fs.existsSync(path.join(dir, into))) return send(res, 400, { error: 'ไม่พบโฟลเดอร์แนบ' });
+        const segs = String(url.searchParams.get('sub') || '').split(/[\\/]+/).map((s) => s.replace(/[<>:"|?*\x00-\x1f]/g, '_').trim()).filter((s) => s && s !== '.' && s !== '..').slice(0, 20);
+        dir = path.join(dir, into, ...segs);
+        fname = clean;
+      }
       fs.mkdirSync(dir, { recursive: true });
-      const file = path.join(dir, `${stamp}-${clean}`);
+      const file = path.join(dir, fname);
       let size = 0;
       await new Promise((ok, bad) => {
         const ws = fs.createWriteStream(file);
@@ -809,6 +1274,25 @@ const server = http.createServer(async (req, res) => {
       }
       res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Content-Length': st.size, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' });
       return fs.createReadStream(full).pipe(res);
+    }
+    // แปลงชื่อไฟล์ที่ AI พูดถึง (สัมพัทธ์/เต็ม/file:///) → ไฟล์จริงในออฟฟิศหรือห้องที่ลิงก์ไว้ (นอกนั้นไม่ให้เปิด)
+    if (p === '/api/resolve' && req.method === 'POST') {
+      const b = await readBody(req);
+      let base = ROOT;
+      try { if (b.cwd) base = safe(relOf(path.resolve(String(b.cwd)))); } catch {}
+      const out = (Array.isArray(b.paths) ? b.paths : []).slice(0, 40).map((raw) => {
+        let s = String(raw || '').trim().replace(/^["'`<]|["'`>]$/g, '');
+        if (/^file:/i.test(s)) { s = s.replace(/^file:\/*/i, ''); try { s = decodeURIComponent(s); } catch {} }
+        s = s.replace(/#.*$/, '').replace(/:\d+(:\d+)?$/, ''); // ตัด #L10 / :12:3 ท้ายชื่อไฟล์
+        if (!s || s.length > 400) return null;
+        try {
+          const full = path.resolve(base, s);
+          const rel = relOf(full); safe(rel);
+          const st = fs.statSync(full);
+          return { raw, rel, abs: full, name: path.basename(full), ext: path.extname(full).slice(1).toLowerCase(), size: st.size, dir: st.isDirectory() };
+        } catch { return null; }
+      });
+      return send(res, 200, out);
     }
     if (p === '/api/open' && req.method === 'POST') {
       const { path: rel, reveal } = await readBody(req);
@@ -872,6 +1356,47 @@ const server = http.createServer(async (req, res) => {
       const { room, confirm } = await readBody(req);
       await trashRoom(String(room || ''), String(confirm || ''));
       return send(res, 200, { ok: true });
+    }
+    if (p === '/api/pick-folder' && req.method === 'POST') {
+      return send(res, 200, { path: await pickFolder() });
+    }
+    if (p === '/api/xp') return send(res, 200, XPS.rooms);
+    // ---- คิว + งานตั้งเวลา ----
+    if (p === '/api/queue' && req.method === 'GET') return send(res, 200, queuePublic());
+    if (p === '/api/queue' && req.method === 'POST') { const b = await readBody(req); setQueueMax(b.max); return send(res, 200, queuePublic()); }
+    let mq;
+    if ((mq = p.match(/^\/api\/queue\/([0-9a-f]{10})\/first$/)) && req.method === 'POST') {
+      const t = tasks.find((x) => x.id === mq[1] && x.status === 'queued'); if (!t) return send(res, 404, { error: 'ไม่พบงานในคิว' });
+      t.createdAt = Math.min(...tasks.filter((x) => x.status === 'queued').map((x) => x.createdAt)) - 1; update(t); pump();
+      return send(res, 200, queuePublic());
+    }
+    if (p === '/api/engines' && req.method === 'GET') return send(res, 200, enginesPublic());
+    if (p === '/api/models' && req.method === 'GET') { const e = url.searchParams.get('engine'); return send(res, 200, ENGINES[e] ? await listModels(e) : []); }
+    if (p === '/api/engines' && req.method === 'POST') {
+      const b = await readBody(req);
+      if (b.refresh) detectEngines(true);
+      if (typeof b.fallback === 'boolean') ENGCFG.fallback = b.fallback;
+      if (b.room !== undefined && b.engine && ENGINES[b.engine] && b.model !== undefined) { const r = String(b.room), m = cleanModel(b.model); ENGCFG.models[r] = ENGCFG.models[r] || {}; if (m) ENGCFG.models[r][b.engine] = m; else delete ENGCFG.models[r][b.engine]; }
+      if (b.room !== undefined) { const r = String(b.room); if (b.engine && ENGINES[b.engine] && b.engine !== 'claude') ENGCFG.rooms[r] = b.engine; else delete ENGCFG.rooms[r]; }
+      saveEng(); const pub = enginesPublic(); broadcast({ type: 'engines', engines: pub });
+      return send(res, 200, pub);
+    }
+    if (p === '/api/schedules' && req.method === 'GET') return send(res, 200, SCHEDS);
+    if (p === '/api/schedules' && req.method === 'POST') return send(res, 200, upsertSched(await readBody(req)));
+    if ((mq = p.match(/^\/api\/schedules\/([0-9a-f]{8})\/(delete|run|toggle)$/)) && req.method === 'POST') {
+      const s = SCHEDS.find((x) => x.id === mq[1]); if (!s) return send(res, 404, { error: 'ไม่พบงานตั้งเวลา' });
+      if (mq[2] === 'delete') { SCHEDS = SCHEDS.filter((x) => x !== s); saveScheds(); }
+      else if (mq[2] === 'run') fireSched(s, true);
+      else { s.enabled = !s.enabled; s.nextRun = s.enabled ? nextRunOf(s) : null; if (s.enabled && s.when.type === 'once' && (!s.nextRun || s.nextRun < Date.now())) { s.enabled = false; s.nextRun = null; saveScheds(); return send(res, 400, { error: 'เวลาที่ตั้งไว้ผ่านไปแล้ว แก้เวลาใหม่ก่อนนะ' }); } saveScheds(); }
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/api/rooms/find' && req.method === 'POST') {
+      const { name, children } = await readBody(req);
+      return send(res, 200, findFolder(name, children));
+    }
+    if (p === '/api/rooms/link' && req.method === 'POST') {
+      const { path: abs, name } = await readBody(req);
+      return send(res, 200, { ok: true, id: addLink(abs, name) });
     }
     if (p === '/api/mkdir' && req.method === 'POST') {
       const { name } = await readBody(req);
@@ -940,7 +1465,7 @@ const server = http.createServer(async (req, res) => {
         if (!att.length) break;
         const dir = path.join(safe(roomPath(room)), '.office-attachments');
         fs.mkdirSync(dir, { recursive: true });
-        for (const n of att) fs.copyFileSync(path.join(STAGE_DIR, n), path.join(dir, n));
+        for (const n of att) fs.cpSync(path.join(STAGE_DIR, n), path.join(dir, n), { recursive: true }); // ไฟล์หรือทั้งโฟลเดอร์
       }
       const started = list.map((room) => publicTask(startTask({ room, prompt: prompt.slice(0, 20000), mode: body.mode, batch })));
       return send(res, 200, { batch, tasks: started });
@@ -948,7 +1473,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/tasks' && req.method === 'POST') {
       const body = await readBody(req);
       if (!body.prompt || !String(body.prompt).trim()) return send(res, 400, { error: 'ยังไม่ได้พิมพ์งาน' });
-      return send(res, 200, publicTask(startTask({ room: body.room || '', prompt: String(body.prompt).slice(0, 20000), mode: body.mode })));
+      return send(res, 200, publicTask(startTask({ room: body.room || '', prompt: String(body.prompt).slice(0, 20000), mode: body.mode, engine: body.engine || undefined, model: body.model || undefined })));
     }
     let m;
     if ((m = p.match(/^\/api\/tasks\/([a-f0-9]+)$/))) {
@@ -1001,4 +1526,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`\n  🏢 Office Agent พร้อมแล้ว → http://localhost:${PORT}`);
   console.log(`  📂 โฟลเดอร์ออฟฟิศ: ${ROOT}\n`);
+  pump(); // งานที่ค้างคิวจากรอบก่อน
 });
