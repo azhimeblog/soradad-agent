@@ -244,19 +244,30 @@
       if (state.tab === 'check') { renderTaskList(); expandTask(rootOf(nt)); }
     } catch (e) { toast('ทำไม่ได้: ' + e.message); }
   }
+  // งานล่าสุดของเธรดที่ยังรออนุญาต: ถ้ารอบที่กดอนุญาตไปแล้วล้มเหลว (ไม่มีคำขอใหม่) → ย้อนไปโชว์คำขอเดิมให้กดใหม่ได้
+  function pendingDeny(id) {
+    const th = threadOf(rootOf(state.tasks.find((x) => x.id === id) || { id }));
+    for (let i = th.length - 1; i >= 0; i--) {
+      const t = th[i];
+      if (t.status === 'running' || t.status === 'queued') return null;
+      if (t.denials && t.denials.length) return t;
+      if (!(t.status === 'error' && t.allowed && t.allowed.length)) return null;
+    }
+    return null;
+  }
   function denials(root) {
     // การ์ดงานในแท็บเช็คงาน
     root.querySelectorAll('#taskList li[data-id] .res:not([data-deny])').forEach((res) => {
       res.dataset.deny = '1';
-      const t = threadLatest(res.closest('li').dataset.id);
-      if (t && t.status !== 'running' && t.denials && t.denials.length) res.insertAdjacentHTML('afterend', denialBoxHTML(t));
+      const t = pendingDeny(res.closest('li').dataset.id);
+      if (t) res.insertAdjacentHTML('afterend', denialBoxHTML(t));
     });
     // แชทเต็มจอ (เธรดงาน)
     const col = root.querySelector && root.querySelector('#cvBody .cvcol:not([data-deny])');
     if (col && CV.kind === 'task') {
       col.dataset.deny = '1';
-      const t = threadLatest(CV.id);
-      if (t && t.status !== 'running' && t.denials && t.denials.length) col.insertAdjacentHTML('beforeend', denialBoxHTML(t));
+      const t = pendingDeny(CV.id);
+      if (t) col.insertAdjacentHTML('beforeend', denialBoxHTML(t));
     }
     root.querySelectorAll('.denybox:not([data-bound])').forEach((box) => {
       box.dataset.bound = '1';

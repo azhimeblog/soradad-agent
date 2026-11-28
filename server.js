@@ -1053,7 +1053,7 @@ function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle,
   if (Array.isArray(allow) && allow.length) {
     const f = path.join(DATA_DIR, 'allow-' + t.id + '.json');
     fs.writeFileSync(f, JSON.stringify({ permissions: { allow: allow.map(String).slice(0, 30) } }));
-    args.push('--settings', f);
+    args.push('--settings', `"${f}"`); // ใส่ "" — ตัวที่ติดตั้งเก็บข้อมูลใน "...\Office Agent\data" (มีช่องว่าง) ถ้าไม่ใส่ shell จะตัด path ขาด
     t.allowed = allow.slice(0, 30);
   }
   // ตอบต่อจากแชทเดิม: จำบริบทแชทเดิม แต่แยกเป็นแชทใหม่ (ไม่ไปแก้แชทเดิมในแอป) — id ตรวจรูปแบบ UUID ก่อนส่งให้ shell
