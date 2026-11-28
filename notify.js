@@ -161,7 +161,7 @@ ${clip(c.lastText || '', 1300)}
   // ---------- คำสั่งจาก Discord / Telegram ----------
   const helpText = () => {
     const rs = D.rooms().filter((r) => !r.isRoot).map((r) => r.name).slice(0, 15);
-    return `🏢 Office Agent — สั่งงานได้แบบนี้\n• ตอบกลับ (reply) ข้อความแจ้งเตือน = สั่งต่อจากงานนั้น\n• แผนที่รออนุมัติ: ตอบ "อนุมัติ" / "ไม่เอา" / หรือพิมพ์สิ่งที่อยากให้ปรับ\n• งานใหม่: พิมพ์ "ชื่อห้อง: งาน" เช่น "${rs[0] || 'การตลาด'}: สรุปไฟล์ล่าสุด"\n• "สถานะ" = ดูงานที่กำลังทำ/รอคิว\n\nโหมดงานใหม่จากที่นี่: ${MODE_TH[cfg.remoteMode]}\nห้อง: ${rs.join(' · ') || '(ยังไม่มี)'}`;
+    return `🏢 Office Agent — สั่งงานได้แบบนี้\n• ตอบกลับ (reply) ข้อความแจ้งเตือน = สั่งต่อจากงานนั้น\n• แผนที่รออนุมัติ: ตอบ "อนุมัติ" / "ไม่เอา" / หรือพิมพ์สิ่งที่อยากให้ปรับ\n• งานใหม่: พิมพ์ "ชื่อห้อง: งาน" เช่น "${rs[0] || 'การตลาด'}: สรุปไฟล์ล่าสุด"\n• ส่งรูป/ไฟล์ให้น้องดู: แนบรูปตอนตอบกลับ หรือใส่คำบรรยาย "ชื่อห้อง: งาน" ใต้รูป\n• "สถานะ" = ดูงานที่กำลังทำ/รอคิว\n\nโหมดงานใหม่จากที่นี่: ${MODE_TH[cfg.remoteMode]}\nห้อง: ${rs.join(' · ') || '(ยังไม่มี)'}`;
   };
   const MODE_TH = { read: '👀 อ่านอย่างเดียว', plan: '📋 วางแผนก่อน', edit: '✏️ แก้ไฟล์ได้', full: '🔓 สิทธิ์เต็ม' };
   const capMode = (m) => (m === 'full' && !cfg.remoteFull ? 'edit' : ['read', 'plan', 'edit', 'full'].includes(m) ? m : 'read');
@@ -187,12 +187,13 @@ ${clip(c.lastText || '', 1300)}
       prompt: `ต่อจากงานก่อนหน้า ("${t.prompt.split('\n\n[')[0].slice(0, 300)}") ซึ่งสรุปไว้ว่า:\n${(t.result || '').slice(0, 3000)}\n\nงานต่อไป: ${text.slice(0, 15000)}` });
   }
   async function handle(svc, m) {
-    const c = cfg[svc], text = String(m.text || '').trim();
+    const c = cfg[svc], files = (m.files || []).slice(0, 5);
+    const text = String(m.text || '').trim();
     status[svc].last = { from: m.userName || String(m.userId || ''), at: Date.now(), known: !!(c.userIds.includes(String(m.userId)) && String(m.chatId) === c.chatId) };
-    log(svc, 'message from', status[svc].last.from, 'chat', m.chatId, text ? `(${text.length} chars)` : '(empty — Message Content Intent off?)');
+    log(svc, 'message from', status[svc].last.from, 'chat', m.chatId, text ? `(${text.length} chars)` : files.length ? '' : '(empty — Message Content Intent off?)', files.length ? `+ ${files.length} ไฟล์` : '');
     changed();
-    if (!text) return;
-    const reply = (s) => SEND[svc](s, m.msgId, m.chatId).catch((e) => log(svc, e.message));
+    if (!text && !files.length) return;
+    const reply = (s) => { log(svc, 'ตอบ:', String(s).split('\n')[0].slice(0, 90)); return SEND[svc](s, m.msgId, m.chatId).catch((e) => log(svc, e.message)); };
     // จับคู่บัญชี
     const pm = text.match(/^\/?(?:pair|start)\s+(\d{6})$/i);
     if (pm) {
@@ -206,10 +207,19 @@ ${clip(c.lastText || '', 1300)}
     }
     // คนอื่น / ห้องอื่น = เงียบ
     if (!c.chatId || String(m.chatId) !== c.chatId || !c.userIds.includes(String(m.userId))) return;
+    // ไฟล์ที่ส่งมา → บันทึกลง .office-attachments ของงาน/แชท/ห้องนั้น แล้วต่อรายการท้ายข้อความ (แบบเดียวกับลากไฟล์ใส่ในแอป)
+    const withFiles = async (target, body) => {
+      if (!files.length) return body;
+      const saved = await saveFiles(svc, target, files);
+      if (saved.skipped.length) reply('📎 ข้ามไฟล์: ' + saved.skipped.join(', '));
+      if (!saved.list.length) { if (!body) throw Object.assign(new Error('no files'), { quiet: true }); return body; } // ไม่มีอะไรให้ทำต่อ → ไม่เริ่มงานเปล่า
+      return (body || 'ดูไฟล์แนบแล้วทำตามนี้') + '\n\n📎 ไฟล์แนบ (เปิดอ่านไฟล์เหล่านี้ประกอบงานด้วย):\n' + saved.list.map((x) => `- \`${x.rel}\` (${x.kind} · ${kb(x.size)})`).join('\n');
+    };
     try {
       const tid = m.replyTo && msgMap[`${svc}:${m.replyTo}`];
       if (tid && String(tid).startsWith('chat:')) {
-        const nt = D.replyChat(String(tid).slice(5), text, capMode(cfg.remoteMode === 'plan' ? 'edit' : cfg.remoteMode));
+        const cid = String(tid).slice(5);
+        const nt = D.replyChat(cid, await withFiles('chat:' + cid, text), capMode(cfg.remoteMode === 'plan' ? 'edit' : cfg.remoteMode));
         mapTask(svc, m.msgId, nt.id);
         return reply(`🚀 ส่งข้อความต่อในแชทนั้นแล้ว (${MODE_TH[nt.mode]})${nt.status === 'queued' ? ' · รอคิว' : ''} — ตอบเสร็จจะแจ้งที่นี่`);
       }
@@ -219,36 +229,83 @@ ${clip(c.lastText || '', 1300)}
         if (t.mode === 'plan' && t.planState === 'awaiting') {
           if (/^(อนุมัติ|ok|โอเค|approve|ลุย|go|yes|ได้|ตกลง)/i.test(text)) {
             const full = /สิทธิ์เต็ม|full/i.test(text) && cfg.remoteFull;
-            const nt = D.planAction(t.id, { action: 'approve', mode: full ? 'full' : 'edit', note: text.replace(/^(อนุมัติ|ok|โอเค|approve|ลุย|go|yes|ได้|ตกลง)\s*/i, '') });
+            const nt = D.planAction(t.id, { action: 'approve', mode: full ? 'full' : 'edit', note: await withFiles('task:' + t.id, text.replace(/^(อนุมัติ|ok|โอเค|approve|ลุย|go|yes|ได้|ตกลง)\s*/i, '')) });
             mapTask(svc, m.msgId, nt.id);
             return reply(`✅ อนุมัติแล้ว — ${D.roomInfo(t.room).agent} เริ่มลงมือ (${MODE_TH[full ? 'full' : 'edit']}) เสร็จแล้วจะแจ้งที่นี่`);
           }
           if (/^(ไม่เอา|ยกเลิก|reject|no|cancel)(\s|$)/i.test(text)) { D.planAction(t.id, { action: 'reject' }); return reply('✕ ไม่อนุมัติแผนนี้แล้ว'); }
-          const nt = D.planAction(t.id, { action: 'revise', note: text }); mapTask(svc, m.msgId, nt.id);
+          const nt = D.planAction(t.id, { action: 'revise', note: await withFiles('task:' + t.id, text) }); mapTask(svc, m.msgId, nt.id);
           return reply('🔁 ส่งให้น้องปรับแผนแล้ว แผนใหม่จะส่งมาที่นี่');
         }
-        const nt = continueTask(t, text); mapTask(svc, m.msgId, nt.id);
+        const nt = continueTask(t, await withFiles('task:' + threadLatest(t).id, text)); mapTask(svc, m.msgId, nt.id);
         return reply(`🚀 รับแล้ว — ${D.roomInfo(nt.room).agent} ทำต่อจากงานเดิม (${MODE_TH[nt.mode]})${nt.status === 'queued' ? ' · รอคิว' : ''}`);
       }
       if (/^(สถานะ|status)$/i.test(text)) return reply(statusText());
       if (/^(ช่วย|help|ห้อง|rooms|\/help|\/start)$/i.test(text)) return reply(helpText());
-      const nm = text.match(/^(.{1,60}?)\s*[:：]\s*([\s\S]{2,})$/);
+      const nm = text.match(files.length ? /^(.{1,60}?)\s*[:：]\s*([\s\S]*)$/ : /^(.{1,60}?)\s*[:：]\s*([\s\S]{2,})$/);
       if (nm) {
         const key = nm[1].trim().toLowerCase();
         const rs = D.rooms();
         const room = rs.find((r) => r.name.toLowerCase() === key) || rs.find((r) => r.name.toLowerCase().startsWith(key)) || (/^(ห้องหลัก|ล็อบบี้|lobby|main)$/i.test(key) ? rs.find((r) => r.isRoot) : null);
         if (!room) return reply(`ไม่เจอห้อง "${nm[1].trim()}"\n\n` + helpText());
-        const nt = D.startTask({ room: room.id, prompt: nm[2].trim().slice(0, 20000), mode: capMode(cfg.remoteMode) });
+        const nt = D.startTask({ room: room.id, prompt: await withFiles('room:' + room.id, nm[2].trim().slice(0, 20000)), mode: capMode(cfg.remoteMode) });
         mapTask(svc, m.msgId, nt.id);
         return reply(`🚀 ส่งงานให้ ${D.roomInfo(room.id).agent} (${room.name}) แล้ว · ${MODE_TH[nt.mode]}${nt.status === 'queued' ? ' · รอคิวลำดับ ' + (D.queueInfo().queued.indexOf(nt.id) + 1) : ''}`);
       }
+      if (m.replyTo && !tid) return reply('↩️ ข้อความที่คุณตอบกลับ ไม่ใช่แจ้งเตือนที่ Office Agent ตัวนี้ส่ง (อาจมาจากอีกเครื่อง/อีกตัว หรือเก่ามาก) — ' + (files.length ? 'ส่งรูปใหม่พร้อมคำบรรยาย "ชื่อห้อง: งาน" ได้เลย' : 'พิมพ์ "ชื่อห้อง: งาน" เพื่อสั่งงานใหม่'));
+      if (files.length) return reply('📎 ได้รับไฟล์แล้ว แต่ยังไม่รู้จะให้ห้องไหนดู — ส่งใหม่พร้อมคำบรรยาย "ชื่อห้อง: งาน" หรือ ตอบกลับ (reply) ข้อความแจ้งเตือนของงานนั้นพร้อมแนบรูป');
       return reply(helpText());
-    } catch (e) { return reply('⚠️ ' + e.message); }
+    } catch (e) { if (e.quiet) return; return reply('⚠️ ' + e.message); }
+  }
+  // ---------- ไฟล์ที่ส่งมาจาก Discord / Telegram ----------
+  const kb = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+  const kindOf = (n) => (/\.(png|jpe?g|gif|webp|bmp|heic)$/i.test(n) ? 'รูป' : /\.(mp4|mov|webm|m4v)$/i.test(n) ? 'วิดีโอ' : /\.(mp3|ogg|oga|wav|m4a)$/i.test(n) ? 'เสียง' : 'ไฟล์');
+  const MAX_IN = 20 * 1048576; // Telegram ให้บอทโหลดได้ไม่เกิน 20 MB
+  async function saveFiles(svc, target, list) {
+    const dir = D.attachDir(target); fs.mkdirSync(dir, { recursive: true });
+    const stamp = new Date(Date.now() + 7 * 3600e3).toISOString().replace(/[-:T]/g, '').slice(0, 14);
+    const out = { list: [], skipped: [] };
+    for (const f of list) {
+      const name = String(f.name || 'file').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/^\.+/, '').slice(-100) || 'file';
+      if (f.size && f.size > MAX_IN) { out.skipped.push(`${name} (ใหญ่เกิน 20 MB)`); continue; }
+      try {
+        const buf = await f.get();
+        if (buf.length > MAX_IN) { out.skipped.push(`${name} (ใหญ่เกิน 20 MB)`); continue; }
+        const file = path.join(dir, `${stamp}-${svc}-${name}`);
+        fs.writeFileSync(file, buf);
+        out.list.push({ rel: '.office-attachments/' + path.basename(file), name, size: buf.length, kind: kindOf(name) });
+      } catch (e) { out.skipped.push(`${name} (โหลดไม่ได้: ${e.message})`); log(svc, 'โหลดไฟล์ไม่ได้', name, e.message); }
+    }
+    return out;
+  }
+  // Discord: โหลดเฉพาะลิงก์ CDN ของ Discord (หรือ API ทดสอบ)
+  const discordFile = (a) => ({ name: a.filename, size: a.size, get: async () => {
+    const u = new URL(a.url);
+    if (!/(^|\.)(discordapp\.com|discordapp\.net|discord\.com)$/i.test(u.hostname) && !a.url.startsWith(DISCORD_API)) throw new Error('ลิงก์ไฟล์ไม่ใช่ของ Discord');
+    const r = await fetch(a.url, { signal: AbortSignal.timeout(120000) }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    return Buffer.from(await r.arrayBuffer());
+  } });
+  // Telegram: getFile → ลิงก์ไฟล์ของบอท
+  const tgFile = (id, name, size) => ({ name, size, get: async () => {
+    const j = await http(`${TELEGRAM_API}/bot${cfg.telegram.token}/getFile?file_id=${encodeURIComponent(id)}`);
+    const r = await fetch(`${TELEGRAM_API}/file/bot${cfg.telegram.token}/${j.result.file_path}`, { signal: AbortSignal.timeout(120000) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return Buffer.from(await r.arrayBuffer());
+  } });
+  function tgFilesOf(msg) {
+    const out = [];
+    if (Array.isArray(msg.photo) && msg.photo.length) { const p = msg.photo[msg.photo.length - 1]; out.push(tgFile(p.file_id, `photo-${msg.message_id}.jpg`, p.file_size)); }
+    for (const k of ['document', 'video', 'audio', 'voice', 'animation']) {
+      const d = msg[k]; if (!d || (k === 'document' && msg.animation)) continue;
+      const ext = { video: '.mp4', audio: '.mp3', voice: '.ogg', animation: '.mp4' }[k] || '';
+      out.push(tgFile(d.file_id, d.file_name || `${k}-${msg.message_id}${ext}`, d.file_size));
+    }
+    return out;
   }
   function mapTask(svc, msgId, taskId) { if (msgId) { msgMap[`${svc}:${msgId}`] = taskId; saveMap(); } }
 
   // ---------- Telegram: รับข้อความด้วย long polling ----------
-  let tgAbort = null, tgOffset = 0, tgRun = 0;
+  let tgAbort = null, tgOffset = 0, tgRun = 0; const tgGroups = {};
   async function tgLoop(run) {
     while (run === tgRun) {
       try {
@@ -258,8 +315,18 @@ ${clip(c.lastText || '', 1300)}
         status.telegram = { state: 'on', error: '' };
         for (const u of j.result || []) {
           tgOffset = u.update_id + 1;
-          const msg = u.message; if (!msg || !msg.text) continue;
-          await handle('telegram', { text: msg.text, userId: msg.from && msg.from.id, userName: msg.from && (msg.from.username || msg.from.first_name), chatId: msg.chat.id, msgId: String(msg.message_id), replyTo: msg.reply_to_message && String(msg.reply_to_message.message_id) });
+          const msg = u.message; if (!msg) continue;
+          const mm = { text: msg.text || msg.caption || '', files: tgFilesOf(msg), userId: msg.from && msg.from.id, userName: msg.from && (msg.from.username || msg.from.first_name), chatId: msg.chat.id, msgId: String(msg.message_id), replyTo: msg.reply_to_message && String(msg.reply_to_message.message_id) };
+          if (!mm.text && !mm.files.length) continue;
+          if (msg.media_group_id) { // อัลบั้มรูปมาเป็นหลายข้อความ → รวมกันก่อน (คำบรรยายอยู่แค่รูปแรก)
+            const gid = msg.media_group_id, g = tgGroups[gid];
+            if (!g) tgGroups[gid] = { m: mm };
+            else { g.m.files.push(...mm.files); if (!g.m.text) g.m.text = mm.text; if (!g.m.replyTo) g.m.replyTo = mm.replyTo; clearTimeout(g.t); }
+            const gg = tgGroups[gid];
+            gg.t = setTimeout(() => { delete tgGroups[gid]; handle('telegram', gg.m).catch((e) => log('telegram', e.message)); }, 1500);
+            continue;
+          }
+          await handle('telegram', mm);
         }
       } catch (e) {
         if (run !== tgRun) return;
@@ -309,7 +376,7 @@ ${clip(c.lastText || '', 1300)}
       else if (p.op === 0 && p.t === 'READY') { status.discord = { state: 'on', error: '' }; changed(); }
       else if (p.op === 0 && p.t === 'MESSAGE_CREATE') {
         const d = p.d; if (!d || (d.author && d.author.bot)) return;
-        await handle('discord', { text: d.content, userId: d.author && d.author.id, userName: d.author && (d.author.global_name || d.author.username), chatId: d.channel_id, msgId: d.id, replyTo: d.message_reference && d.message_reference.message_id });
+        await handle('discord', { text: d.content, files: (d.attachments || []).map(discordFile), userId: d.author && d.author.id, userName: d.author && (d.author.global_name || d.author.username), chatId: d.channel_id, msgId: d.id, replyTo: d.message_reference && d.message_reference.message_id });
       }
     };
     ws.onclose = (ev) => {

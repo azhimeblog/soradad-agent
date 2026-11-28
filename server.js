@@ -1618,7 +1618,7 @@ USAGE = require('./usage.js')({ DATA_DIR, broadcast, accActive, accEnv, engLimit
 NOTIFY = require('./notify.js')({
   DATA_DIR, tasks: () => tasks, startTask, planAction, update, publicTask, queueInfo: queuePublic, replyChat,
   rooms: () => rooms(),
-  mediaOf,
+  mediaOf, attachDir,
   roomInfo: (id) => { const r = rooms().find((x) => x.id === String(id || '')); const a = r && ROSTER[r.agentIdx]; return { name: r ? r.name : (id || 'ห้องหลัก'), agent: a ? 'น้อง' + a.name : 'น้อง' }; },
   engineName: (id) => (ENGINES[id] ? ENGINES[id].name : id),
   broadcast, log: (...a) => console.log(...a),
