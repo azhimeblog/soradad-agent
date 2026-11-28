@@ -541,3 +541,14 @@ html[data-scene=scifi] #stage{background:radial-gradient(1100px 700px at 50% 30%
 #musicPop .vol{display:flex;align-items:center;gap:6px}
 #musicPop .vol input{flex:1}
 html[data-ui=diablo] #musicPop{background:#140f0a;box-shadow:0 0 0 1px #000,0 0 0 3px var(--gold2),0 10px 24px #000}
+/* ---------- 📋 วางแผนก่อน ---------- */
+.planbox{margin:10px 0 2px;padding:10px 12px;background:#eef4ff;box-shadow:inset 0 0 0 2px #7c9cff;display:flex;flex-direction:column;gap:7px;font-size:13px}
+.planbox textarea{font:inherit;font-size:12.5px;padding:6px 8px;resize:vertical}
+.planbox .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.planbox .row select{font-size:12px;padding:4px 6px}
+.planbox .row button{font-size:12.5px;padding:5px 10px}
+.planbox.done{background:#f2f2f2;box-shadow:inset 0 0 0 1px #0002;color:var(--muted);font-size:12.5px}
+.pill.planwait{background:#7c9cff!important;color:#fff!important}
+html[data-theme=dark] .planbox,html[data-ui=diablo] .planbox{background:#1b2236;box-shadow:inset 0 0 0 2px #5a74d6;color:var(--txt)}
+html[data-theme=dark] .planbox.done,html[data-ui=diablo] .planbox.done{background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff22}
+html[data-ui=diablo] .planbox{box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px var(--gold2)}

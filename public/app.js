@@ -57,6 +57,8 @@ function roomStatus(id) {
   const cs = state.chats.filter((c) => c.room === id);
   const chatWorking = cs.filter((c) => c.state === 'working');
   if (running.length || chatWorking.length) return { s: 'working', n: running.length + chatWorking.length, chat: chatWorking[0] };
+  const plans = ts.filter((t) => t.mode === 'plan' && t.planState === 'awaiting');
+  if (plans.length) return { s: 'waiting', n: plans.length, plan: true };
   const queued = ts.filter((t) => t.status === 'queued');
   if (queued.length) return { s: 'queued', n: queued.length };
   const last = ts[0];
@@ -821,7 +823,7 @@ async function renderLive() {
   box.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span class="pill ${t.status}">${statusTH(t.status, t)}</span>${engBadge(t.engine, t)}<b style="flex:1;font-size:13px">${t.scheduleName ? '⏰ ' : ''}${t.replyTitle ? '💬 ต่อจาก “' + esc(short(t.replyTitle, 30)) + '”' : esc(t.prompt.slice(0, 60))}</b>${t.sessionId ? `<button id="liveFull" style="font-size:12px" title="เปิดแชทเต็มจอ">⛶ เต็มจอ</button>` : ''}${t.status === 'queued' && t.queuePos > 1 ? `<button id="liveFirst" style="font-size:12px" title="ย้ายไปไว้หัวคิว">⏫ ทำก่อน</button>` : ''}${active ? `<button id="liveStop" style="font-size:12px">${t.status === 'queued' ? '✕ ยกเลิก' : '⏹ หยุด'}</button>` : ''}</div>
     ${t.status === 'queued' ? `<div class="queuenote">🕒 รอคิวลำดับที่ <b>${t.queuePos || '?'}</b> — น้องจะเริ่มทำเองเมื่อมีที่ว่าง (ตอนนี้ทำพร้อมกันได้ ${state.queue ? state.queue.max : '?'} งาน · ห้องเดียวกันทำทีละงาน)</div>` : ''}
     <div class="convo live" id="liveLog"><div class="m user">${esc(t.prompt)}</div>${(logCache[t.id] || []).map(logLine).join('')}</div>
-    ${!active ? `<div class="tasks"><div class="res mdx">${mdToHtml(t.result || t.error || '')}</div></div>` : ''}
+    ${!active ? `<div class="tasks"><div class="res mdx">${mdToHtml(t.result || t.error || '')}</div>${planBoxHTML(t)}</div>` : ''}
     ${isLimitTask(t) ? '<div class="acts" style="margin-top:8px"><button id="liveSwitch" class="primary">🔁 สลับบัญชีแล้วสั่งซ้ำ</button></div>' : ''}
     ${t.status !== 'running' && t.sessionId ? replyBoxHTML(t, 'live') : ''}`;
   const ls = $('#liveSwitch'); if (ls) ls.onclick = () => retryOnOtherAccount(t);
@@ -835,7 +837,7 @@ async function renderLive() {
 const logLine = (l) => (l.k === 'text'
   ? `<div class="m text"><div class="mdx">${mdToHtml(l.v)}</div></div>`
   : `<div class="m tool ${l.k}">${l.k === 'tool' ? '🔧 ' : l.k === 'err' ? '⚠ ' : l.k === 'sys' ? '• ' : ''}${esc(l.v)}</div>`);
-const statusTH = (s, t) => (s === 'queued' ? `🕒 รอคิว${t && t.queuePos ? ' #' + t.queuePos : ''}` : { running: '⏳ กำลังทำ', done: '✅ เสร็จ', error: '⚠️ ไม่สำเร็จ' }[s] || s);
+const statusTH = (s, t) => (t && t.mode === 'plan' && s === 'done' ? ({ awaiting: '📋 รออนุมัติแผน', approved: '✅ อนุมัติแผนแล้ว', rejected: '✕ ไม่เอาแผน', revised: '🔁 ปรับแผน' }[t.planState] || '📋 แผนเสร็จ') : s === 'queued' ? `🕒 รอคิว${t && t.queuePos ? ' #' + t.queuePos : ''}` : { running: '⏳ กำลังทำ', done: '✅ เสร็จ', error: '⚠️ ไม่สำเร็จ' }[s] || s);
 const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/^#+ (.*)$/gm, '<b>$1</b>');
 
 // ---------- งาน = แชทหนึ่งเธรด (งานแรก + ทุกครั้งที่พิมพ์คุยต่อ) ----------
@@ -884,13 +886,39 @@ async function loadTaskConvo(more, t) {
   } catch (e) { box.innerHTML = `<div class="muted" style="padding:6px">เปิดแชทไม่ได้: ${esc(e.message)}</div>`; }
 }
 
+// ---------- 📋 โหมดวางแผนก่อน: กล่องอนุมัติแผน ----------
+const modeTH = (m) => (m === 'full' ? '🔓 สิทธิ์เต็ม' : m === 'edit' ? '✏️ แก้ไฟล์ได้' : m === 'plan' ? '📋 วางแผนก่อน' : '👀 อ่านอย่างเดียว');
+function planBoxHTML(t) {
+  if (!t || t.mode !== 'plan' || t.status !== 'done') return '';
+  if (t.planState === 'approved') return '<div class="planbox done">✅ อนุมัติแผนนี้แล้ว — น้องลงมือทำต่อในเธรดนี้</div>';
+  if (t.planState === 'rejected') return '<div class="planbox done">✕ ไม่อนุมัติแผนนี้</div>';
+  if (t.planState === 'revised') return '<div class="planbox done">🔁 ขอให้ปรับแผนแล้ว — แผนใหม่อยู่ถัดไปในเธรดนี้</div>';
+  return `<div class="planbox" data-plan="${t.id}"><b>📋 แผนพร้อมแล้ว — ให้น้องลงมือเลยไหม?</b>
+    <textarea rows="2" placeholder="หมายเหตุถึงน้อง (ไม่บังคับ) · หรือพิมพ์สิ่งที่อยากให้ปรับ แล้วกด 🔁 ขอแก้แผน"></textarea>
+    <div class="row"><select title="สิทธิ์ตอนลงมือทำ"><option value="edit">✏️ ให้สร้าง/แก้ไฟล์ได้</option><option value="full">🔓 สิทธิ์เต็ม (รันคำสั่งได้)</option></select>
+      <button class="primary" data-pa="approve">✅ อนุมัติ ลงมือเลย</button><button data-pa="revise">🔁 ขอแก้แผน</button><button data-pa="reject">✕ ไม่เอา</button></div></div>`;
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-pa]'); if (!b) return;
+  const box = b.closest('[data-plan]'), id = box.dataset.plan, action = b.dataset.pa;
+  const note = box.querySelector('textarea').value.trim(), mode = box.querySelector('select').value;
+  if (action === 'revise' && !note) { box.querySelector('textarea').focus(); return toast('พิมพ์ก่อนว่าอยากให้ปรับแผนตรงไหน'); }
+  box.querySelectorAll('button').forEach((x) => (x.disabled = true));
+  try {
+    const r = await api(`/api/tasks/${id}/plan`, { body: { action, note, mode } });
+    if (r && r.id) { upsertTask(r); state.liveId = r.id; }
+    toast(action === 'approve' ? '✅ อนุมัติแล้ว น้องเริ่มลงมือ 🚀' : action === 'revise' ? '🔁 ส่งให้น้องปรับแผนแล้ว' : 'ไม่อนุมัติแผนนี้');
+    render();
+    if (state.tab === 'task') renderLive(); else if (state.tab === 'check') { renderTaskList(); expandTask(id); }
+  } catch (err) { toast('ทำไม่ได้: ' + err.message); box.querySelectorAll('button').forEach((x) => (x.disabled = false)); }
+});
 function renderTaskList() {
   const roots = state.tasks.filter((t) => t.room === state.sel && rootOf(t) === t.id);
   $('#taskList').innerHTML = roots.length ? roots.map((r) => {
     const th = threadOf(r.id), t = th[th.length - 1] || r, n = th.length - 1;
     return `<li data-id="${r.id}">
-    <div class="top"><span class="pill ${t.status}">${statusTH(t.status)}</span><span class="pr" title="${esc(r.prompt)}">${esc(r.prompt)}</span>${n ? `<span class="pill idle" title="คุยต่อ ${n} ครั้ง">💬 ${n}</span>` : ''}<span>▾</span></div>
-    <div class="sub">${engBadge(t.engine, t)} ${t.fallbackFrom ? '<span title="AI ตัวก่อนติดลิมิตหรือล็อกอินหมดอายุ จึงส่งต่อมาให้ตัวนี้">↪️ ส่งต่อ</span> ' : ''}${t.mode === 'full' ? '🔓 สิทธิ์เต็ม' : t.mode === 'edit' ? '✏️ แก้ไฟล์ได้' : '👀 อ่านอย่างเดียว'}${t.denials && t.denials.length && t.status !== 'running' ? ' · <b style="color:#b77900">🔐 รออนุญาต ' + t.denials.length + '</b>' : ''} · ${fmtTime(t.createdAt)}${t.endedAt ? ' · ใช้เวลา ' + fmtDur(t.createdAt, t.endedAt) : ''}${t.accountName ? ' · 👤 ' + esc(t.accountName) : ''}${isLimitTask(t) ? ' · <b style="color:#d6365d">⛔ ติดลิมิต</b>' : ''}</div>
+    <div class="top"><span class="pill ${t.status}${t.planState === 'awaiting' ? ' planwait' : ''}">${statusTH(t.status, t)}</span><span class="pr" title="${esc(r.prompt)}">${esc(r.prompt)}</span>${n ? `<span class="pill idle" title="คุยต่อ ${n} ครั้ง">💬 ${n}</span>` : ''}<span>▾</span></div>
+    <div class="sub">${engBadge(t.engine, t)} ${t.fallbackFrom ? '<span title="AI ตัวก่อนติดลิมิตหรือล็อกอินหมดอายุ จึงส่งต่อมาให้ตัวนี้">↪️ ส่งต่อ</span> ' : ''}${modeTH(t.mode)}${t.denials && t.denials.length && t.status !== 'running' ? ' · <b style="color:#b77900">🔐 รออนุญาต ' + t.denials.length + '</b>' : ''} · ${fmtTime(t.createdAt)}${t.endedAt ? ' · ใช้เวลา ' + fmtDur(t.createdAt, t.endedAt) : ''}${t.accountName ? ' · 👤 ' + esc(t.accountName) : ''}${isLimitTask(t) ? ' · <b style="color:#d6365d">⛔ ติดลิมิต</b>' : ''}</div>
     <div class="more"></div></li>`;
   }).join('') : '<li class="empty" style="border:0">ยังไม่มีงานในห้องนี้</li>';
   $('#taskList').querySelectorAll('.top').forEach((el) => el.onclick = () => expandTask(el.parentElement.dataset.id, true));
@@ -906,7 +934,7 @@ async function expandTask(id, toggle) {
   const t = await api('/api/tasks/' + latest.id);
   logCache[t.id] = t.log;
   const chat = !!t.sessionId;
-  more.innerHTML = `${t.status === 'queued' ? `<div class="queuenote">🕒 รอคิวลำดับที่ <b>${t.queuePos || '?'}</b> — จะเริ่มเองเมื่อมีที่ว่าง</div>` : t.status !== 'running' ? `<div class="res mdx">${mdToHtml(t.result || t.error || '(ไม่มีข้อความสรุป)')}</div>` : '<div class="muted" style="font-size:12.5px">⏳ น้องกำลังทำ… ดูสดได้ในแท็บ 🚀 สั่งงาน หรือเปิดแชทด้านล่าง</div>'}
+  more.innerHTML = `${t.status === 'queued' ? `<div class="queuenote">🕒 รอคิวลำดับที่ <b>${t.queuePos || '?'}</b> — จะเริ่มเองเมื่อมีที่ว่าง</div>` : t.status !== 'running' ? `<div class="res mdx">${mdToHtml(t.result || t.error || '(ไม่มีข้อความสรุป)')}</div>${planBoxHTML(t)}` : '<div class="muted" style="font-size:12.5px">⏳ น้องกำลังทำ… ดูสดได้ในแท็บ 🚀 สั่งงาน หรือเปิดแชทด้านล่าง</div>'}
     <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px;color:var(--muted)">ดูขั้นตอนการทำงานครั้งล่าสุด (${t.log.length})</summary><div class="convo" style="margin-top:6px">${t.log.map(logLine).join('')}</div></details>
     <div class="acts">${isLimitTask(t) ? '<button data-a="switch" class="primary">🔁 สลับบัญชีแล้วสั่งซ้ำ</button>' : ''}${chat ? `<button data-a="full" class="primary">⛶ เปิดแชทเต็มจอ</button><button data-a="convo">${state.openConvo.has(rid) ? '🙈 ซ่อนแชท' : '💬 ดูแชทย่อ'}</button>` : '<button data-a="follow">💬 สั่งต่อจากงานนี้</button>'}<button data-a="again">↻ สั่งซ้ำ</button>${t.status === 'running' ? '<button data-a="stop">⏹ หยุด</button>' : t.status === 'queued' ? '<button data-a="stop">✕ ยกเลิกคิว</button>' : ''}<button data-a="files">📁 ดูไฟล์</button></div>
     <div class="tconvo hidden"></div>
@@ -978,7 +1006,7 @@ function connectEvents() {
       upsertTask(ev.task);
       if (prev && prev.status === 'running' && ev.task.status !== 'running') {
         const r = roomById(ev.task.room);
-        toast(`${r ? r.agent.name : ''} ${ev.task.status === 'done' ? 'ทำงานเสร็จแล้ว ✨' : 'ติดปัญหา 😵'}`);
+        toast(ev.task.mode === 'plan' && ev.task.status === 'done' ? `📋 ${r ? r.agent.name : ''} เขียนแผนเสร็จแล้ว — รอคุณอนุมัติ` : `${r ? r.agent.name : ''} ${ev.task.status === 'done' ? 'ทำงานเสร็จแล้ว ✨' : 'ติดปัญหา 😵'}`);
         loadRooms();
       }
       render();

@@ -722,6 +722,7 @@ const lvOf = (xp) => Math.max(1, Math.floor((1 + Math.sqrt(1 + 0.08 * Math.max(0
 let xpSaveTimer = null;
 const saveXP = () => { clearTimeout(xpSaveTimer); xpSaveTimer = setTimeout(() => fs.writeFile(XP_FILE, JSON.stringify(XPS, null, 1), () => {}), 300); };
 function xpFor(t) {
+  if (t.status === 'done' && t.mode === 'plan') return 15; // แผนได้ EXP น้อยกว่างานจริง
   if (t.status === 'done') {
     const min = t.endedAt && t.createdAt ? (t.endedAt - (t.startedAt || t.createdAt)) / 60000 : 0;
     const luck = parseInt(String(t.id).slice(0, 2), 16) % 10 || 0; // โชคประจำงาน (คงที่ตาม id)
@@ -742,6 +743,7 @@ function awardXP(t, quiet) {
 }
 if (!XPS.seeded) { for (const t of tasks) awardXP(t, true); XPS.seeded = true; saveXP(); save(); }
 function update(t) {
+  if (t.mode === 'plan' && t.status === 'done' && !t.planState) t.planState = 'awaiting'; // แผนเสร็จ = รออนุมัติ
   awardXP(t); save(); broadcast({ type: 'task', task: publicTask(t) });
   if (t.status !== 'running' && t.status !== 'queued' && t.endedAt && !t._pumped) { t._pumped = 1; setImmediate(pump); } // มีที่ว่าง → ดึงงานถัดไปในคิว
 }
@@ -949,6 +951,35 @@ function folderListing(dir) {
   walk(dir, '', 0);
   return out.length ? `\nไฟล์ในโฟลเดอร์นี้ (${out.length >= 120 ? '120 รายการแรก' : out.length + ' รายการ'}):\n${out.map((x) => '- ' + x).join('\n')}\n` : '\n(โฟลเดอร์นี้ว่าง)\n';
 }
+// ---------- 📋 โหมดวางแผนก่อน: เขียนแผน (ห้ามแก้อะไร) → ผู้ใช้อนุมัติ / ขอแก้ / ไม่เอา ----------
+const PLAN_PROMPT = 'โหมดวางแผนก่อน: ห้ามแก้หรือสร้างไฟล์ และห้ามรันคำสั่งที่เปลี่ยนแปลงอะไร ให้สำรวจไฟล์ที่เกี่ยวข้องเท่าที่จำเป็น แล้วตอบเป็น "แผนการทำงาน" ในข้อความ (ไม่ต้องเขียนเป็นไฟล์) หัวข้อ: 1) เป้าหมาย 2) ขั้นตอนเป็นข้อๆ 3) ไฟล์ที่จะสร้าง/แก้ 4) คำสั่งที่จะรัน (ถ้ามี) 5) ความเสี่ยง หรือสิ่งที่ต้องถามผู้ใช้ก่อน — ผู้ใช้จะอ่านแล้วกดอนุมัติก่อนลงมือจริง\n';
+const basePrompt = (p) => String(p || '').split('\n\n[แผนเดิม]')[0].split('\n\n[แผนที่ผู้ใช้อนุมัติแล้ว')[0];
+function planAction(id, b) {
+  const t = tasks.find((x) => x.id === id);
+  if (!t || t.mode !== 'plan') throw new Error('ไม่พบแผนนี้');
+  if (t.planState !== 'awaiting') throw new Error('แผนนี้ตัดสินใจไปแล้ว');
+  const note = String(b.note || '').trim().slice(0, 4000);
+  const root = t.parent || t.id;
+  if (b.action === 'reject') { t.planState = 'rejected'; update(t); return null; }
+  if (b.action === 'revise') {
+    if (!note) throw new Error('พิมพ์ก่อนว่าอยากให้ปรับแผนตรงไหน');
+    t.planState = 'revised'; update(t);
+    const nt = startTask({ room: t.room, cwdOverride: t.cwd, mode: 'plan', engine: t.engine, model: t.model, parent: root,
+      prompt: basePrompt(t.prompt) + '\n\n[แผนเดิม]\n' + (t.result || '').slice(0, 8000) + '\n\n[สิ่งที่ผู้ใช้อยากให้ปรับ]\n' + note });
+    nt.planOf = t.planOf || t.id; update(nt);
+    return nt;
+  }
+  // อนุมัติ → ลงมือ: Claude คุยต่อในแชทเดิม (จำแผนได้) · AI อื่นแนบแผนที่อนุมัติไปกับงาน
+  const mode = b.mode === 'full' ? 'full' : 'edit';
+  t.planState = 'approved'; update(t);
+  const go = 'แผนได้รับอนุมัติแล้ว ลงมือทำตามแผนได้เลย' + (note ? '\nหมายเหตุจากผู้ใช้: ' + note : '') + '\nเสร็จแล้วสรุปสั้นๆ ว่าทำอะไรไป / ไฟล์ไหนถูกสร้างหรือแก้';
+  const nt = (t.engine || 'claude') === 'claude' && t.sessionId
+    ? startTask({ room: t.room, cwdOverride: t.cwd, resume: t.sessionId, noFork: true, parent: root, replyTitle: basePrompt(t.prompt).slice(0, 60), prompt: go, mode, model: t.model })
+    : startTask({ room: t.room, cwdOverride: t.cwd, mode, engine: t.engine, model: t.model, parent: root,
+      prompt: basePrompt(t.prompt) + '\n\n[แผนที่ผู้ใช้อนุมัติแล้ว — ทำตามนี้]\n' + (t.result || '').slice(0, 8000) + (note ? '\n\nหมายเหตุจากผู้ใช้: ' + note : '') });
+  nt.fromPlan = t.id; update(nt);
+  return nt;
+}
 function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle, noFork, parent, allow, ...extra }) {
   const cwd = cwdOverride ? safe(relOf(path.resolve(cwdOverride))) : safe(roomPath(room));
   if (!fs.statSync(cwd).isDirectory()) throw new Error('ไม่ใช่โฟลเดอร์');
@@ -956,7 +987,7 @@ function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle,
   let engine = resume || (allow && allow.length) ? 'claude' : (extra.engine && ENGINES[extra.engine] ? extra.engine : roomEngine(room));
   if (engine !== 'claude' && !engOK(engine)) throw new Error(`ยังไม่ได้ติดตั้ง ${ENGINES[engine].name} ในเครื่องนี้`);
   const t = {
-    id: crypto.randomBytes(5).toString('hex'), room: room || '', batch: batch || null, prompt, mode: mode === 'full' ? 'full' : mode === 'edit' ? 'edit' : 'read',
+    id: crypto.randomBytes(5).toString('hex'), room: room || '', batch: batch || null, prompt, mode: ['full', 'edit', 'plan'].includes(mode) ? mode : 'read',
     cwd, replyTo: resume || null, replyTitle: replyTitle || null, model: cleanModel(extra.model) || roomModel(room, engine), status: 'queued', createdAt: Date.now(), endedAt: null, result: '', error: '', cost: null, log: [], engine,
   };
   if (parent) t.parent = parent;
@@ -968,10 +999,10 @@ function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle,
     `คุณคือพนักงานประจำ${roomLabel} ของออฟฟิศนี้ ทำงานในโฟลเดอร์ปัจจุบัน (${cwd})\n` +
     (dept && dept.role ? `หน้าที่ของคุณ: ${dept.role}\n` : '') +
     `ตอบเป็นภาษาไทย กระชับ และจบด้วยสรุปผลงานสั้นๆ ว่าทำอะไรไป / ไฟล์ไหนถูกสร้างหรือแก้\n` +
-    (t.mode === 'read' ? `โหมดนี้อ่าน/วิเคราะห์อย่างเดียว ห้ามแก้หรือสร้างไฟล์\n` : t.mode === 'full'
+    (t.mode === 'plan' ? PLAN_PROMPT : t.mode === 'read' ? `โหมดนี้อ่าน/วิเคราะห์อย่างเดียว ห้ามแก้หรือสร้างไฟล์\n` : t.mode === 'full'
       ? `โหมดสิทธิ์เต็ม: รันคำสั่ง ติดตั้ง และแก้ไฟล์ได้โดยไม่ต้องขออนุญาต แต่ก่อนทำสิ่งที่ย้อนกลับไม่ได้ (ลบไฟล์จำนวนมาก, เผยแพร่/โพสต์/ส่งข้อความออกภายนอก, จ่ายเงิน) ให้หยุดแล้วถามผู้ใช้ก่อน\n`
       : `แก้หรือสร้างไฟล์ได้เฉพาะในโฟลเดอร์นี้\n`) +
-    (engine === 'agy' && t.mode === 'read' ? folderListing(cwd) : '') +
+    (engine === 'agy' && (t.mode === 'read' || t.mode === 'plan') ? folderListing(cwd) : '') +
     `\nงานที่ได้รับ:\n${prompt}`;
   // อาร์กิวเมนต์ทั้งหมดเป็นค่าคงที่ — ข้อความงานส่งผ่าน stdin เท่านั้น
   const args = ['-p', '--output-format', 'stream-json', '--verbose'];
@@ -1074,7 +1105,7 @@ function launchOther(t) {
   let child;
   try {
     if (!fullPrompt) throw new Error('ข้อมูลงานไม่ครบ');
-    const margs = E.args(t.mode); if (t.model && MODEL_RE.test(t.model)) margs.unshift(MODEL_FLAG[t.engine], t.model);
+    const margs = E.args(t.mode === 'plan' ? 'read' : t.mode); if (t.model && MODEL_RE.test(t.model)) margs.unshift(MODEL_FLAG[t.engine], t.model);
     child = spawn(E.cmd, margs, { cwd: t.cwd, env, shell: true, windowsHide: true });
   } catch (e) {
     t.status = 'error'; t.error = `เรียก ${E.name} ไม่ได้: ${e.message}`; t.endedAt = Date.now(); delete t._run; update(t); return t;
@@ -1082,7 +1113,7 @@ function launchOther(t) {
   delete t._run;
   procs.set(t.id, child);
   child.stdin.on('error', () => {});
-  child.stdin.end(E.input ? E.input(fullPrompt, t.mode) : fullPrompt, 'utf8');
+  child.stdin.end(E.input ? E.input(fullPrompt, t.mode === 'plan' ? 'read' : t.mode) : fullPrompt, 'utf8');
   pushLog(t, 'sys', `เริ่มงาน… (${E.name})`);
   const st = { text: '', all: [], last: '', err: '' };
   const flush = () => { if (st.text.trim()) { pushLog(t, 'text', st.text.trim()); st.all.push(st.text.trim()); } st.text = ''; };
@@ -1481,6 +1512,7 @@ const server = http.createServer(async (req, res) => {
       return t ? send(res, 200, t) : send(res, 404, { error: 'not found' });
     }
     if ((m = p.match(/^\/api\/tasks\/([a-f0-9]+)\/stop$/)) && req.method === 'POST') { stopTask(m[1]); return send(res, 200, { ok: true }); }
+    if ((m = p.match(/^\/api\/tasks\/([a-f0-9]+)\/plan$/)) && req.method === 'POST') { const nt = planAction(m[1], await readBody(req)); return send(res, 200, nt ? publicTask(nt) : { ok: true }); }
     // เปิดงานเป็นแชท: บทสนทนาเต็มจากไฟล์แชทของงานนั้น (รวมทุกครั้งที่คุยต่อ)
     if ((m = p.match(/^\/api\/tasks\/([a-f0-9]+)\/convo$/))) {
       const t = tasks.find((x) => x.id === m[1]);

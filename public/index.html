@@ -40,7 +40,7 @@
   <select id="qbRoom"></select>
   <button type="button" id="qbAttach" title="แนบไฟล์ (หรือลากไฟล์มาวางตรงไหนก็ได้ / Ctrl+V รูป)">📎</button>
   <input id="qbText" data-attkey="qb" placeholder="สั่งงานด่วน… ลากไฟล์/ลิงก์มาวางได้ เช่น สรุปไฟล์นี้ให้หน่อย">
-  <select id="qbMode"><option value="read">👀 อ่านอย่างเดียว</option><option value="edit">✏️ แก้ไฟล์ได้</option><option value="full">🔓 สิทธิ์เต็ม</option></select>
+  <select id="qbMode"><option value="read">👀 อ่านอย่างเดียว</option><option value="plan">📋 วางแผนก่อน</option><option value="edit">✏️ แก้ไฟล์ได้</option><option value="full">🔓 สิทธิ์เต็ม</option></select>
   <select id="qbEngine" title="AI ที่จะให้ทำงานนี้"><option value="">🤖 ตามห้อง</option></select>
   <select id="qbModel" title="โมเดล (ว่าง = ตามห้อง/ค่าเริ่มต้นของ AI)"><option value="">🧠 โมเดล: ตามห้อง</option></select>
   <button type="submit">ส่งงาน ➤</button>
@@ -75,6 +75,7 @@
     <div class="engRow" id="tEngine"></div>
     <div class="mode">
       <label><input type="radio" name="mode" value="read" checked> 👀 อ่าน/วิเคราะห์อย่างเดียว</label>
+      <label><input type="radio" name="mode" value="plan"> 📋 วางแผนก่อน — น้องเสนอแผนให้ดูก่อน กดอนุมัติแล้วค่อยลงมือ</label>
       <label><input type="radio" name="mode" value="edit"> ✏️ ให้สร้าง/แก้ไฟล์ในห้องนี้ได้</label>
       <label><input type="radio" name="mode" value="full"> 🔓 สิทธิ์เต็ม — รันคำสั่ง ติดตั้ง และทำได้ทุกอย่างโดยไม่ต้องขอ</label>
     </div>
