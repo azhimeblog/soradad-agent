@@ -56,6 +56,14 @@ try {
     Write-Host "  ✓ $name (อัปโหลดเพิ่ม)" -ForegroundColor Green
   }
   Write-Host "`nเสร็จแล้ว! https://github.com/$REPO/releases/tag/$tag" -ForegroundColor Green
+  # 5) สำรองโค้ดไป remote "backup" (ถ้าตั้งไว้ในเครื่องนี้) — พังก็ไม่ถือว่า release พัง
+  if ((git remote) -contains 'backup') {
+    Write-Host 'สำรองโค้ดไป backup...' -ForegroundColor Cyan
+    git fetch "https://github.com/$REPO.git" "+refs/tags/*:refs/tags/*" 2>&1 | Out-Null
+    git push backup main --tags 2>&1 | Out-Host
+    if ($LASTEXITCODE -eq 0) { Write-Host "  ✓ backup: $(git remote get-url backup)" -ForegroundColor Green }
+    else { Write-Host '  ⚠ สำรองไม่สำเร็จ — release ยังใช้ได้ปกติ ลองใหม่: git push backup main --tags' -ForegroundColor Yellow }
+  }
 } catch {
   Write-Host "`nไม่สำเร็จ: $($_.Exception.Message)" -ForegroundColor Red
   exit 1
