@@ -361,3 +361,11 @@ html[data-theme=dark] .attchip.err{background:#4a1f25}
 html[data-theme=dark] .denybox{background:#3a2f12}
 html[data-theme=dark] .denybox .dh{color:#ffd27a}
 html[data-theme=dark] .denybox code{background:#4a3a1c;color:#ffd9a8}
+
+/* ---------- สำรอง / ย้ายข้อมูล ---------- */
+.dataBox{margin-top:14px;padding:10px 12px 12px;background:var(--cream);box-shadow:var(--fr2),4px 4px 0 0 #0002}
+.dataBox h4{margin:0 0 6px;font-family:var(--pxf);color:var(--wood)}
+.dataBox p{font-size:12px;margin:4px 0 8px}
+.dataBox .dnote{font-size:11.5px;margin-top:8px}
+.dataBox button{font-size:12px;padding:4px 12px}
+html[data-theme=dark] .dataBox h4{color:var(--wood)}

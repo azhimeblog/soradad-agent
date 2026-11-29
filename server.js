@@ -1241,6 +1241,14 @@ function send(res, code, body, type = 'application/json; charset=utf-8') {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
+// สำหรับไฟล์นำเข้าข้อมูล (ประวัติงานอาจใหญ่) — รับได้ถึง 50MB
+function readBodyBig(req) {
+  return new Promise((resolve, reject) => {
+    let b = ''; req.setEncoding('utf8');
+    req.on('data', (d) => { b += d; if (b.length > 50e6) { req.destroy(); reject(new Error('ไฟล์ใหญ่เกิน 50MB')); } });
+    req.on('end', () => { try { resolve(b ? JSON.parse(b) : {}); } catch (e) { reject(new Error('ไฟล์ไม่ใช่ JSON ที่ถูกต้อง')); } });
+  });
+}
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let b = ''; req.setEncoding('utf8');
@@ -1405,6 +1413,45 @@ const server = http.createServer(async (req, res) => {
       const pub = accountsPublic();
       broadcast({ type: 'accounts', accounts: pub });
       return send(res, 200, pub);
+    }
+    // ---- สำรอง/ย้ายข้อมูล: Export = ไฟล์ .json ทุกไฟล์ใน data/ (ไม่รวม youtube/ ที่มี token, allow-*.json ชั่วคราว) ----
+    // ข้อมูลล็อกอิน Claude อยู่ใน ~/.claude* และ token บอทอยู่ใน %LOCALAPPDATA%\OfficeAgent → ไม่ถูกส่งออก
+    if (p === '/api/data/export') {
+      const files = {};
+      for (const f of fs.readdirSync(DATA_DIR)) {
+        if (!f.endsWith('.json') || f.startsWith('allow-')) continue;
+        try { files[f] = JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf8')); } catch {}
+      }
+      let version = ''; try { version = require('./package.json').version; } catch {}
+      return send(res, 200, { app: 'office-agent', version, exportedAt: new Date().toISOString(), files });
+    }
+    if (p === '/api/data/import' && req.method === 'POST') {
+      const body = await readBodyBig(req);
+      const files = body && body.app === 'office-agent' && body.files && typeof body.files === 'object' ? body.files : null;
+      if (!files) return send(res, 400, { error: 'ไม่ใช่ไฟล์สำรองของ Office Agent' });
+      const backup = path.join(DATA_DIR, '..', `data-backup-${new Date(Date.now() + 7 * 3600e3).toISOString().replace(/[-:T]/g, '').slice(0, 14)}`);
+      fs.cpSync(DATA_DIR, backup, { recursive: true }); // สำรองของเดิมก่อนเสมอ
+      const cur = (f, def) => { try { return JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf8')); } catch { return def; } };
+      const done = [];
+      for (const [f, v] of Object.entries(files)) {
+        if (!/^[\w.-]+\.json$/.test(f) || f.startsWith('allow-') || f.startsWith('.')) continue;
+        let out = v;
+        if (f === 'tasks.json' && Array.isArray(v)) { // รวมประวัติงานตาม id
+          const now = cur(f, []), ids = new Set(now.map((t) => t.id));
+          out = [...now, ...v.filter((t) => t && !ids.has(t.id))].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).slice(-300);
+        } else if (f === 'accounts.json' && v && Array.isArray(v.list)) { // รวมรายชื่อบัญชีตาม id
+          const now = cur(f, { list: [] }), list = [...(now.list || [])];
+          for (const a of v.list) if (a && a.id && !list.some((x) => x.id === a.id)) list.push(a);
+          out = { ...v, ...now, list, active: now.active || v.active };
+        } else if (f === 'agents.json' && v && typeof v === 'object') out = { ...cur(f, {}), ...v };
+        fs.writeFileSync(path.join(DATA_DIR, f), JSON.stringify(out, null, 1));
+        done.push(f);
+      }
+      // แอปที่ติดตั้ง (Electron) เปิดเซิร์ฟเวอร์ใหม่ให้เองเมื่อปิด → โหลดข้อมูลใหม่ทั้งหมด
+      const auto = !!process.env.OFFICE_DATA;
+      send(res, 200, { ok: true, files: done, backup, restarting: auto });
+      if (auto) setTimeout(() => process.exit(0), 600);
+      return;
     }
     if (p === '/api/office' && req.method === 'GET') return send(res, 200, office);
     if (p === '/api/office' && req.method === 'POST') {
