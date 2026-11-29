@@ -270,7 +270,7 @@ const accActiveObj = () => state.accounts && state.accounts.list.find((x) => x.a
 async function loadAccounts() { try { state.accounts = await api('/api/accounts'); } catch {} renderAccBtn(); }
 function renderAccBtn() {
   const a = accActiveObj(), b = $('#btnAcc'); if (!a || !b) return;
-  b.textContent = `👤 ${a.name}${a.limit ? ' ⛔' : !a.loggedIn ? ' ⚠️' : ''}`;
+  b.textContent = `👤 ${a.name}${a.limit ? ' ⛔' : !a.loggedIn ? ' ⚠️' : state.accounts.duplicates ? ' ⚠️' : ''}`;
   b.classList.toggle('limited', !!a.limit || !a.loggedIn);
   if (!$('#accPop').classList.contains('hidden')) renderAccPop();
 }
@@ -281,9 +281,11 @@ async function accAct(act, body = {}) {
 function renderAccPop() {
   const pop = $('#accPop'), A = state.accounts; if (!A) return;
   pop.innerHTML = `<div class="aph"><b>👤 บัญชี Claude ที่ใช้ทำงาน</b><button class="icon" id="apClose">✕</button></div>
-    <div class="apl">${A.list.map((a) => `<div class="api ${a.active ? 'on' : ''}">
+    ${A.duplicates ? '<div class="apdup">⚠️ มีช่องที่ล็อกอินเป็น<b>บัญชีเดียวกัน</b> — สลับไปก็ใช้โควตาก้อนเดียวกัน และสลับอัตโนมัติตอนติดลิมิตจะไม่ช่วย ให้กด 🔑 ล็อกอินช่องนั้นด้วยอีกบัญชีหนึ่ง</div>' : ''}
+    <div class="apl">${A.list.map((a) => `<div class="api ${a.active ? 'on' : ''} ${a.sameAs && a.sameAs.length ? 'dup' : ''}">
       <div class="apr"><span class="dot">${a.active ? '●' : '○'}</span><div class="apt"><b>${esc(a.name)}</b><small>${a.email ? esc(a.email) : 'ยังไม่รู้อีเมล'}${a.plan ? ' · ' + esc(a.plan) : ''}</small></div>
         ${!a.active ? `<button data-use="${a.id}" ${a.loggedIn ? '' : 'disabled'}>ใช้บัญชีนี้</button>` : '<span class="pill done">ใช้อยู่</span>'}</div>
+      ${a.sameAs && a.sameAs.length ? `<div class="dupnote">⚠️ บัญชีเดียวกับ <b>${esc(a.sameAs.join(', '))}</b></div>` : ''}
       <div class="aps">${a.limit ? `<span class="st lim">⛔ ติดลิมิต</span><small>${esc(short(a.limit.msg, 70))}</small><button data-clr="${a.id}" title="ถ้าลิมิตรีเซ็ตแล้ว">ล้างสถานะ</button>` : a.loggedIn ? '<span class="st ok">✅ พร้อมใช้</span>' : '<span class="st warn">⚠️ ยังไม่ล็อกอิน</span>'}
         <span style="flex:1"></span><button data-login="${a.id}" title="เปิด Terminal ของบัญชีนี้เพื่อล็อกอิน/เปลี่ยนบัญชี">🔑 ล็อกอิน</button><button data-ren="${a.id}" title="เปลี่ยนชื่อ">✏️</button>${a.id !== 'default' ? `<button data-del="${a.id}" title="เอาออกจากรายการ">🗑️</button>` : ''}</div>
     </div>`).join('')}</div>
@@ -309,7 +311,8 @@ setInterval(() => { if (!$('#accPop').classList.contains('hidden')) loadAccounts
 async function retryOnOtherAccount(t) {
   await loadAccounts();
   const A = state.accounts;
-  const next = A && A.list.find((a) => a.id !== (t.account || 'default') && a.loggedIn && !a.limit);
+  const cur = A && A.list.find((a) => a.id === (t.account || 'default'));
+  const next = A && A.list.find((a) => a.id !== (t.account || 'default') && a.loggedIn && !a.limit && !(cur && (cur.sameAs || []).includes(a.name)));
   if (!next) { $('#accPop').classList.remove('hidden'); renderAccPop(); return toast('ยังไม่มีบัญชีอื่นที่พร้อมใช้ — กด ＋ เพิ่มบัญชี แล้วล็อกอินก่อน'); }
   if (!(await accAct('active', { id: next.id }))) return;
   toast(`สลับไปใช้ ${next.name} แล้ว กำลังสั่งซ้ำ… 🔁`);

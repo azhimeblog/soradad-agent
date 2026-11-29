@@ -235,13 +235,25 @@ function accEnv(a) {
   if (a.dir) env.CLAUDE_CONFIG_DIR = a.dir; else delete env.CLAUDE_CONFIG_DIR;
   return env;
 }
+// โปรไฟล์บัญชีที่ล็อกอินอยู่ในช่องนั้น (อีเมล แพ็กเกจ รหัสบัญชี) จาก .claude.json
+function accProfile(a) {
+  try { return JSON.parse(fs.readFileSync(a.dir ? path.join(a.dir, '.claude.json') : path.join(os.homedir(), '.claude.json'), 'utf8')).oauthAccount || {}; } catch { return {}; }
+}
 function accInfo(a) {
   const loggedIn = fs.existsSync(path.join(accDir(a), '.credentials.json'));
-  let email = '', plan = '';
-  try { const j = JSON.parse(fs.readFileSync(a.dir ? path.join(a.dir, '.claude.json') : path.join(os.homedir(), '.claude.json'), 'utf8')); email = (j.oauthAccount || {}).emailAddress || ''; plan = (j.oauthAccount || {}).planDisplayName || ''; } catch {}
-  return { id: a.id, name: a.name, loggedIn, email, plan, limit: a.limit || null, active: a.id === accounts.active };
+  const o = accProfile(a), uuid = o.accountUuid || '';
+  // ป้ายติดลิมิตผูกกับบัญชีที่ติดจริง — ถ้าช่องนี้ล็อกอินใหม่เป็นคนละบัญชี ป้ายเก่าไม่นับ
+  let limit = a.limit || null;
+  if (limit && limit.uuid && uuid && limit.uuid !== uuid) limit = null;
+  return { id: a.id, name: a.name, loggedIn, email: o.emailAddress || '', plan: o.planDisplayName || '', uuid, limit, active: a.id === accounts.active };
 }
-const accountsPublic = () => ({ active: accounts.active, autoSwitch: accounts.autoSwitch !== false, list: accounts.list.map(accInfo) });
+// sameAs = ช่องอื่นที่ล็อกอินเป็นบัญชีเดียวกัน (สลับไปก็ใช้โควตาก้อนเดียวกัน)
+const accountsPublic = () => {
+  const list = accounts.list.map(accInfo);
+  for (const x of list) x.sameAs = x.loggedIn && x.uuid ? list.filter((y) => y !== x && y.loggedIn && y.uuid === x.uuid).map((y) => y.name) : [];
+  for (const x of list) delete x.uuid;
+  return { active: accounts.active, autoSwitch: accounts.autoSwitch !== false, duplicates: list.some((x) => x.sameAs.length), list };
+};
 const isLimitMsg = (s) => /hit your .*limit|usage limit|limit reached|limit · resets|rate.?limit/i.test(String(s || ''));
 // เปิดหน้าต่าง Terminal ของบัญชีนั้น (ใช้ล็อกอิน) — ค่า env ส่งตรง ไม่ต่อเป็นสตริงคำสั่ง
 function openAccountTerminal(a, cmd = 'claude auth login') {
@@ -259,10 +271,12 @@ function ensureTranscript(id, a) {
 }
 function markLimit(accId, msg) {
   const a = accounts.list.find((x) => x.id === accId); if (!a) return;
-  a.limit = { msg: String(msg).slice(0, 200), at: Date.now() };
-  // สลับอัตโนมัติไปบัญชีอื่นที่ล็อกอินแล้วและยังไม่ติดลิมิต
+  const uuid = accProfile(a).accountUuid || '';
+  // ติดลิมิต = ทุกช่องที่เป็นบัญชีเดียวกันติดด้วย
+  for (const x of accounts.list) if (x === a || (uuid && accProfile(x).accountUuid === uuid)) x.limit = { msg: String(msg).slice(0, 200), at: Date.now(), uuid };
+  // สลับอัตโนมัติไปบัญชีอื่นจริงๆ (คนละบัญชี) ที่ล็อกอินแล้วและยังไม่ติดลิมิต
   if (accounts.autoSwitch !== false && accounts.active === accId) {
-    const next = accounts.list.find((x) => x.id !== accId && accInfo(x).loggedIn && !x.limit);
+    const next = accounts.list.find((x) => { const i = accInfo(x); return x.id !== accId && i.loggedIn && !i.limit && (!uuid || accProfile(x).accountUuid !== uuid); });
     if (next) { accounts.active = next.id; broadcast({ type: 'accountSwitched', from: a.name, to: next.name }); }
   }
   saveAccounts(); broadcast({ type: 'accounts', accounts: accountsPublic() });

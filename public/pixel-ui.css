@@ -379,3 +379,10 @@ html[data-theme=dark] .dataBox h4{color:var(--wood)}
 .pwdlg .pwcb{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;margin:6px 0}
 .pwdlg .pwerr{color:#d6365d;min-height:1em}
 .pwdlg button{font-size:12.5px;padding:5px 14px}
+
+/* บัญชีซ้ำกัน */
+#accPop .apdup{margin:8px 10px 0;padding:6px 8px;background:#fff6dc;color:#7a5200;font-size:12px;line-height:1.5;box-shadow:0 -2px 0 0 #b77900,0 2px 0 0 #b77900,-2px 0 0 0 #b77900,2px 0 0 0 #b77900;font-family:"Prompt",sans-serif}
+#accPop .api.dup{background:#fff6dc}
+#accPop .dupnote{font-size:11.5px;color:#8a5a00;margin-top:4px}
+html[data-theme=dark] #accPop .apdup,html[data-theme=dark] #accPop .api.dup{background:#3a2f12;color:#ffd27a}
+html[data-theme=dark] #accPop .dupnote{color:#ffd27a}
