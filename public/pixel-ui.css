@@ -369,3 +369,13 @@ html[data-theme=dark] .denybox code{background:#4a3a1c;color:#ffd9a8}
 .dataBox .dnote{font-size:11.5px;margin-top:8px}
 .dataBox button{font-size:12px;padding:4px 12px}
 html[data-theme=dark] .dataBox h4{color:var(--wood)}
+.dataBox .migrate{margin-top:10px;padding-top:10px;border-top:2px dashed var(--line)}
+.dataBox .migrate b{font-size:13px}
+.pwdlg{border:0;padding:14px 16px;background:var(--paper);color:var(--txt,var(--ink));box-shadow:var(--fr3),8px 8px 0 0 #0006;width:min(420px,92vw);font-family:"Prompt",sans-serif}
+.pwdlg::backdrop{background:#0d1a11aa}
+.pwdlg b{font-family:var(--pxf);font-size:15px}
+.pwdlg p{font-size:12px;margin:6px 0}
+.pwdlg input[type=password]{display:block;width:100%;margin:8px 0;padding:7px 10px;font-size:14px}
+.pwdlg .pwcb{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;margin:6px 0}
+.pwdlg .pwerr{color:#d6365d;min-height:1em}
+.pwdlg button{font-size:12.5px;padding:5px 14px}

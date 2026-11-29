@@ -723,6 +723,7 @@ setInterval(scanAppLogs, 15000);
 // ---------- ทีม + คำสั่งลัด (เก็บใน data/) ----------
 const TEAMS_FILE = path.join(DATA_DIR, 'teams.json');
 const PRESETS_FILE = path.join(DATA_DIR, 'presets.json');
+const migrate = require('./migrate.js'); // ย้ายเครื่อง (ล็อกอินเข้ารหัส)
 const yt = require('./youtube.js')({ DATA_DIR, PORT, safe, ROOT, broadcast, inboxDirs: () => [...new Set(DEPTS.filter((d) => d.kind === 'video').map((d) => { try { return safe(d.path); } catch { return null; } }).filter(Boolean))] });
 const DEFAULT_TEAMS = [{ id: 'web', name: 'ทีมเว็บไซต์', rooms: ['runathome', 'smithth', 'spinbiketh'] }, { id: 'video', name: 'ทีมวิดีโอ Shorts', rooms: ['@video-idea', '@video-edit', '@video-upload'] }];
 const DEFAULT_PRESETS = [
@@ -1425,10 +1426,26 @@ const server = http.createServer(async (req, res) => {
       let version = ''; try { version = require('./package.json').version; } catch {}
       return send(res, 200, { app: 'office-agent', version, exportedAt: new Date().toISOString(), files });
     }
+    // ย้ายเครื่อง: เหมือน Export แต่แนบล็อกอินทุกบัญชี + token บอท + YouTube แบบเข้ารหัสด้วยรหัสผ่าน
+    if (p === '/api/data/export-full' && req.method === 'POST') {
+      const { password } = await readBody(req);
+      const files = {};
+      for (const f of fs.readdirSync(DATA_DIR)) {
+        if (!f.endsWith('.json') || f.startsWith('allow-')) continue;
+        try { files[f] = JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf8')); } catch {}
+      }
+      const sec = migrate.collect({ accounts, accDir, DATA_DIR });
+      let version = ''; try { version = require('./package.json').version; } catch {}
+      return send(res, 200, { app: 'office-agent', kind: 'migration', version, exportedAt: new Date().toISOString(), files,
+        secretsInfo: { accounts: sec.claude.map((c) => c.name), notify: !!sec.notify, youtube: Object.keys(sec.youtube).length },
+        secrets: migrate.encrypt(sec, password) });
+    }
     if (p === '/api/data/import' && req.method === 'POST') {
       const body = await readBodyBig(req);
       const files = body && body.app === 'office-agent' && body.files && typeof body.files === 'object' ? body.files : null;
       if (!files) return send(res, 400, { error: 'ไม่ใช่ไฟล์สำรองของ Office Agent' });
+      // ไฟล์ย้ายเครื่อง → ถอดรหัสก่อนเขียนอะไรทั้งนั้น (รหัสผิด = ไม่แตะข้อมูลเลย)
+      const secrets = body.secrets ? migrate.decrypt(body.secrets, body.password) : null;
       const backup = path.join(DATA_DIR, '..', `data-backup-${new Date(Date.now() + 7 * 3600e3).toISOString().replace(/[-:T]/g, '').slice(0, 14)}`);
       fs.cpSync(DATA_DIR, backup, { recursive: true }); // สำรองของเดิมก่อนเสมอ
       const cur = (f, def) => { try { return JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf8')); } catch { return def; } };
@@ -1447,9 +1464,16 @@ const server = http.createServer(async (req, res) => {
         fs.writeFileSync(path.join(DATA_DIR, f), JSON.stringify(out, null, 1));
         done.push(f);
       }
+      // คืนค่าล็อกอิน (ใช้รายชื่อบัญชีที่เพิ่งรวม แล้วบันทึกโฟลเดอร์บัญชีที่ปรับให้ตรงเครื่องนี้)
+      let migrated = null;
+      if (secrets) {
+        const accs = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'accounts.json'), 'utf8'));
+        migrated = migrate.restore(secrets, { accounts: accs, ACC_ROOT, DATA_DIR, replaceDefault: !!body.replaceDefault });
+        fs.writeFileSync(path.join(DATA_DIR, 'accounts.json'), JSON.stringify(accs, null, 1));
+      }
       // แอปที่ติดตั้ง (Electron) เปิดเซิร์ฟเวอร์ใหม่ให้เองเมื่อปิด → โหลดข้อมูลใหม่ทั้งหมด
       const auto = !!process.env.OFFICE_DATA;
-      send(res, 200, { ok: true, files: done, backup, restarting: auto });
+      send(res, 200, { ok: true, files: done, backup, restarting: auto, migrated });
       if (auto) setTimeout(() => process.exit(0), 600);
       return;
     }
