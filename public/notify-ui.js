@@ -19,7 +19,7 @@
   function card(s) {
     const c = N[s], name = s === 'discord' ? 'Discord' : 'Telegram', icon = s === 'discord' ? '🟣' : '🔵';
     const dot = !c.hasToken ? '⚪ ยังไม่ได้ตั้งค่า' : c.state === 'on' ? `🟢 ออนไลน์${c.botName ? ' · @' + esc(c.botName) : ''}` : c.state === 'error' ? `🔴 ${esc(c.error || 'มีปัญหา')}` : c.state === 'standby' ? `⏸ ${esc(c.error)}` : '🟡 กำลังเชื่อมต่อ…';
-    const invite = s === 'discord' && c.botId ? `<a href="https://discord.com/oauth2/authorize?client_id=${esc(c.botId)}&scope=bot&permissions=68608" data-ext class="btnlink">➕ เชิญบอทเข้าเซิร์ฟเวอร์</a>` : '';
+    const invite = s === 'discord' && c.botId ? `<a href="https://discord.com/oauth2/authorize?client_id=${esc(c.botId)}&scope=bot&permissions=101376" data-ext class="btnlink" title="ดูช่อง · ส่งข้อความ · แนบไฟล์ · อ่านข้อความเก่า (กดซ้ำได้ เพื่ออัปเดตสิทธิ์บอทที่อยู่ในเซิร์ฟเวอร์แล้ว)">➕ เชิญบอท / อัปเดตสิทธิ์</a>` : '';
     const pair = c.pairing
       ? `<div class="paircode">รหัสจับคู่: <b>${esc(c.pairing.code)}</b> (หมดอายุใน 10 นาที)<br>${s === 'telegram' && c.botName ? `<a href="https://t.me/${esc(c.botName)}?start=${esc(c.pairing.code)}" data-ext class="btnlink">📲 เปิด Telegram แล้วกด Start</a>` : `พิมพ์ <code>pair ${esc(c.pairing.code)}</code> ในห้อง Discord ที่มีบอท หรือ DM บอท`}</div>` : '';
     return `<div class="ncard" data-svc="${s}">

@@ -111,7 +111,8 @@ module.exports = function createNotify(D) {
       try {
         const ids = files.length ? await SEND_MEDIA[s](text, files) : [await SEND[s](text)];
         if (taskId) { for (const id of ids) if (id) msgMap[`${s}:${id}`] = taskId; saveMap(); } // ตอบกลับที่รูปก็สั่งต่อได้
-      } catch (e) { status[s].error = 'ส่งข้อความไม่ได้: ' + e.message; log(s, e.message); changed(); }
+        if (/^ส่งข้อความไม่ได้/.test(status[s].error || '')) { status[s].error = ''; changed(); } // ส่งได้แล้ว → ล้าง error เก่า
+      } catch (e) { status[s].error = 'ส่งข้อความไม่ได้: ' + e.message + (s === 'discord' && /Missing Permissions|Missing Access/i.test(e.message) ? ' — บอทไม่มีสิทธิ์โพสต์ในห้องนี้: กด "➕ เชิญบอท / อัปเดตสิทธิ์" แล้วเลือกเซิร์ฟเวอร์เดิม หรือเช็คสิทธิ์ห้อง (ดูช่อง · ส่งข้อความ · แนบไฟล์ · อ่านข้อความเก่า)' : ''); log(s, e.message); changed(); }
     }
   }
   const mediaFor = (text, cwd, extra) => { try { return cfg.media !== false && D.mediaOf ? D.mediaOf(text, cwd, extra) : []; } catch { return []; } };
@@ -424,6 +425,7 @@ ${clip(c.lastText || '', 1300)}
     let st = null; try { st = fs.statSync(icon); } catch {}
     if (cfg.media !== false && st) await SEND_MEDIA[svc](msg + '\n\n🖼️ รูปตัวอย่าง: ถ้าเห็นไอคอนแอป แปลว่าแนบรูปได้', [{ abs: icon, name: 'office-agent.png', size: st.size, video: false }]);
     else await SEND[svc](msg);
+    if (/^ส่งข้อความไม่ได้/.test(status[svc].error || '')) { status[svc].error = ''; changed(); }
     return { ok: true };
   }
 
