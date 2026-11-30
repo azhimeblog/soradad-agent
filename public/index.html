@@ -34,7 +34,7 @@
   <svg id="office" xmlns="http://www.w3.org/2000/svg"></svg>
   <div class="hint">คลิกโซน/ตัวละครเพื่อดูไฟล์ · สั่งงาน · คลิกแมวเพื่อลูบหัว 🐱 · ลากเพื่อเลื่อน · ล้อเมาส์เพื่อซูม</div>
   <aside id="filterPop" class="hidden"></aside>
-  <aside id="feed"><h4>กิจกรรมล่าสุด</h4><ul id="feedList"></ul></aside>
+  <aside id="feed"><div id="chainBox"></div><h4>กิจกรรมล่าสุด</h4><ul id="feedList"></ul></aside>
 </main>
 
 <form id="quickbar" autocomplete="off">
@@ -81,6 +81,7 @@
       <label><input type="radio" name="mode" value="edit"> ✏️ ให้สร้าง/แก้ไฟล์ในห้องนี้ได้</label>
       <label><input type="radio" name="mode" value="full"> 🔓 สิทธิ์เต็ม — รันคำสั่ง ติดตั้ง และทำได้ทุกอย่างโดยไม่ต้องขอ</label>
     </div>
+    <label class="chainOpt" title="ให้น้องส่งงานต่อให้แผนกอื่นได้เอง เมื่อทำส่วนของตัวเองเสร็จ">🔗 <select id="tChain"><option value="">ไม่ส่งต่อ — ทำงานนี้งานเดียว</option><option value="auto">ส่งต่อแผนกอื่นได้เอง (ถามเฉพาะงานเสี่ยง)</option><option value="ask">ส่งต่อได้ แต่ถามก่อนทุกขั้น</option></select></label>
     <div class="tSendRow"><button id="tSend" class="primary">ส่งงาน ➤</button><button id="tSched" title="ตั้งเวลาให้ทำทีหลัง หรือทำเป็นประจำ (ทุกวัน/ทุกสัปดาห์/ทุกกี่ชั่วโมง)">⏰ ตั้งเวลา</button></div>
     <div id="schedNote" class="schedNote"></div>
     <div id="live"></div>
@@ -129,7 +130,7 @@
         <div class="tcmdHead"><b>🚀 สั่งงานทีเดียวหลายแผนก</b><span class="muted" id="tPick"></span></div>
         <div class="sugg" id="tPresets"></div>
         <textarea id="tbPrompt" data-attkey="team" data-att="stage:team" rows="3" placeholder="พิมพ์คำสั่งครั้งเดียว ส่งให้น้องทุกแผนกที่ติ๊ก “สั่ง” ไว้ — แต่ละแผนกทำในโฟลเดอร์ของตัวเองพร้อมกัน"></textarea>
-        <div class="row"><select id="tbMode"><option value="read">👀 อ่าน/วิเคราะห์อย่างเดียว</option><option value="edit">✏️ ให้สร้าง/แก้ไฟล์ได้</option><option value="full">🔓 สิทธิ์เต็ม (รันคำสั่ง/ติดตั้งได้)</option></select><button id="tbSave">⭐ บันทึกเป็นคำสั่งลัด</button><span style="flex:1"></span><button class="primary" id="tbSend">ส่งให้ทุกแผนกที่เลือก ➤</button></div>
+        <div class="row"><select id="tbMode"><option value="read">👀 อ่าน/วิเคราะห์อย่างเดียว</option><option value="edit">✏️ ให้สร้าง/แก้ไฟล์ได้</option><option value="full">🔓 สิทธิ์เต็ม (รันคำสั่ง/ติดตั้งได้)</option></select><button id="tbSave">⭐ บันทึกเป็นคำสั่งลัด</button><select id="tbChain" title="ให้น้องส่งงานต่อให้แผนกอื่นได้เอง"><option value="">🔗 ไม่ส่งต่อ</option><option value="auto">🔗 ส่งต่อเองได้ (ถามเฉพาะงานเสี่ยง)</option><option value="ask">🔗 ส่งต่อได้ แต่ถามทุกขั้น</option></select><span style="flex:1"></span><button class="primary" id="tbSend">ส่งให้ทุกแผนกที่เลือก ➤</button></div>
       </div>
       <div id="tUploads"></div>
       <h4 class="bhd">📊 ผลงานที่สั่งพร้อมกัน (เทียบกันทีละแผนก)</h4>
@@ -158,5 +159,8 @@
 <script src="janitor.js"></script>
 <script src="team.js"></script>
 <script src="uploads.js"></script>
+<script src="providers-ui.js"></script>
+<script src="mention.js"></script>
+<script src="chains.js"></script>
 </body>
 </html>

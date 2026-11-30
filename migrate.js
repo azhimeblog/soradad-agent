@@ -20,6 +20,7 @@ function collect({ accounts, accDir, DATA_DIR }) {
     out.claude.push({ id: acc.id, name: acc.name, credentials: cred, claudeJson: part });
   }
   try { out.notify = fs.readFileSync(path.join(SECRET_DIR(), 'notify.json'), 'utf8'); } catch {}
+  try { out.providers = fs.readFileSync(path.join(SECRET_DIR(), 'providers.json'), 'utf8'); } catch {} // API key ของ AI ภายนอก
   const yt = path.join(DATA_DIR, 'youtube');
   try { for (const f of fs.readdirSync(yt)) { const p = path.join(yt, f); if (fs.statSync(p).isFile()) out.youtube[f] = fs.readFileSync(p, 'base64'); } } catch {}
   return out;
@@ -68,6 +69,12 @@ function restore(sec, { accounts, ACC_ROOT, DATA_DIR, replaceDefault }) {
     fs.mkdirSync(SECRET_DIR(), { recursive: true });
     if (fs.existsSync(f)) fs.copyFileSync(f, f + '.before-import');
     fs.writeFileSync(f, sec.notify); report.notify = true;
+  }
+  if (sec.providers) {
+    const f = path.join(SECRET_DIR(), 'providers.json');
+    fs.mkdirSync(SECRET_DIR(), { recursive: true });
+    if (fs.existsSync(f)) fs.copyFileSync(f, f + '.before-import');
+    fs.writeFileSync(f, sec.providers); report.providers = true;
   }
   const yt = path.join(DATA_DIR, 'youtube');
   for (const [name, b64] of Object.entries(sec.youtube || {})) {

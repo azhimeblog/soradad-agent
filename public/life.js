@@ -107,6 +107,12 @@ function scanTasks() {
   seenInit = true;
 }
 function onTaskStart(t) {
+  // งานส่งต่อ: น้องแผนกที่ทำเสร็จเดินถือเอกสารไปส่งให้แผนกถัดไปเอง (ไม่ผ่านบอส)
+  const src = t.handoffFrom && sims[t.handoffFrom.room], dst = sims[t.room];
+  if (src && dst && src !== dst) {
+    src.errands.push({ to: t.room, t: Date.now(), lines: [pick([`📄 ส่งงานต่อให้${nick(dst)}นะ`, '📄 ส่วนของเราเสร็จแล้ว ต่อเลย!', '🔗 รับช่วงต่อด้วยนะ']), pick(['👍 รับช่วงต่อเลย!', '💪 เดี๋ยวจัดให้', '🫡 ได้เลย'])] });
+    return;
+  }
   const boss = bossSim(), me = sims[t.room];
   if (!boss || !me || boss === me) return;
   boss.errands.push({ to: t.room, t: Date.now(), lines: [pick([`📋 งานใหม่ถึง${nick(me)}!`, '📋 ฝากงานนี้ด้วยนะ', '🚀 งานด่วนมาแล้ว']), pick(['👍 รับทราบ!', '💪 จัดให้เลย', '🫡 ได้เลยบอส'])] });

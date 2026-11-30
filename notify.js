@@ -18,7 +18,7 @@ module.exports = function createNotify(D) {
   const DEF = {
     discord: { token: '', enabled: true, chatId: '', userIds: [], userName: '', botName: '', botId: '' },
     telegram: { token: '', enabled: true, chatId: '', userIds: [], userName: '', botName: '' },
-    events: { done: true, error: true, plan: true, level: true, chat: true },
+    events: { done: true, error: true, plan: true, level: true, chat: true, handoff: true },
     remoteMode: 'plan', remoteFull: false, media: true,
   };
   let cfg = JSON.parse(JSON.stringify(DEF));
@@ -153,6 +153,18 @@ ${clip(c.lastText || '', 1300)}
 
 ↩️ ตอบกลับข้อความนี้เพื่อสั่งต่อในแชทนี้ (น้องจำบริบทเดิม · แยกเป็นแชทใหม่ ไม่แก้แชทเดิมในแอป)`, 'chat:' + c.id, mediaFor(c.lastText, c.cwd));
   }
+  // งานส่งต่อที่ต้องให้ผู้ใช้อนุมัติ (เสี่ยง / เกินลิมิต / ตั้งให้ถามทุกขั้น)
+  function onHandoff(c, item) {
+    if (cfg.events.handoff === false) return;
+    const a = D.roomInfo(item.fromRoom), b = D.roomInfo(item.to);
+    broadcastMsg(`🔗 งานส่งต่อรอคุณอนุมัติ
+🎯 ${clip(c.title, 100)}
+📄 ${a.agent} (${a.name}) → ${b.agent} (${b.name})
+${item.reason ? '❓ ' + item.reason + '\n' : ''}
+${clip(item.task, 1200)}
+
+↩️ ตอบกลับข้อความนี้: "อนุมัติ" = ส่งต่อเลย · "ไม่เอา" = ไม่ส่งต่อ · หรือพิมพ์งานใหม่ทั้งข้อความเพื่อแก้ก่อนส่ง`, `handoff:${c.id}:${item.id}`);
+  }
   function onLevel(room, level, title) {
     if (!cfg.events.level) return;
     const r = D.roomInfo(room);
@@ -162,7 +174,7 @@ ${clip(c.lastText || '', 1300)}
   // ---------- คำสั่งจาก Discord / Telegram ----------
   const helpText = () => {
     const rs = D.rooms().filter((r) => !r.isRoot).map((r) => r.name).slice(0, 15);
-    return `🏢 Office Agent — สั่งงานได้แบบนี้\n• ตอบกลับ (reply) ข้อความแจ้งเตือน = สั่งต่อจากงานนั้น\n• แผนที่รออนุมัติ: ตอบ "อนุมัติ" / "ไม่เอา" / หรือพิมพ์สิ่งที่อยากให้ปรับ\n• งานใหม่: พิมพ์ "ชื่อห้อง: งาน" เช่น "${rs[0] || 'การตลาด'}: สรุปไฟล์ล่าสุด"\n• ส่งรูป/ไฟล์ให้น้องดู: แนบรูปตอนตอบกลับ หรือใส่คำบรรยาย "ชื่อห้อง: งาน" ใต้รูป\n• "สถานะ" = ดูงานที่กำลังทำ/รอคิว\n\nโหมดงานใหม่จากที่นี่: ${MODE_TH[cfg.remoteMode]}\nห้อง: ${rs.join(' · ') || '(ยังไม่มี)'}`;
+    return `🏢 Office Agent — สั่งงานได้แบบนี้\n• ตอบกลับ (reply) ข้อความแจ้งเตือน = สั่งต่อจากงานนั้น\n• แผนที่รออนุมัติ: ตอบ "อนุมัติ" / "ไม่เอา" / หรือพิมพ์สิ่งที่อยากให้ปรับ\n• งานส่งต่อรออนุมัติ 🔗: ตอบ "อนุมัติ" / "ไม่เอา" / หรือพิมพ์งานใหม่เพื่อแก้ก่อนส่ง\n• งานใหม่: พิมพ์ "ชื่อห้อง: งาน" เช่น "${rs[0] || 'การตลาด'}: สรุปไฟล์ล่าสุด"\n• ส่งรูป/ไฟล์ให้น้องดู: แนบรูปตอนตอบกลับ หรือใส่คำบรรยาย "ชื่อห้อง: งาน" ใต้รูป\n• "สถานะ" = ดูงานที่กำลังทำ/รอคิว\n\nโหมดงานใหม่จากที่นี่: ${MODE_TH[cfg.remoteMode]}\nห้อง: ${rs.join(' · ') || '(ยังไม่มี)'}`;
   };
   const MODE_TH = { read: '👀 อ่านอย่างเดียว', plan: '📋 วางแผนก่อน', edit: '✏️ แก้ไฟล์ได้', full: '🔓 สิทธิ์เต็ม' };
   const capMode = (m) => (m === 'full' && !cfg.remoteFull ? 'edit' : ['read', 'plan', 'edit', 'full'].includes(m) ? m : 'read');
@@ -218,6 +230,14 @@ ${clip(c.lastText || '', 1300)}
     };
     try {
       const tid = m.replyTo && msgMap[`${svc}:${m.replyTo}`];
+      if (tid && String(tid).startsWith('handoff:')) {
+        const [, cid, pid] = String(tid).split(':');
+        if (/^(อนุมัติ|ok|โอเค|approve|ลุย|go|yes|ได้|ตกลง)\s*$/i.test(text)) { const r = D.chainAction(cid, 'approve', { pid }); return reply(`✅ อนุมัติแล้ว — ส่งงานต่อให้ ${D.roomInfo(r.to).agent} (${D.roomInfo(r.to).name}) แล้ว`); }
+        if (/^(ไม่เอา|ยกเลิก|reject|no|cancel)\s*$/i.test(text)) { D.chainAction(cid, 'reject', { pid }); return reply('✕ ไม่ส่งต่องานนี้แล้ว'); }
+        if (text.length < 4) return reply('พิมพ์ "อนุมัติ" / "ไม่เอา" หรือพิมพ์งานใหม่ทั้งข้อความเพื่อแก้ก่อนส่ง');
+        const r = D.chainAction(cid, 'approve', { pid, task: text });
+        return reply(`✏️ แก้ข้อความแล้วส่งต่อให้ ${D.roomInfo(r.to).agent} (${D.roomInfo(r.to).name}) แล้ว`);
+      }
       if (tid && String(tid).startsWith('chat:')) {
         const cid = String(tid).slice(5);
         const nt = D.replyChat(cid, await withFiles('chat:' + cid, text), capMode(cfg.remoteMode === 'plan' ? 'edit' : cfg.remoteMode));
@@ -444,5 +464,5 @@ ${clip(c.lastText || '', 1300)}
   }
   boot(); setInterval(boot, 30e3);
   process.on('exit', () => { try { const l = JSON.parse(fs.readFileSync(LOCK, 'utf8')); if (l.pid === process.pid) fs.unlinkSync(LOCK); } catch {} });
-  return { onTask, onLevel, onChat, publicCfg, setCfg, startPair, test, handle, _cfg: () => cfg };
+  return { onTask, onLevel, onChat, onHandoff, publicCfg, setCfg, startPair, test, handle, _cfg: () => cfg };
 };

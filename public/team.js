@@ -40,11 +40,11 @@ $('#quickbar').addEventListener('submit', async (e) => {
   if (await broadcast(t.rooms, $('#qbText').value, $('#qbMode').value)) { $('#qbText').value = ''; openTeam(t.id); }
 }, true);
 
-async function broadcast(rooms, prompt, mode, attachments = []) {
+async function broadcast(rooms, prompt, mode, attachments = [], chain = '') {
   if (!prompt.trim()) { toast('พิมพ์งานก่อนนะ'); return false; }
   if (!rooms.length) { toast('เลือกแผนกอย่างน้อย 1 แผนก'); return false; }
   try {
-    const r = await api('/api/broadcast', { body: { rooms, prompt, mode, attachments } });
+    const r = await api('/api/broadcast', { body: { rooms, prompt, mode, attachments, chain: chain ? { approveAll: chain === 'ask' } : undefined } });
     r.tasks.forEach(upsertTask);
     render();
     toast(`ส่งงานให้ ${r.tasks.length} แผนกพร้อมกันแล้ว 🚀`);
@@ -157,7 +157,7 @@ $('#tbSend').onclick = async () => {
   const rooms = picked(teamRooms(curTeam()));
   const files = Attach.staged('team'), text = Attach.take('team', $('#tbPrompt').value);
   if (text == null) return;
-  if (await broadcast(rooms, text, $('#tbMode').value, files)) { $('#tbPrompt').value = ''; team.sig = ''; renderTeam(); }
+  if (await broadcast(rooms, text, $('#tbMode').value, files, $('#tbChain').value)) { $('#tbPrompt').value = ''; team.sig = ''; renderTeam(); }
 };
 $('#tbSave').onclick = async () => {
   const prompt = $('#tbPrompt').value.trim();

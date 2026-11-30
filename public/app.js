@@ -2,6 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const api = async (url, opt) => {
+  if (opt && opt.body && window.Mention) opt = { ...opt, body: Mention.encode(opt.body) }; // @แชท → แนบรหัสแชทไปให้เซิร์ฟเวอร์
   const r = await fetch(url, opt && opt.body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, ...opt, body: JSON.stringify(opt.body) } : opt);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || r.statusText);
@@ -777,19 +778,21 @@ async function renderQbModel() {
 window.renderEngineSettings = function () {
   const box = $('#setAI'); if (!box) return;
   box.innerHTML = `<h4>🤖 AI ที่ใช้ทำงาน</h4>
-    <div class="aiList">${state.engines.list.map((e) => `<div class="aiItem ${e.installed ? '' : 'missing'}"><b>${e.icon} ${esc(e.name)}</b>
+    <div class="aiList">${state.engines.list.filter((e) => !e.provider).map((e) => `<div class="aiItem ${e.installed ? '' : 'missing'}"><b>${e.icon} ${esc(e.name)}</b>
       ${e.installed ? `<span class="${e.needLogin ? 'no' : 'ok'}">${e.needLogin ? '🔑 ล็อกอินหมดอายุ — ต้องล็อกอินใหม่' : '✅ พร้อมใช้'}${e.limited ? ' · ⛔ ติดลิมิต (พัก 30 นาที)' : ''}</span><small class="muted">ใช้ครั้งแรกต้องล็อกอิน: เปิด PowerShell แล้วพิมพ์ <code>${esc(e.login)}</code></small>`
         : `<span class="no">❌ ยังไม่ได้ติดตั้ง</span><small class="muted">ติดตั้ง: <code>${esc(e.install)}</code> <button type="button" data-copy="${esc(e.install)}">📋 คัดลอก</button> แล้วพิมพ์ <code>${esc(e.login)}</code> เพื่อล็อกอิน</small>`}</div>`).join('')}</div>
     <label class="chk"><input type="checkbox" id="aiFallback" ${state.engines.fallback ? 'checked' : ''}> ติดลิมิตหรือล็อกอินหมดอายุ → ส่งงานต่อให้ AI ตัวอื่นอัตโนมัติ (Claude → Gemini → ChatGPT)</label>
-    <div class="row"><button type="button" id="aiRefresh">↻ ตรวจหาใหม่</button><small class="muted">ห้องแต่ละห้องเลือก AI ประจำได้ในแท็บ 🚀 สั่งงาน</small></div>`;
+    <div class="row"><button type="button" id="aiRefresh">↻ ตรวจหาใหม่</button><small class="muted">ห้องแต่ละห้องเลือก AI ประจำได้ในแท็บ 🚀 สั่งงาน</small></div>
+    <div id="setProviders"></div>`;
+  if (window.renderProviderSettings) renderProviderSettings();
   box.querySelector('#aiFallback').onchange = async (e) => { state.engines = await api('/api/engines', { body: { fallback: e.target.checked } }); toast(e.target.checked ? 'เปิดส่งต่อเมื่อติดลิมิตแล้ว' : 'ปิดส่งต่อแล้ว'); };
   box.querySelector('#aiRefresh').onclick = async () => { state.engines = await api('/api/engines', { body: { refresh: true } }); renderEngineSettings(); renderEngineRow(); renderQbEngine(); toast('ตรวจหา AI ในเครื่องใหม่แล้ว'); };
   box.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => { await copyText(b.dataset.copy); toast('คัดลอกแล้ว — วางใน PowerShell'); });
 };
-async function sendTask(room, prompt, mode, engine, model) {
+async function sendTask(room, prompt, mode, engine, model, chain) {
   if (!prompt.trim()) return toast('พิมพ์งานก่อนนะ');
   try {
-    const t = await api('/api/tasks', { body: { room, prompt, mode, engine: engine || undefined, model: model || undefined } });
+    const t = await api('/api/tasks', { body: { room, prompt, mode, engine: engine || undefined, model: model || undefined, chain: chain ? { approveAll: chain === 'ask' } : undefined } });
     upsertTask(t);
     state.liveId = t.id;
     const r = roomById(room);
@@ -801,7 +804,9 @@ $('#tSend').onclick = async () => {
   const mode = document.querySelector('input[name=mode]:checked').value;
   const text = Attach.take('task', $('#tPrompt').value);
   if (text == null) return;
-  const t = await sendTask(state.sel, text, mode, state.taskEngine[state.sel] || roomEngine(state.sel), curTaskModel(state.sel));
+  const chain = $('#tChain').value;
+  const t = await sendTask(state.sel, text, mode, state.taskEngine[state.sel] || roomEngine(state.sel), curTaskModel(state.sel), chain);
+  if (t && chain) toast('🔗 เปิดการส่งต่อแล้ว — ดูความคืบหน้าที่กล่อง "งานส่งต่อ" มุมซ้ายบน');
   if (t) { $('#tPrompt').value = ''; delete state.taskEngine[state.sel]; delete state.taskModel[state.sel]; renderEngineRow(); renderLive(); }
 };
 $('#tPrompt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#tSend').onclick(); });
@@ -1036,6 +1041,8 @@ function connectEvents() {
       if (window.onUsageEvent) onUsageEvent(ev);
     } else if (ev.type === 'notify') {
       if (window.onNotifyEvent) onNotifyEvent(ev);
+    } else if (ev.type === 'chains') {
+      if (window.Chains) Chains.set(ev.chains);
     } else if (ev.type === 'engines') {
       state.engines = ev.engines; renderEngineRow(); renderQbEngine(); if (window.renderEngineSettings) renderEngineSettings();
     } else if (ev.type === 'queue' || ev.type === 'schedules') {
