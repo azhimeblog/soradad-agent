@@ -1,7 +1,7 @@
 {
   "name": "office-agent",
   "productName": "Office Agent",
-  "version": "1.3.8",
+  "version": "1.3.9",
   "description": "ออฟฟิศเสมือนแบบพิกเซล — สั่งงาน Claude Code ทีละห้อง/แผนก จากโฟลเดอร์ในเครื่อง",
   "author": "HomeFitTools",
   "license": "UNLICENSED",
@@ -39,6 +39,7 @@
       "notify.js",
       "usage.js",
       "migrate.js",
+      "providers.js",
       "public/**/*",
       "desktop/main.js",
       "desktop/preload.js",
