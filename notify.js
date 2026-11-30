@@ -46,16 +46,18 @@ module.exports = function createNotify(D) {
     return j;
   }
   const dHeaders = () => ({ Authorization: `Bot ${cfg.discord.token}`, 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (office-agent, 1.3)' });
-  async function sendDiscord(text, replyTo, chatId) {
+  async function sendDiscord(text, replyTo, chatId, buttons) {
     const ch = chatId || cfg.discord.chatId; if (!cfg.discord.token || !ch) return null;
     const body = { content: clip(text, 1950), allowed_mentions: { parse: [] } };
+    if (buttons) body.components = dcComponents(buttons);
     if (replyTo) body.message_reference = { message_id: replyTo, fail_if_not_exists: false };
     const j = await http(`${DISCORD_API}/channels/${ch}/messages`, { method: 'POST', headers: dHeaders(), body: JSON.stringify(body) });
     return j.id;
   }
-  async function sendTelegram(text, replyTo, chatId) {
+  async function sendTelegram(text, replyTo, chatId, buttons) {
     const ch = chatId || cfg.telegram.chatId; if (!cfg.telegram.token || !ch) return null;
     const body = { chat_id: ch, text: clip(text, 4000), disable_web_page_preview: true };
+    if (buttons) body.reply_markup = tgMarkup(buttons);
     if (replyTo) body.reply_parameters = { message_id: Number(replyTo), allow_sending_without_reply: true };
     const j = await http(`${TELEGRAM_API}/bot${cfg.telegram.token}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     return j.result && String(j.result.message_id);
@@ -124,7 +126,7 @@ module.exports = function createNotify(D) {
     const root = (t.parent && D.tasks().find((x) => x.id === t.parent)) || t;
     const sub = t === root ? '' : /^แผนได้รับอนุมัติแล้ว/.test(t.prompt) ? '\n✅ ทำตามแผนที่อนุมัติ' : `\n💬 ต่อ: ${clip(t.prompt.split('\n\n[')[0], 120)}`;
     t = Object.assign(Object.create(t), { prompt: root.prompt.split('\n\n[')[0] + sub });
-    const head = `${r.agent} · ${r.name}`;
+    const head = `${r.team ? '[' + r.team + '] ' : ''}${r.agent} · ${r.name}`;
     const dur = t.endedAt && t.startedAt ? ` · ${Math.max(1, Math.round((t.endedAt - t.startedAt) / 60000))} นาที` : '';
     if (t.mode === 'plan' && t.status === 'done') {
       return `📋 ${head} — แผนพร้อมแล้ว รออนุมัติ\n📝 ${clip(t.prompt.split('\n\n[')[0], 160)}\n🤖 ${eng}\n\n${clip(t.result, 1400)}\n\n↩️ ตอบกลับข้อความนี้: "อนุมัติ" = ลงมือ · "ไม่เอา" = ยกเลิก · หรือพิมพ์สิ่งที่อยากให้ปรับ`;
@@ -174,7 +176,7 @@ ${clip(item.task, 1200)}
   // ---------- คำสั่งจาก Discord / Telegram ----------
   const helpText = () => {
     const rs = D.rooms().filter((r) => !r.isRoot).map((r) => r.name).slice(0, 15);
-    return `🏢 Office Agent — สั่งงานได้แบบนี้\n• ตอบกลับ (reply) ข้อความแจ้งเตือน = สั่งต่อจากงานนั้น\n• แผนที่รออนุมัติ: ตอบ "อนุมัติ" / "ไม่เอา" / หรือพิมพ์สิ่งที่อยากให้ปรับ\n• งานส่งต่อรออนุมัติ 🔗: ตอบ "อนุมัติ" / "ไม่เอา" / หรือพิมพ์งานใหม่เพื่อแก้ก่อนส่ง\n• งานใหม่: พิมพ์ "ชื่อห้อง: งาน" เช่น "${rs[0] || 'การตลาด'}: สรุปไฟล์ล่าสุด"\n• ส่งรูป/ไฟล์ให้น้องดู: แนบรูปตอนตอบกลับ หรือใส่คำบรรยาย "ชื่อห้อง: งาน" ใต้รูป\n• "สถานะ" = ดูงานที่กำลังทำ/รอคิว\n\nโหมดงานใหม่จากที่นี่: ${MODE_TH[cfg.remoteMode]}\nห้อง: ${rs.join(' · ') || '(ยังไม่มี)'}`;
+    return `🏢 Office Agent — สั่งงานได้แบบนี้\n• ตอบกลับ (reply) ข้อความแจ้งเตือน = สั่งต่อจากงานนั้น\n• แผนที่รออนุมัติ: ตอบ "อนุมัติ" / "ไม่เอา" / หรือพิมพ์สิ่งที่อยากให้ปรับ\n• งานส่งต่อรออนุมัติ 🔗: ตอบ "อนุมัติ" / "ไม่เอา" / หรือพิมพ์งานใหม่เพื่อแก้ก่อนส่ง\n• งานใหม่: พิมพ์งานได้เลย แล้วกดเลือกหมวด → ห้องจากปุ่ม (หรือพิมพ์ "ชื่อห้อง: งาน" เช่น "${rs[0] || 'การตลาด'}: สรุปไฟล์ล่าสุด")\n• ส่งรูป/ไฟล์ให้น้องดู: แนบรูปตอนตอบกลับ หรือใส่คำบรรยาย "ชื่อห้อง: งาน" ใต้รูป\n• "สถานะ" = ดูงานที่กำลังทำ/รอคิว\n\nโหมดงานใหม่จากที่นี่: ${MODE_TH[cfg.remoteMode]}\nห้อง: ${rs.join(' · ') || '(ยังไม่มี)'}`;
   };
   const MODE_TH = { read: '👀 อ่านอย่างเดียว', plan: '📋 วางแผนก่อน', edit: '✏️ แก้ไฟล์ได้', full: '🔓 สิทธิ์เต็ม' };
   const capMode = (m) => (m === 'full' && !cfg.remoteFull ? 'edit' : ['read', 'plan', 'edit', 'full'].includes(m) ? m : 'read');
@@ -268,16 +270,107 @@ ${clip(item.task, 1200)}
         const key = nm[1].trim().toLowerCase();
         const rs = D.rooms();
         const room = rs.find((r) => r.name.toLowerCase() === key) || rs.find((r) => r.name.toLowerCase().startsWith(key)) || (/^(ห้องหลัก|ล็อบบี้|lobby|main)$/i.test(key) ? rs.find((r) => r.isRoot) : null);
-        if (!room) return reply(`ไม่เจอห้อง "${nm[1].trim()}"\n\n` + helpText());
+        if (!room) return startPick(svc, m, text, files);
         const nt = D.startTask({ room: room.id, prompt: await withFiles('room:' + room.id, nm[2].trim().slice(0, 20000)), mode: capMode(cfg.remoteMode) });
         mapTask(svc, m.msgId, nt.id);
         return reply(`🚀 ส่งงานให้ ${D.roomInfo(room.id).agent} (${room.name}) แล้ว · ${MODE_TH[nt.mode]}${nt.status === 'queued' ? ' · รอคิวลำดับ ' + (D.queueInfo().queued.indexOf(nt.id) + 1) : ''}`);
       }
       if (m.replyTo && !tid) return reply('↩️ ข้อความที่คุณตอบกลับ ไม่ใช่แจ้งเตือนที่ Office Agent ตัวนี้ส่ง (อาจมาจากอีกเครื่อง/อีกตัว หรือเก่ามาก) — ' + (files.length ? 'ส่งรูปใหม่พร้อมคำบรรยาย "ชื่อห้อง: งาน" ได้เลย' : 'พิมพ์ "ชื่อห้อง: งาน" เพื่อสั่งงานใหม่'));
-      if (files.length) return reply('📎 ได้รับไฟล์แล้ว แต่ยังไม่รู้จะให้ห้องไหนดู — ส่งใหม่พร้อมคำบรรยาย "ชื่อห้อง: งาน" หรือ ตอบกลับ (reply) ข้อความแจ้งเตือนของงานนั้นพร้อมแนบรูป');
-      return reply(helpText());
+      return startPick(svc, m, text, files); // ไม่ได้บอกห้อง → ให้กดเลือกหมวด/ห้องจากปุ่ม
     } catch (e) { if (e.quiet) return; return reply('⚠️ ' + e.message); }
   }
+  // ---------- ปุ่มเลือกห้อง: หมวด (ทีม) → ห้อง · หรือส่งทั้งทีม ----------
+  const picks = new Map(); // id -> { svc, chatId, text, files, at, msgId }
+  const PICK_TTL = 30 * 60e3;
+  // หมวด = ทีมที่ตั้งไว้ในแอป · ห้องที่ไม่อยู่ทีมไหนรวมเป็น "แผนกอื่นๆ" · ล็อบบี้อยู่บนสุด
+  function categories() {
+    const rs = D.rooms(), teams = D.teams ? D.teams() : [], used = new Set(), cats = [];
+    const root = rs.find((r) => r.isRoot);
+    if (root) cats.push({ label: '🏠 ล็อบบี้ (หัวหน้า)', rooms: [root], direct: true });
+    for (const t of teams) {
+      const rooms = (t.rooms || []).map((id) => rs.find((r) => r.id === id)).filter(Boolean);
+      if (!rooms.length) continue;
+      rooms.forEach((r) => used.add(r.id));
+      cats.push({ label: '👥 ' + t.name, rooms, team: true });
+    }
+    const rest = rs.filter((r) => !r.isRoot && !used.has(r.id));
+    if (rest.length) cats.push({ label: '📁 แผนกอื่นๆ', rooms: rest });
+    return cats;
+  }
+  const chunk = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
+  const tgMarkup = (btns) => ({ inline_keyboard: chunk(btns, 2).map((r) => r.map((b) => ({ text: b.text, callback_data: b.data }))) });
+  const dcComponents = (btns) => chunk(btns.slice(0, 25), 5).map((r) => ({ type: 1, components: r.map((b) => ({ type: 2, style: b.primary ? 1 : b.danger ? 4 : 2, label: clip(b.text, 80), custom_id: b.data })) }));
+  function pickView(id, p, ci) {
+    const cats = categories(), head = `📝 ${clip(p.text || '(ไฟล์แนบ)', 300)}${p.files.length ? `\n📎 แนบ ${p.files.length} ไฟล์` : ''}\n\n`;
+    if (ci == null && cats.length === 1) ci = 0;
+    if (ci == null) {
+      return { text: head + '👇 ให้หมวดไหนทำ?', buttons: cats.map((c, i) => ({ text: `${c.label} (${c.rooms.length})`, data: `pk:${id}:${c.direct ? 'r:' + i + ':0' : 'c:' + i}` })).concat([{ text: '✕ ยกเลิก', data: `pk:${id}:x`, danger: true }]) };
+    }
+    const c = cats[ci]; if (!c) return { text: head + 'หมวดนี้ไม่มีแล้ว', buttons: [] };
+    const list = c.rooms.slice(0, 20);
+    const btns = list.map((r, ri) => ({ text: `${D.roomInfo(r.id).agent} · ${r.name}`, data: `pk:${id}:r:${ci}:${ri}` }));
+    if (c.team && c.rooms.length > 1) btns.unshift({ text: `👥 ส่งทั้งทีม (${c.rooms.length} แผนก)`, data: `pk:${id}:a:${ci}`, primary: true });
+    if (cats.length > 1) btns.push({ text: '⬅️ กลับ', data: `pk:${id}:b` });
+    btns.push({ text: '✕ ยกเลิก', data: `pk:${id}:x`, danger: true });
+    return { text: head + `${c.label} — ให้ห้องไหนทำ?${c.rooms.length > 20 ? '\n(แสดง 20 ห้องแรก — ห้องอื่นพิมพ์ "ชื่อห้อง: งาน")' : ''}`, buttons: btns };
+  }
+  async function startPick(svc, m, text, files) {
+    for (const [k, v] of picks) if (Date.now() - v.at > PICK_TTL) picks.delete(k);
+    const id = crypto.randomBytes(3).toString('hex');
+    const p = { svc, chatId: String(m.chatId), text, files, at: Date.now() };
+    picks.set(id, p);
+    const v = pickView(id, p, null);
+    p.msgId = await SEND[svc](v.text, m.msgId, m.chatId, v.buttons);
+  }
+  async function editPick(svc, ev, text, buttons) {
+    if (svc === 'telegram') {
+      if (ev.cbId) http(`${TELEGRAM_API}/bot${cfg.telegram.token}/answerCallbackQuery`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ callback_query_id: ev.cbId }) }).catch(() => {});
+      return http(`${TELEGRAM_API}/bot${cfg.telegram.token}/editMessageText`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: ev.chatId, message_id: Number(ev.msgId), text: clip(text, 4000), disable_web_page_preview: true, reply_markup: buttons && buttons.length ? tgMarkup(buttons) : { inline_keyboard: [] } }) }).catch((e) => log(svc, e.message));
+    }
+    // Discord: ตอบ interaction ทันที (ต้องภายใน 3 วิ) แล้วค่อยแก้ข้อความ
+    if (ev.iid && !ev.acked) { ev.acked = true; await http(`${DISCORD_API}/interactions/${ev.iid}/${ev.itoken}/callback`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 6 }) }).catch((e) => log(svc, e.message)); }
+    return http(`${DISCORD_API}/channels/${ev.chatId}/messages/${ev.msgId}`, { method: 'PATCH', headers: dHeaders(), body: JSON.stringify({ content: clip(text, 1950), components: buttons && buttons.length ? dcComponents(buttons) : [] }) }).catch((e) => log(svc, e.message));
+  }
+  async function bodyWithFiles(svc, target, text, files) {
+    if (!files.length) return text;
+    const saved = await saveFiles(svc, target, files);
+    if (!saved.list.length) return text || 'ดูไฟล์แนบแล้วทำตามนี้';
+    return (text || 'ดูไฟล์แนบแล้วทำตามนี้') + '\n\n📎 ไฟล์แนบ (เปิดอ่านไฟล์เหล่านี้ประกอบงานด้วย):\n' + saved.list.map((x) => `- \`${x.rel}\` (${x.kind} · ${kb(x.size)})`).join('\n');
+  }
+  async function onPick(svc, ev) {
+    const c = cfg[svc];
+    // กดได้เฉพาะบัญชีที่จับคู่ ในห้อง/แชทที่จับคู่
+    if (!c.chatId || String(ev.chatId) !== c.chatId || !c.userIds.includes(String(ev.userId))) return;
+    const mm = /^pk:([0-9a-f]{6}):(c|r|a|b|x)(?::(\d+))?(?::(\d+))?$/.exec(String(ev.data || ''));
+    if (!mm) return;
+    const [, id, act, a1, a2] = mm, p = picks.get(id);
+    if (!p || p.svc !== svc) return editPick(svc, ev, '⌛ ปุ่มนี้หมดเวลาแล้ว — พิมพ์งานใหม่อีกครั้ง', []);
+    if (act === 'x') { picks.delete(id); return editPick(svc, ev, `✕ ยกเลิกแล้ว\n📝 ${clip(p.text, 200)}`, []); }
+    if (act === 'b') { const v = pickView(id, p, null); return editPick(svc, ev, v.text, v.buttons); }
+    if (act === 'c') { const v = pickView(id, p, Number(a1)); return editPick(svc, ev, v.text, v.buttons); }
+    const cat = categories()[Number(a1)];
+    if (!cat) return editPick(svc, ev, 'หมวดนี้ไม่มีแล้ว — พิมพ์งานใหม่อีกครั้ง', []);
+    picks.delete(id); // กดแล้วใช้ซ้ำไม่ได้ (กันสั่งงานซ้ำ)
+    const mode = capMode(cfg.remoteMode);
+    await editPick(svc, ev, `⏳ กำลังส่งงาน…\n📝 ${clip(p.text, 200)}`, []);
+    try {
+      if (act === 'a') { // ส่งทั้งทีม
+        const batch = 'b' + crypto.randomBytes(4).toString('hex'), names = [];
+        for (const r of cat.rooms) {
+          const nt = D.startTask({ room: r.id, prompt: (await bodyWithFiles(svc, 'room:' + r.id, p.text, p.files)).slice(0, 20000), mode, batch });
+          mapTask(svc, ev.msgId, nt.id); names.push(D.roomInfo(r.id).agent);
+        }
+        return editPick(svc, ev, `🚀 ส่งงานให้${cat.label.replace(/^👥 /, '')} ${cat.rooms.length} แผนกแล้ว · ${MODE_TH[mode]}\n👥 ${names.join(', ')}\n📝 ${clip(p.text, 300)}\n\nเสร็จแล้วจะแจ้งที่นี่ทีละแผนก`, []);
+      }
+      const room = cat.rooms[Number(a2)];
+      if (!room) return editPick(svc, ev, 'ห้องนี้ไม่มีแล้ว — พิมพ์งานใหม่อีกครั้ง', []);
+      const nt = D.startTask({ room: room.id, prompt: (await bodyWithFiles(svc, 'room:' + room.id, p.text, p.files)).slice(0, 20000), mode });
+      mapTask(svc, ev.msgId, nt.id); // ตอบกลับข้อความนี้ = สั่งต่อจากงานนี้
+      const ri = D.roomInfo(room.id);
+      return editPick(svc, ev, `🚀 ส่งงานให้ ${ri.agent} (${room.name}) แล้ว · ${MODE_TH[mode]}${nt.status === 'queued' ? (D.queueInfo().queued.indexOf(nt.id) >= 0 ? ' · รอคิวลำดับ ' + (D.queueInfo().queued.indexOf(nt.id) + 1) : ' · รอคิว') : ''}\n📝 ${clip(p.text, 300)}\n\n↩️ ตอบกลับข้อความนี้เพื่อสั่งต่อจากงานนี้`, []);
+    } catch (e) { return editPick(svc, ev, '⚠️ ส่งงานไม่ได้: ' + e.message, []); }
+  }
+
   // ---------- ไฟล์ที่ส่งมาจาก Discord / Telegram ----------
   const kb = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
   const kindOf = (n) => (/\.(png|jpe?g|gif|webp|bmp|heic)$/i.test(n) ? 'รูป' : /\.(mp4|mov|webm|m4v)$/i.test(n) ? 'วิดีโอ' : /\.(mp3|ogg|oga|wav|m4a)$/i.test(n) ? 'เสียง' : 'ไฟล์');
@@ -331,11 +424,12 @@ ${clip(item.task, 1200)}
     while (run === tgRun) {
       try {
         tgAbort = new AbortController();
-        const j = await http(`${TELEGRAM_API}/bot${cfg.telegram.token}/getUpdates?timeout=45&offset=${tgOffset}&allowed_updates=${encodeURIComponent('["message"]')}`, { signal: tgAbort.signal, timeout: 60000 });
+        const j = await http(`${TELEGRAM_API}/bot${cfg.telegram.token}/getUpdates?timeout=45&offset=${tgOffset}&allowed_updates=${encodeURIComponent('["message","callback_query"]')}`, { signal: tgAbort.signal, timeout: 60000 });
         if (run !== tgRun) return;
         status.telegram = { state: 'on', error: '' };
         for (const u of j.result || []) {
           tgOffset = u.update_id + 1;
+          if (u.callback_query) { const q = u.callback_query; await onPick('telegram', { data: q.data, userId: q.from && q.from.id, chatId: q.message && q.message.chat.id, msgId: q.message && String(q.message.message_id), cbId: q.id }).catch((e) => log('telegram', e.message)); continue; }
           const msg = u.message; if (!msg) continue;
           const mm = { text: msg.text || msg.caption || '', files: tgFilesOf(msg), userId: msg.from && msg.from.id, userName: msg.from && (msg.from.username || msg.from.first_name), chatId: msg.chat.id, msgId: String(msg.message_id), replyTo: msg.reply_to_message && String(msg.reply_to_message.message_id) };
           if (!mm.text && !mm.files.length) continue;
@@ -395,6 +489,10 @@ ${clip(item.task, 1200)}
         sendWS({ op: 2, d: { token: cfg.discord.token, intents: 1 | 512 | 4096 | 32768, properties: { os: 'windows', browser: 'office-agent', device: 'office-agent' } } });
       } else if (p.op === 7 || p.op === 9) { try { ws.close(); } catch {} }
       else if (p.op === 0 && p.t === 'READY') { status.discord = { state: 'on', error: '' }; changed(); }
+      else if (p.op === 0 && p.t === 'INTERACTION_CREATE' && p.d && p.d.type === 3) {
+        const d = p.d, u = (d.member && d.member.user) || d.user || {};
+        await onPick('discord', { data: d.data && d.data.custom_id, userId: u.id, chatId: d.channel_id, msgId: d.message && d.message.id, iid: d.id, itoken: d.token }).catch((e) => log('discord', e.message));
+      }
       else if (p.op === 0 && p.t === 'MESSAGE_CREATE') {
         const d = p.d; if (!d || (d.author && d.author.bot)) return;
         await handle('discord', { text: d.content, files: (d.attachments || []).map(discordFile), userId: d.author && d.author.id, userName: d.author && (d.author.global_name || d.author.username), chatId: d.channel_id, msgId: d.id, replyTo: d.message_reference && d.message_reference.message_id });
@@ -464,5 +562,5 @@ ${clip(item.task, 1200)}
   }
   boot(); setInterval(boot, 30e3);
   process.on('exit', () => { try { const l = JSON.parse(fs.readFileSync(LOCK, 'utf8')); if (l.pid === process.pid) fs.unlinkSync(LOCK); } catch {} });
-  return { onTask, onLevel, onChat, onHandoff, publicCfg, setCfg, startPair, test, handle, _cfg: () => cfg };
+  return { onTask, onLevel, onChat, onHandoff, publicCfg, setCfg, startPair, test, handle, onPick, _cfg: () => cfg };
 };

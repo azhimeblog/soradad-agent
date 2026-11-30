@@ -1907,7 +1907,8 @@ NOTIFY = require('./notify.js')({
   DATA_DIR, tasks: () => tasks, startTask, planAction, chainAction, update, publicTask, queueInfo: queuePublic, replyChat,
   rooms: () => rooms(),
   mediaOf, attachDir,
-  roomInfo: (id) => { const r = rooms().find((x) => x.id === String(id || '')); const a = r && ROSTER[r.agentIdx]; return { name: r ? r.name : (id || 'ห้องหลัก'), agent: a ? 'น้อง' + a.name : 'น้อง' }; },
+  roomInfo: (id) => { const r = rooms().find((x) => x.id === String(id || '')); const a = r && ROSTER[r.agentIdx]; const tm = loadJSON(TEAMS_FILE, DEFAULT_TEAMS).find((t) => (t.rooms || []).includes(String(id || ''))); return { name: r ? r.name : (id || 'ห้องหลัก'), agent: a ? 'น้อง' + a.name : 'น้อง', team: tm ? tm.name : '' }; },
+  teams: () => loadJSON(TEAMS_FILE, DEFAULT_TEAMS),
   engineName: (id) => (ENGINES[id] ? ENGINES[id].name : id),
   broadcast, log: (...a) => console.log(...a),
 });
