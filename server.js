@@ -327,6 +327,11 @@ function attachDir(target) {
 }
 
 // ---------- ห้องที่ซ่อนจากออฟฟิศ (โฟลเดอร์จริงยังอยู่) ----------
+// แชทของผู้ใช้ที่คุยต่อจากออฟฟิศ (/resume) — Claude จะบันทึกข้อความใหม่เป็น sdk-cli ทำให้แชทหายจากรายการ จึงจำไว้ว่ายังเป็นแชทของผู้ใช้
+const RESUMED_FILE = path.join(DATA_DIR, 'resumed-chats.json');
+let resumedChats = new Set();
+try { resumedChats = new Set(JSON.parse(fs.readFileSync(RESUMED_FILE, 'utf8'))); } catch {}
+const markResumed = (id) => { if (resumedChats.has(id)) return; resumedChats.add(id); if (resumedChats.size > 500) resumedChats.delete(resumedChats.values().next().value); try { fs.writeFileSync(RESUMED_FILE, JSON.stringify([...resumedChats])); } catch {} };
 const HIDDEN_FILE = path.join(DATA_DIR, 'hidden-rooms.json');
 let hiddenRooms = new Set();
 try { hiddenRooms = new Set(JSON.parse(fs.readFileSync(HIDDEN_FILE, 'utf8'))); } catch {}
@@ -558,7 +563,7 @@ function chatsIn(dirs, out) {
         chatCache.set(file, c);
       }
       const d = c.data;
-      if (d.entry === 'sdk-cli') continue; // งานที่สั่งจากออฟฟิศเอง (แสดงในแท็บเช็คงานอยู่แล้ว)
+      if (d.entry === 'sdk-cli' && !resumedChats.has(d.id)) continue; // งานที่สั่งจากออฟฟิศเอง (แสดงในแท็บเช็คงานอยู่แล้ว)
       if (!d.cwd) continue;
       const room = roomIdOf(d.cwd);
       if (room === null || hiddenRooms.has(room)) continue;
@@ -690,16 +695,23 @@ setInterval(() => {
     const sig = JSON.stringify(list.map(c => [c.id, c.state, c.mtime]));
     if (sig !== lastChatSig) { lastChatSig = sig; broadcast({ type: 'chats', chats: list }); }
     // แชท Claude Code ตอบเสร็จ (กำลังทำ → รอคุณ) → แจ้ง Discord / Telegram
-    if (chatPrev && NOTIFY) for (const c of list) if (c.state === 'waiting' && chatPrev[c.id] !== 'waiting' && Date.now() - c.mtime < 60e3) { try { NOTIFY.onChat(c); } catch {} }
+    // ข้ามแชทที่ออฟฟิศเพิ่งคุยต่อให้ (งานนั้นแจ้งผลเองอยู่แล้ว ไม่งั้นจะแจ้งซ้ำ)
+    const byOffice = (id) => tasks.some((t) => t.sessionId === id && (t.status === 'running' || t.status === 'queued' || Date.now() - (t.endedAt || 0) < 120e3));
+    if (chatPrev && NOTIFY) for (const c of list) if (c.state === 'waiting' && chatPrev[c.id] !== 'waiting' && Date.now() - c.mtime < 60e3 && !byOffice(c.id)) { try { NOTIFY.onChat(c); } catch {} }
     chatPrev = Object.fromEntries(list.map((c) => [c.id, c.state]));
   } catch {}
 }, 4000);
-// ตอบแชท Claude Code จากที่อื่น (Discord/Telegram) — เหมือนปุ่มตอบในแอป: จำบริบทเดิมแต่แยกเป็นแชทใหม่
+// คุยต่อในแชท Claude Code เดิมโดยตรง (ไม่ fork) — ใช้ทั้งหน้าแชทในแอป (/resume) และการตอบจาก Discord/Telegram
+// ข้อความใหม่ต่อท้ายเซสชันเดิม จึงขึ้นในแชทเดียวกันของแอป Claude ด้วย
+const chatBusy = (id) => tasks.some((x) => x.sessionId === id && (x.status === 'running' || x.status === 'queued'));
 function replyChat(id, text, mode) {
   const c = chats().find((x) => x.id === id);
-  if (!c) throw new Error('หาแชทนั้นไม่เจอแล้ว (เก่ากว่า 14 วัน หรือถูกซ่อน)');
-  if (c.state === 'working') throw new Error('แชทนี้ยังทำงานอยู่ รอให้ตอบเสร็จก่อน');
-  return startTask({ room: c.room, cwdOverride: c.cwd, resume: c.id, replyTitle: c.title, prompt: String(text).slice(0, 20000), mode });
+  if (!c) throw Object.assign(new Error('หาแชทนั้นไม่เจอแล้ว (เก่ากว่า 14 วัน หรือถูกซ่อน)'), { code: 404 });
+  if (c.state === 'working' || chatBusy(id)) throw Object.assign(new Error('แชทนี้ยังทำงานอยู่ รอให้ตอบเสร็จก่อน'), { code: 409 });
+  markResumed(c.id);
+  const nt = startTask({ room: c.room, cwdOverride: c.cwd, resume: c.id, noFork: true, replyTitle: c.title, prompt: String(text).slice(0, 20000), mode });
+  nt.sessionId = c.id;
+  return nt;
 }
 
 // ---------- จับคู่แชท CLI กับแชทในแอป Claude (อ่านจาก log ของแอป) เพื่อทำลิงก์เปิดแชท ----------
@@ -755,7 +767,7 @@ function shortInput(input) {
   return String(v).replace(ROOT, '').slice(0, 120);
 }
 function publicTask(t, withLog) {
-  const { log, _run, _pumped, _notified, _chained, ...rest } = t;
+  const { log, _run, _pumped, _notified, _chained, _digestWait, ...rest } = t;
   if (t.status === 'queued') { const q = tasks.filter((x) => x.status === 'queued').sort((a, b) => a.createdAt - b.createdAt); rest.queuePos = q.indexOf(t) + 1; }
   return withLog ? { ...rest, log } : { ...rest, logCount: (log || []).length, lastLog: (log || []).slice(-1)[0] || null };
 }
@@ -797,6 +809,7 @@ if (!XPS.seeded) { for (const t of tasks) awardXP(t, true); XPS.seeded = true; s
 var USAGE = null; // ลิมิตการใช้งานของแต่ละ AI (usage.js)
 var NOTIFY = null; // Discord / Telegram (สร้างตอนเปิดเซิร์ฟเวอร์ — ดูท้ายไฟล์)
 function update(t) {
+  if (t.status !== 'running' && t.status !== 'queued' && t.endedAt && CHG.active(t.id)) { try { CHG.end(t); } catch {} } // จบงาน → สรุปไฟล์ที่แก้
   if (t.mode === 'plan' && t.status === 'done' && !t.planState) t.planState = 'awaiting'; // แผนเสร็จ = รออนุมัติ
   if (NOTIFY && (t.status === 'done' || t.status === 'error') && t.endedAt && !t._notified) { t._notified = 1; try { NOTIFY.onTask(t); } catch {} }
   awardXP(t); save(); broadcast({ type: 'task', task: publicTask(t) });
@@ -826,6 +839,7 @@ function pump() {
     const busy = new Set(run.map((t) => String(t.cwd).toLowerCase()));
     for (const t of tasks.filter((x) => x.status === 'queued').sort((a, b) => a.createdAt - b.createdAt)) {
       if (n >= QCFG.max) break;
+      if (t._digestWait) continue; // ยังสร้างสรุปกิจกรรมไม่เสร็จ
       const k = String(t.cwd).toLowerCase();
       if (busy.has(k)) continue; // โฟลเดอร์นี้มีงานทำอยู่ — รอให้เสร็จก่อน กันแก้ไฟล์ชนกัน
       busy.add(k); n++;
@@ -915,6 +929,27 @@ const ENGINES = {
 };
 // AI ภายนอกผ่าน API key — ใช้ตัวทำงานของ Claude Code แต่คุยกับ endpoint ของเจ้านั้น (providers.js)
 const PROV = require('./providers.js');
+// ไฟล์ที่แต่ละงานแก้ไป (ดู/เทียบ/ย้อนกลับ) — changes.js
+const CHG = require('./changes.js')({ DATA_DIR });
+try { CHG.prune(tasks.map((t) => t.id)); } catch {}
+// สรุปการใช้ token ต่อแชท/ห้อง/วัน/โมเดล/ไฟล์ — tokens.js
+const TOK = require('./tokens.js')({
+  DATA_DIR,
+  projectDirs: () => [...new Set(accounts.list.map((a) => accProjects(a)))],
+  roomOf: (cwd) => { try { return cwd ? roomIdOf(cwd) : null; } catch { return null; } },
+  taskOfSession: (sid) => tasks.find((t) => t.sessionId === sid) || null,
+  chatTitle: (sid) => { for (const c of chatCache.values()) if (c.data && c.data.id === sid) return c.data.title || ''; return ''; },
+});
+// อ่านไฟล์แชทเก็บตัวเลขไว้ล่วงหน้าเป็นระยะ (ก่อน Claude Code ลบแชทเก่า) — อ่านเฉพาะไฟล์ที่เปลี่ยน จึงเบา
+setTimeout(() => TOK.rescan().catch(() => {}), 90e3);
+const DIGEST = require('./digest.js')({
+  projectDirs: () => [...new Set(accounts.list.map((a) => accProjects(a)))],
+  roomOf: (cwd) => { try { return cwd ? roomIdOf(cwd) : null; } catch { return null; } },
+  roomName: (id) => roomNameOf(id),
+  officeSession: (sid) => !resumedChats.has(sid) && tasks.some((t) => t.sessionId === sid),
+  tasks: () => tasks,
+});
+setInterval(() => TOK.rescan().catch(() => {}), 6 * 3600e3);
 for (const [id, p] of Object.entries(PROV.PROVIDERS)) ENGINES[id] = { name: p.name, icon: p.icon, cmd: 'claude', provider: true, install: 'ใส่ API key ใน ⚙️ ตั้งค่า › AI ภายนอก', login: '' };
 const ENG_FILE = path.join(DATA_DIR, 'engines.json');
 let ENGCFG = { rooms: {}, fallback: true };
@@ -1042,7 +1077,7 @@ function planAction(id, b) {
 }
 // ---------- @แชท: อ้างอิงแชท/งานอื่นในข้อความสั่งงาน ----------
 // หน้าเว็บส่งเป็น @[ชื่อ](chat:<uuid>) หรือ @[ชื่อ](task:<id>) → ข้อความที่เก็บ/แสดงเหลือ "@ชื่อ" และแนบเนื้อหาแชทนั้นท้ายคำสั่งให้น้องอ่าน
-const MENTION_RE = /@\[([^\]\n]{1,80})\]\((chat|task):([A-Za-z0-9-]{6,40})\)/g;
+const MENTION_RE = /@\[([^\]\n]{1,80})\]\((chat|task|digest):([A-Za-z0-9-]{5,40})\)/g;
 function clipEnd(lines, budget) {
   const out = []; let n = 0;
   for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; if (n + l.length > budget) { if (!out.length) out.unshift('…' + l.slice(-budget)); break; } out.unshift(l); n += l.length + 1; }
@@ -1050,12 +1085,16 @@ function clipEnd(lines, budget) {
 }
 function mentionContext(text) {
   const list = [];
-  const clean = String(text || '').replace(MENTION_RE, (m, title, kind, id) => { if (list.length < 4 && !list.some((x) => x.id === id)) list.push({ kind, id, title }); return '@' + title; });
+  text = String(text || '').replace(/@กิจกรรม(วันนี้|เมื่อวาน)/g, (m, w) => `@[กิจกรรม${w}](digest:${w === 'วันนี้' ? 'today' : 'yesterday'})`);
+  const clean = text.replace(MENTION_RE, (m, title, kind, id) => { if (list.length < 4 && !list.some((x) => x.id === id)) list.push({ kind, id, title }); return '@' + title; });
   if (!list.length) return { clean, block: '', list };
   const parts = [];
   for (const m of list) {
     try {
-      if (m.kind === 'chat') {
+      if (m.kind === 'digest') {
+        // สรุปกิจกรรมทั้งวัน — สร้างตอนงานเริ่มจริง (ดู resolveDigest) ตรงนี้วางที่ไว้ก่อน
+        parts.push(`=== @${m.title}: กิจกรรมทั้งวันจากทุกแชทและงานในออฟฟิศ ===\n${DIGEST_MARK(m.id)}\n=== จบกิจกรรม ===`);
+      } else if (m.kind === 'chat') {
         const c = chats().find((x) => x.id === m.id);
         const d = chatDetail(m.id);
         const lines = d.items.map((it) => it.k === 'user' ? 'ผู้ใช้: ' + it.v : it.k === 'text' ? 'AI: ' + it.v : '  [ใช้เครื่องมือ] ' + String(it.v).split(/\r?\n/)[0].slice(0, 70));
@@ -1198,6 +1237,7 @@ function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle,
   };
   if (parent) t.parent = parent;
   if (MC.list.length) t.mentions = MC.list.map(({ kind, id, title }) => ({ kind, id, title }));
+  if (MC.list.some((m) => m.kind === 'digest')) t._digestWait = 1; // รอสร้างสรุปกิจกรรมก่อนเข้าคิว
   if (extra.chain && (!resume || noFork)) {
     const ch = CHAINS.find((x) => x.id === extra.chain);
     if (ch) {
@@ -1237,9 +1277,23 @@ function startTask({ room, prompt, mode, batch, resume, cwdOverride, replyTitle,
   if (resume) { args.push('--resume', resume); if (!noFork) args.push('--fork-session'); }
   t._run = { args, fullPrompt, resume: resume || null }; // เก็บไว้รันตอนถึงคิว (อยู่ในไฟล์งานด้วย ปิดแอประหว่างรอคิวก็ยังไม่หาย)
   update(t);
-  pump();
+  if (t._digestWait) resolveDigest(t); else pump();
   return t;
 }
+// ---------- 📰 @[กิจกรรมวันนี้](digest:today) → แทนที่ด้วยสรุปกิจกรรมของวันก่อนเริ่มงาน (digest.js) ----------
+const DIGEST_MARK = (id) => `[[OFFICE_DIGEST:${id}]]`;
+function resolveDigest(t) {
+  const ids = [...new Set((t.mentions || []).filter((m) => m.kind === 'digest').map((m) => m.id))];
+  Promise.all(ids.map((id) => DIGEST.build(id, { exclude: (x) => x.id === t.id || /\(digest:/.test(x.prompt || '') }).then((r) => [id, r], (e) => [id, { text: '(สร้างสรุปกิจกรรมไม่สำเร็จ: ' + e.message + ')' }])))
+    .then((rs) => {
+      for (const [id, r] of rs) {
+        if (t._run) t._run.fullPrompt = t._run.fullPrompt.split(DIGEST_MARK(id)).join(r.text);
+        if (r.day) (t.digest ||= []).push({ day: r.day, chats: r.chats, tasks: r.tasks });
+      }
+      delete t._digestWait; update(t); pump();
+    });
+}
+for (const t of tasks) if (t._digestWait && t.status === 'queued') setTimeout(() => resolveDigest(t), 2000); // ปิดแอประหว่างสร้างสรุป → ทำต่อตอนเปิดใหม่
 // เริ่มรันงานจริงตอนถึงคิว (บัญชีเลือกตอนนี้ — ถ้าบัญชีเดิมติดลิมิตระหว่างรอ จะใช้บัญชีที่สลับไปแล้ว)
 function launch(t) {
   const prov = PROV.isProvider(t.engine) ? t.engine : null;
@@ -1249,6 +1303,7 @@ function launch(t) {
   const acc = prov ? { id: prov, name: ENGINES[prov].name } : accActive();
   t.account = acc.id; t.accountName = acc.name;
   t.status = 'running'; t.startedAt = Date.now();
+  CHG.begin(t);
   if (resume && !prov) { try { ensureTranscript(resume, acc); } catch {} }
   let env;
   if (prov) {
@@ -1284,6 +1339,7 @@ function launch(t) {
           if (c.type === 'text' && c.text.trim()) pushLog(t, 'text', c.text);
           else if (c.type === 'tool_use') {
             pushLog(t, 'tool', `${c.name} ${shortInput(c.input)}`);
+            try { CHG.onTool(t, c.name, c.input); } catch {}
             const fp = c.input && c.input.file_path; // รูปที่น้องเขียนเอง → แนบไปกับแจ้งเตือน
             if (fp && MEDIA_EXT.test(fp) && (t.media ||= []).length < 8) t.media.push(String(fp));
           }
@@ -1337,6 +1393,7 @@ function provOutcome(t, prov, text) {
 function launchOther(t) {
   const E = ENGINES[t.engine], { fullPrompt } = t._run || {};
   t.status = 'running'; t.startedAt = Date.now(); t.account = t.engine; t.accountName = E.name;
+  CHG.begin(t);
   const env = { ...process.env, NO_BROWSER: 'true' };
   delete env.CLAUDECODE; delete env.CLAUDE_CODE_ENTRYPOINT;
   let child;
@@ -1532,6 +1589,13 @@ const server = http.createServer(async (req, res) => {
       if (!c) return send(res, 404, { error: 'ไม่พบแชท' });
       const t = startTask({ room: c.room, cwdOverride: c.cwd, resume: c.id, replyTitle: c.title, prompt: text.slice(0, 20000), mode: body.mode });
       return send(res, 200, publicTask(t));
+    }
+    // คุยต่อในแชทเดิมโดยตรง (ไม่ fork เป็นแชทใหม่) — ข้อความใหม่ต่อท้ายเซสชันเดิม
+    if ((mc = p.match(/^\/api\/chats\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/resume$/)) && req.method === 'POST') {
+      const body = await readBody(req);
+      const text = String(body.text || '').trim();
+      if (!text) return send(res, 400, { error: 'ยังไม่ได้พิมพ์ข้อความ' });
+      try { return send(res, 200, publicTask(replyChat(mc[1], text, body.mode))); } catch (e) { return send(res, e.code || 400, { error: e.message }); }
     }
     if ((mc = p.match(/^\/api\/chats\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/handoff$/))) return send(res, 200, chatHandoff(mc[1]));
     if ((mc = p.match(/^\/api\/chats\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/continue$/)) && req.method === 'POST') return send(res, 200, continueInTerminal(mc[1]));
@@ -1744,6 +1808,20 @@ const server = http.createServer(async (req, res) => {
       if (r.ok) engAuthOK(pid); else if (/ไม่ถูกต้อง|ยกเลิก/.test(r.msg)) { engAuth[pid] = Date.now(); broadcast({ type: 'engines', engines: enginesPublic() }); }
       return send(res, 200, r);
     }
+    if (p === '/api/tokens' && req.method === 'GET') {
+      const q = Object.fromEntries(url.searchParams);
+      if (q.from && !/^\d{4}-\d{2}-\d{2}$/.test(q.from)) delete q.from;
+      if (q.to && !/^\d{4}-\d{2}-\d{2}$/.test(q.to)) delete q.to;
+      if (!['chat', 'room', 'day', 'model', 'file'].includes(q.group)) q.group = 'chat';
+      q.days = Math.max(1, Math.min(400, Number(q.days) || 7));
+      return send(res, 200, await TOK.get(q));
+    }
+    if (p === '/api/digest' && req.method === 'GET') {
+      const r = await DIGEST.build(String(url.searchParams.get('day') || 'today'));
+      return send(res, 200, r);
+    }
+    if (p === '/api/tokens/status') return send(res, 200, TOK.status());
+    if (p === '/api/tokens/rescan' && req.method === 'POST') { TOK.rescan().catch(() => {}); return send(res, 200, TOK.status()); }
     if (p === '/api/usage' && req.method === 'GET') return send(res, 200, USAGE.get());
     if (p === '/api/usage/check' && req.method === 'POST') { const ok = await USAGE.checkClaude(); return send(res, ok ? 200 : 502, ok ? USAGE.get() : { error: 'เช็คลิมิต Claude ไม่ได้ (ล็อกอินหมดอายุ หรือ claude ไม่ตอบ)' }); }
     if (p === '/api/usage/renew' && req.method === 'POST') { const b = await readBody(req); return send(res, 200, USAGE.setRenew(String(b.engine || ''), String(b.date || ''), b.cycle)); }
@@ -1866,6 +1944,23 @@ const server = http.createServer(async (req, res) => {
     if ((m = p.match(/^\/api\/tasks\/([a-f0-9]+)$/))) {
       const t = tasks.find(x => x.id === m[1]);
       return t ? send(res, 200, t) : send(res, 404, { error: 'not found' });
+    }
+    // ไฟล์ที่งานแก้: เทียบก่อน/หลัง · ย้อนกลับทีละไฟล์ / ทั้งหมด
+    if ((m = p.match(/^\/api\/tasks\/([a-f0-9]+)\/changes\/(\d+)$/))) {
+      const t = tasks.find((x) => x.id === m[1]); if (!t) return send(res, 404, { error: 'ไม่พบงาน' });
+      try { return send(res, 200, CHG.diff(t, Number(m[2]))); } catch (e) { return send(res, 400, { error: e.message }); }
+    }
+    if ((m = p.match(/^\/api\/tasks\/([a-f0-9]+)\/changes\/(\d+|all)\/undo$/)) && req.method === 'POST') {
+      const t = tasks.find((x) => x.id === m[1]); if (!t) return send(res, 404, { error: 'ไม่พบงาน' });
+      if (t.status === 'running' || t.status === 'queued') return send(res, 409, { error: 'งานนี้ยังทำอยู่ รอให้เสร็จก่อน' });
+      const { force } = await readBody(req);
+      const list = t.changes || [];
+      const idx = m[2] === 'all' ? list.map((c, i) => i).filter((i) => !list[i].undone && (list[i].b || list[i].k === 'add')) : [Number(m[2])];
+      const done = [], failed = [];
+      for (const i of idx) { try { CHG.undo(t, i, !!force); done.push(i); } catch (e) { failed.push({ i, p: (list[i] || {}).p, error: e.message, code: e.code }); } }
+      update(t);
+      if (m[2] !== 'all' && failed.length) return send(res, failed[0].code || 400, { error: failed[0].error, conflict: failed[0].code === 409, task: publicTask(t) });
+      return send(res, 200, { done, failed, task: publicTask(t) });
     }
     if ((m = p.match(/^\/api\/tasks\/([a-f0-9]+)\/stop$/)) && req.method === 'POST') { stopTask(m[1]); return send(res, 200, { ok: true }); }
     if ((m = p.match(/^\/api\/tasks\/([a-f0-9]+)\/plan$/)) && req.method === 'POST') { const nt = planAction(m[1], await readBody(req)); return send(res, 200, nt ? publicTask(nt) : { ok: true }); }

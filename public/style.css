@@ -660,3 +660,55 @@ html[data-ui=diablo] .usagePop{background:#0f0b08;border-color:#6b5434;color:#e8
 #decorDlg .dcSlots label{display:flex;flex-direction:column;gap:3px;font-size:12px}
 #decorDlg .dcSlots select{padding:5px;border-radius:8px}
 #decorDlg .muted{font-size:11.5px;opacity:.7;margin:6px 0 0}
+/* 📝 ไฟล์ที่งานแก้ */
+.chgbox{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px}
+.chghead{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.chgsub{font-size:11.5px;opacity:.75;margin:6px 0 2px}
+.chglist{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}
+.chglist li,#taskList .chglist li,html .tasks .chglist li,html[data-ui] .tasks .chglist li{display:flex;align-items:center;gap:6px;padding:3px 2px;margin:0;border:0;border-bottom:1px dashed var(--line);border-radius:0;background:none;box-shadow:none}
+.chglist li:last-child,#taskList .chglist li:last-child{border-bottom:0}
+.chglist code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
+.chglist li.undone code{text-decoration:line-through;opacity:.6}
+.chgk{width:18px;text-align:center;font-weight:700}
+.chg-add .chgk{color:#2e9e5b}.chg-mod .chgk{color:#d08a00}.chg-del .chgk{color:#d6365d}
+.chgb{display:flex;gap:4px}.chgb button{padding:2px 7px;font-size:12px}
+.chgall{margin-top:6px;font-size:12px}
+.chgnone{font-size:11.5px;margin:4px 0}
+#chgDlg{position:fixed;inset:0;background:#2d2a4366;display:grid;place-items:center;z-index:12}
+#chgDlg.hidden{display:none}
+#chgDlg .chgdbox{width:min(980px,96vw);height:min(86vh,900px)}
+#chgDlg .mhead b{flex:1}
+#chgDlg .chgds{font-size:12px;opacity:.75;white-space:nowrap}
+#chgDlg .chgdb{flex:1;overflow:auto;padding:10px 12px}
+.chgdiff{font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.chgdiff .dl{padding:0 6px;border-left:3px solid transparent}
+.chgdiff .dl span{display:inline-block;width:14px;opacity:.6;user-select:none}
+.chgdiff .dl.add{background:#2e9e5b22;border-left-color:#2e9e5b}
+.chgdiff .dl.del{background:#d6365d22;border-left-color:#d6365d}
+.chgdiff .dl.gap{opacity:.5;text-align:center}
+.chgpre{font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+.chgwarn{background:#ffb34733;border-radius:8px;padding:6px 10px;font-size:12.5px}
+/* 🧮 การใช้ token */
+#tokDlg{position:fixed;inset:0;background:#2d2a4366;display:grid;place-items:center;z-index:12}
+#tokDlg.hidden{display:none}
+#tokDlg .tokbox{width:min(1100px,96vw);height:min(88vh,920px)}
+#tokDlg .mhead b{flex:1}
+#tokDlg .mhead select{padding:4px 6px;border-radius:8px;max-width:180px}
+#tokDlg .tokbody{flex:1;overflow:auto;padding:12px 14px}
+.tokcards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tokcards>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.tokcards small{opacity:.7;font-size:11.5px}.tokcards b{font-size:18px}
+.toknote{font-size:11.5px;margin:8px 0}
+.toktabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.toktabs button.on{background:#FD5003;color:#fff;border-color:#FD5003}
+.toktbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.toktbl th{text-align:left;font-weight:600;opacity:.75;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.toktbl td{padding:5px 6px;border-bottom:1px dashed var(--line);white-space:nowrap}
+.toktbl td.tokname{white-space:normal;max-width:380px}
+.toktbl td.tokname small{display:block;opacity:.55;font-size:10.5px;word-break:break-all}
+.tokclick{cursor:pointer}.tokclick:hover{text-decoration:underline}
+.tokbar{display:inline-block;width:80px;height:7px;border-radius:4px;background:#0002;vertical-align:middle;margin-right:4px;overflow:hidden}
+.tokbar i{display:block;height:100%;background:#FD5003}
+.toktip{background:#ffb34733;border-radius:8px;padding:6px 10px;font-size:12.5px;margin-top:10px}
+.tokwait{padding:30px;text-align:center}
+@media (max-width:760px){.tokcards{grid-template-columns:repeat(2,1fr)}}

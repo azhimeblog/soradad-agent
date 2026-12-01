@@ -14,6 +14,12 @@
     return label;
   }
 
+  // 📰 สรุปกิจกรรมทั้งวัน (ทุกแชท + งานในออฟฟิศ) — เซิร์ฟเวอร์สร้างให้ตอนงานเริ่ม (digest.js)
+  const DIGESTS = [
+    { kind: 'digest', id: 'today', title: 'กิจกรรมวันนี้', sub: '📰 ทุกแชทและงานในออฟฟิศของวันนี้ — ใช้สรุปงานประจำวัน', icon: '📰' },
+    { kind: 'digest', id: 'yesterday', title: 'กิจกรรมเมื่อวาน', sub: '📰 ทุกแชทและงานในออฟฟิศของเมื่อวาน', icon: '🗓️' },
+  ];
+  for (const d of DIGESTS) reg.set(d.title, { kind: d.kind, id: d.id });
   function candidates(q) {
     q = q.toLowerCase();
     const roomName = (id) => { const r = typeof roomById === 'function' ? roomById(id) : null; return r ? r.name : id || ''; };
@@ -22,7 +28,7 @@
       .map((c) => ({ kind: 'chat', id: c.id, title: c.title || '(ไม่มีชื่อ)', sub: `💬 แชท · ${roomName(c.room)} · ${c.state === 'working' ? 'กำลังทำ' : c.state === 'waiting' ? 'รอคุณตอบ' : fmtTime(c.mtime)}`, icon: c.state === 'working' ? '⌨️' : c.state === 'waiting' ? '🙋' : '💬' }));
     const tasks = (state.tasks || []).filter((t) => t.status !== 'queued').slice(0, 60)
       .map((t) => ({ kind: 'task', id: t.id, title: short(String(t.prompt || '').split('\n')[0], 50), sub: `🚀 งานในออฟฟิศ · ${roomName(t.room)} · ${t.status === 'done' ? 'เสร็จ' : t.status === 'running' ? 'กำลังทำ' : t.status === 'error' ? 'ไม่สำเร็จ' : t.status} · ${fmtTime(t.createdAt)}`, icon: t.status === 'done' ? '✅' : t.status === 'running' ? '⏳' : '⚠️' }));
-    const all = chats.concat(tasks);
+    const all = DIGESTS.concat(chats, tasks);
     return (q ? all.filter((x) => (x.title + ' ' + x.sub).toLowerCase().includes(q)) : all).slice(0, 12);
   }
 

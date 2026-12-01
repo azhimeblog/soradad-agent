@@ -200,6 +200,8 @@ function openRoom(id, tab) {
 }
 function closePanel() { state.sel = null; $('#panel').classList.add('hidden'); render(); fit(); }
 $('#pClose').onclick = closePanel;
+// ข้อความสำเร็จรูป "📰 สรุปงานวันนี้" — @กิจกรรมวันนี้ ถูกแปลงเป็นข้อมูลทั้งวันตอนส่ง (mention.js → digest.js)
+const DIGEST_PROMPT = 'สรุปงานของวันนี้จาก @กิจกรรมวันนี้ แยกตามโปรเจกต์/เว็บ: ทำอะไรเสร็จ · ลิงก์ที่ขึ้นเว็บ · ค้างอะไร · สิ่งที่ต้องให้ทีมช่วย · แผนพรุ่งนี้\nบันทึกเป็นไฟล์ สรุปงาน/สรุปงาน-<วันที่>.md และเพิ่มแถวต่อท้ายไฟล์ สรุปงาน/สรุปงาน.csv (วันที่, โปรเจกต์, งาน, สถานะ, ลิงก์)\nไม่ต้องใส่ชื่อเครื่องมือ AI ในไฟล์';
 function renderPanelHead() {
   const r = roomById(state.sel); if (!r) return closePanel();
   $('#pAvatar').innerHTML = `<svg viewBox="-28 -70 56 76" width="64" height="64">${charSVG(r.agent, roomStatus(r.id).s)}</svg>`;
@@ -219,8 +221,14 @@ function renderPanelHead() {
   const sugg = r.isRoot
     ? ['สรุปว่าในออฟฟิศมีไฟล์อะไรบ้าง แยกตามหมวด', 'เสนอแผนจัดไฟล์ในห้องหลักเข้าโฟลเดอร์ให้เป็นระเบียบ (ยังไม่ต้องย้าย)', 'ไฟล์ไหนแก้ล่าสุด 3 วันนี้ สรุปให้หน่อย']
     : ['สรุปไฟล์ทั้งหมดในห้องนี้ให้หน่อย', 'ตรวจงานในห้องนี้ มีอะไรผิดพลาดหรือขาดไหม', 'ไฟล์ล่าสุดคืออะไร สรุปประเด็นสำคัญ'];
-  $('#sugg').innerHTML = sugg.map((s) => `<button>${esc(s)}</button>`).join('');
-  $('#sugg').querySelectorAll('button').forEach((b) => b.onclick = () => { $('#tPrompt').value = b.textContent; $('#tPrompt').focus(); });
+  $('#sugg').innerHTML = `<button data-digest="1" title="ให้น้องสรุปงานทั้งวันจากทุกแชทและงานในออฟฟิศ แล้วบันทึกเป็นไฟล์ในห้องนี้">📰 สรุปงานวันนี้</button>` + sugg.map((s) => `<button>${esc(s)}</button>`).join('');
+  $('#sugg').querySelectorAll('button').forEach((b) => b.onclick = () => {
+    if (b.dataset.digest) {
+      $('#tPrompt').value = DIGEST_PROMPT;
+      const ed = document.querySelector('input[name=mode][value=edit]'); if (ed) ed.checked = true; // ต้องเขียนไฟล์สรุป
+    } else $('#tPrompt').value = b.textContent;
+    $('#tPrompt').focus();
+  });
   const running = state.tasks.filter((t) => t.room === r.id && t.status === 'running').length;
   $('#badgeRun').textContent = running; $('#badgeRun').classList.toggle('hidden', !running);
   const nc = state.chats.filter((c) => c.room === r.id && c.state !== 'idle').length;
@@ -944,7 +952,7 @@ async function expandTask(id, toggle) {
   const t = await api('/api/tasks/' + latest.id);
   logCache[t.id] = t.log;
   const chat = !!t.sessionId;
-  more.innerHTML = `${t.status === 'queued' ? `<div class="queuenote">🕒 รอคิวลำดับที่ <b>${t.queuePos || '?'}</b> — จะเริ่มเองเมื่อมีที่ว่าง</div>` : t.status !== 'running' ? `<div class="res mdx">${mdToHtml(t.result || t.error || '(ไม่มีข้อความสรุป)')}</div>${planBoxHTML(t)}` : '<div class="muted" style="font-size:12.5px">⏳ น้องกำลังทำ… ดูสดได้ในแท็บ 🚀 สั่งงาน หรือเปิดแชทด้านล่าง</div>'}
+  more.innerHTML = `${t.status === 'queued' ? `<div class="queuenote">🕒 รอคิวลำดับที่ <b>${t.queuePos || '?'}</b> — จะเริ่มเองเมื่อมีที่ว่าง</div>` : t.status !== 'running' ? `<div class="res mdx">${mdToHtml(t.result || t.error || '(ไม่มีข้อความสรุป)')}</div>${planBoxHTML(t)}${window.Changes ? Changes.html(threadOf(rid)) : ''}` : '<div class="muted" style="font-size:12.5px">⏳ น้องกำลังทำ… ดูสดได้ในแท็บ 🚀 สั่งงาน หรือเปิดแชทด้านล่าง</div>'}
     <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px;color:var(--muted)">ดูขั้นตอนการทำงานครั้งล่าสุด (${t.log.length})</summary><div class="convo" style="margin-top:6px">${t.log.map(logLine).join('')}</div></details>
     <div class="acts">${isLimitTask(t) ? '<button data-a="switch" class="primary">🔁 สลับบัญชีแล้วสั่งซ้ำ</button>' : ''}${chat ? `<button data-a="full" class="primary">⛶ เปิดแชทเต็มจอ</button><button data-a="convo">${state.openConvo.has(rid) ? '🙈 ซ่อนแชท' : '💬 ดูแชทย่อ'}</button>` : '<button data-a="follow">💬 สั่งต่อจากงานนี้</button>'}<button data-a="again">↻ สั่งซ้ำ</button>${t.status === 'running' ? '<button data-a="stop">⏹ หยุด</button>' : t.status === 'queued' ? '<button data-a="stop">✕ ยกเลิกคิว</button>' : ''}<button data-a="files">📁 ดูไฟล์</button></div>
     <div class="tconvo hidden"></div>
