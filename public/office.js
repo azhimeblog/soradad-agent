@@ -114,6 +114,21 @@ const S2 = (key, w, h, ax, ay, draw) => sprite(SCENE + '|' + key, () => { const 
 const floorText = (x, y, txt, size, fill, weight = 700) => { const [tx, ty] = P(x, y, 0.01); return `<text class="ftxt" transform="matrix(0.894 0.447 -0.894 0.447 ${tx.toFixed(1)} ${ty.toFixed(1)})" font-size="${size}" font-weight="${weight}" fill="${fill}">${esc(txt)}</text>`; };
 const wallText = (x, z, txt, size, fill, cls = '') => { const [tx, ty] = P(x, 0, z); return `<text class="wtxt ${cls}" transform="matrix(0.894 0.447 0 1 ${tx.toFixed(1)} ${ty.toFixed(1)})" font-size="${size}" fill="${fill}">${txt}</text>`; };
 
+// ---------- แต่งห้อง + จัดกลุ่มทีม (ค่าแต่งห้องมาจาก state.office.decor[roomId], หน้าต่างตั้งค่าอยู่ใน decor.js) ----------
+const decorOf = (r) => ((state.office && state.office.decor) || {})[r.id] || null;
+function roomPal(r) { const d = decorOf(r); return d ? { ...r.pal, ...(d.color ? { c: d.color } : {}), ...(d.rug ? { rug: d.rug } : {}) } : r.pal; }
+// ห้องหลักก่อน → ห้องในทีมเดียวกันอยู่ติดกัน (ตามลำดับทีมที่เจอก่อน) → ห้องที่ไม่มีทีม
+function orderedRooms() {
+  const teams = [];
+  for (const r of state.rooms) if (r.team && !teams.includes(r.team)) teams.push(r.team);
+  const rank = (r) => (r.isRoot ? -1 : r.team ? teams.indexOf(r.team) : teams.length);
+  return state.rooms.map((r, i) => [r, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
+}
+const TEAM_COLS = ['#FD5003', '#044394', '#2f9c8f', '#8a4fff', '#d6336c', '#c98a00', '#3d8b37', '#5b6b82'];
+const teamColor = (t) => TEAM_COLS[[...String(t)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TEAM_COLS.length];
+let _mctx = null;
+const textW = (t, size, weight = 700) => { if (!_mctx) _mctx = document.createElement('canvas').getContext('2d'); _mctx.font = `${weight} ${size}px Prompt, "Noto Sans Thai", "Leelawadee UI", sans-serif`; return _mctx.measureText(t).width; };
+
 const WOOD = '#b5794a', WOOD_D = '#7a4a2a', LEAF = ['#24503a', '#33703f', '#4d944c', '#78bd5e'];
 const BOOKS = ['#e0505f', '#4d8bff', '#ffd23f', '#5fbf7a', '#b07cff', '#ff9f43', '#f4efe6', '#3d6b8f'];
 
@@ -896,16 +911,99 @@ function cityYardObjects(Y, objs) {
   return { spots, catSpots };
 }
 
+// ---------- ผนังกั้นห้องเตี้ยๆ: หลัง/ซ้าย/ขวา ด้านหน้าเปิดเป็นทางเข้า · ขอบบนเป็นสีทีม ----------
+// แบ่งเป็นท่อนสั้นๆ แต่ละท่อนมีความลึกของตัวเอง ตัวละครที่เดินผ่านจะบัง/ถูกบังถูกต้อง
+const PART_H = 0.72, PART_T = 0.08;
+function partitions(zx, zy) {
+  const out = [], x0 = zx + 0.12, y0 = zy + 0.12, x1 = zx + ZW - 0.2, y1 = zy + ZD - 0.35;
+  const seg = (a, b) => { const n = Math.max(1, Math.round((b - a) / 0.8)), L = (b - a) / n; return Array.from({ length: n }, (_, k) => [a + k * L, L]); };
+  for (const [x, L] of seg(x0, x1 + PART_T)) out.push({ ax: 'x', len: L, x, y: y0, d: x + L / 2 + y0 });
+  for (const [y, L] of seg(y0 + PART_T, y1)) { out.push({ ax: 'y', len: L, x: x0, y, d: x0 + y + L / 2 }); out.push({ ax: 'y', len: L, x: x1, y, d: x1 + y + L / 2 }); }
+  return out;
+}
+function partSprite(ax, len, c, cap) {
+  const L = +len.toFixed(3), face = SCENE === 'scifi' ? mix(c, '#141a28', 0.6) : mix(c, '#f6f2ea', 0.62);
+  const [dx, dy] = ax === 'x' ? [L, PART_T] : [PART_T, L];
+  return W(`part|${ax}|${L}|${c}|${cap}`, E(0, 0, 0, dx, dy, PART_H + 0.07), (R) => {
+    R.box(0, 0, 0, dx, dy, PART_H, { top: face, L: sh(face, -0.06), R: sh(face, -0.14) });
+    R.box(0, 0, PART_H, dx, dy, 0.07, { top: cap, L: sh(cap, -0.1), R: sh(cap, -0.22) });
+  });
+}
+// ของแต่งห้อง 4 ช่อง (พิกัดในห้อง) — ไม่ขวางทางเดินเข้าโต๊ะ
+const DECOR_SLOTS = [[0.75, 3.75], [4.0, 0.75], [5.3, 2.5], [0.72, 2.05]];
+function decorSprite(k, c, seed) {
+  const metal = { top: '#9aa1b2', L: '#7d8494', R: '#636a7a' }, wood = { top: '#c99059', L: '#a8713f', R: '#8a5a30' };
+  const col = (x) => ({ top: x, L: sh(x, -0.1), R: sh(x, -0.22) });
+  switch (k) {
+    case 'bigplant': return plantSprite(seed + 5, 1.35);
+    case 'sofa': return W(`d-sofa|${c}`, E(-0.5, -0.3, 0, 0.5, 0.3, 0.75), (R) => {
+      R.box(-0.5, -0.3, 0, 1.0, 0.6, 0.28, col(c));
+      R.box(-0.5, -0.3, 0.28, 1.0, 0.16, 0.38, col(sh(c, -0.08)));
+      R.box(-0.5, -0.14, 0.28, 0.14, 0.44, 0.2, col(c)); R.box(0.36, -0.14, 0.28, 0.14, 0.44, 0.2, col(c));
+      R.box(-0.36, -0.12, 0.28, 0.72, 0.4, 0.06, col(sh(c, 0.18)));
+    });
+    case 'trophy': return W('d-trophy', E(-0.25, -0.25, 0, 0.25, 0.25, 1.2), (R) => {
+      R.box(-0.2, -0.2, 0, 0.4, 0.4, 0.62, col('#f1ede4'));
+      R.box(-0.06, -0.06, 0.62, 0.12, 0.12, 0.12, col('#c98a00'));
+      const [px, py] = R.p(0, 0, 0.92); R.ball(px, py, 6, 6, '#ffd23f'); R.ball(px - 6, py - 2, 2, 3, '#e0a100'); R.ball(px + 6, py - 2, 2, 3, '#e0a100'); R.set(Math.floor(px) - 2, Math.floor(py) - 3, '#fff7c2');
+    });
+    case 'board': return W(`d-board|${c}`, E(-0.5, -0.1, 0, 0.5, 0.1, 1.5), (R) => {
+      R.box(-0.42, -0.03, 0, 0.06, 0.06, 0.6, metal); R.box(0.36, -0.03, 0, 0.06, 0.06, 0.6, metal);
+      R.box(-0.48, -0.03, 0.55, 0.96, 0.06, 0.85, { top: '#9aa1b2', L: '#fbfbfd', R: '#d9dde5' });
+      for (let k = 0; k < 4; k++) { const [ax, ay] = R.p(-0.38 + k * 0.08, 0.04, 1.25 - k * 0.14), [bx, by] = R.p(0.05 + k * 0.06, 0.04, 1.25 - k * 0.14); R.line(ax, ay, bx, by, k ? '#4d8bff' : c); }
+      const [sx, sy] = R.p(0.25, 0.04, 1.2); R.ball(sx, sy, 3, 3, '#ffd23f');
+    });
+    case 'coffee': return W('d-coffee', E(-0.32, -0.22, 0, 0.32, 0.22, 1.15), (R) => {
+      R.box(-0.3, -0.2, 0, 0.6, 0.4, 0.72, wood);
+      R.box(-0.2, -0.12, 0.72, 0.24, 0.22, 0.34, col('#2d313c')); R.box(-0.16, -0.1, 0.98, 0.16, 0.18, 0.06, col(HFT.orange));
+      R.box(0.12, -0.04, 0.72, 0.09, 0.09, 0.1, col('#ffffff'));
+    });
+    case 'dumbbell': return W('d-dumbbell', E(-0.48, -0.2, 0, 0.48, 0.2, 0.9), (R) => {
+      R.box(-0.46, -0.18, 0, 0.92, 0.36, 0.08, col('#45484f'));
+      R.box(-0.44, -0.04, 0.08, 0.06, 0.08, 0.62, metal); R.box(0.38, -0.04, 0.08, 0.06, 0.08, 0.62, metal);
+      for (const z of [0.3, 0.6]) {
+        R.box(-0.46, -0.18, z, 0.92, 0.36, 0.04, col('#5e6168'));
+        for (let k = 0; k < 4; k++) R.box(-0.4 + k * 0.21, -0.13, z + 0.04, 0.15, 0.26, 0.11, col(k % 2 ? HFT.orange : '#2d313c'));
+      }
+    });
+    case 'lamp': return W(`d-lamp|${c}`, E(-0.25, -0.25, 0, 0.25, 0.25, 1.8), (R) => {
+      R.box(-0.16, -0.16, 0, 0.32, 0.32, 0.05, col('#3a3f4c'));
+      R.box(-0.03, -0.03, 0.05, 0.06, 0.06, 1.3, col('#3a3f4c'));
+      R.box(-0.18, -0.18, 1.3, 0.36, 0.36, 0.34, { top: '#fff3c4', L: sh(c, 0.35), R: sh(c, 0.2) });
+    });
+    case 'bean': return W(`d-bean|${c}`, E(-0.4, -0.4, 0, 0.4, 0.4, 0.6), (R) => {
+      const [px, py] = R.p(0, 0, 0); R.ellipse(px, py + 1, 14, 7, sh(c, -0.35)); R.ball(px, py - 5, 13, 9, c); R.ball(px - 3, py - 9, 6, 3, sh(c, 0.25));
+    });
+    case 'books': return W('d-books', E(-0.45, -0.18, 0, 0.45, 0.18, 0.8), (R) => {
+      R.box(-0.45, -0.17, 0, 0.9, 0.34, 0.74, wood);
+      for (const z of [0.08, 0.42]) for (let k = 0; k < 6; k++) R.box(-0.4 + k * 0.135, 0.1, z, 0.11, 0.08, 0.24 + hash(k, z * 10) * 0.06, col(BOOKS[(k + z * 10) % BOOKS.length | 0]));
+    });
+    case 'fish': return W('d-fish', E(-0.45, -0.2, 0, 0.45, 0.2, 1.05), (R) => {
+      R.box(-0.42, -0.18, 0, 0.84, 0.36, 0.5, col('#2d313c'));
+      R.box(-0.42, -0.18, 0.5, 0.84, 0.36, 0.46, { top: '#bfe9ff', L: (x, y, z, i, j) => (z < 0.6 ? '#d8c08f' : (i + j) % 9 ? '#6ec6ff' : '#9fdcff'), R: '#4aa8e0' });
+      for (const [fx, fz, fc] of [[-0.2, 0.75, '#ff8c3a'], [0.15, 0.68, '#ffd23f'], [0.05, 0.84, '#ff6b8a']]) { const [px, py] = R.p(fx, 0.19, fz); R.ball(px, py, 2.2, 1.4, fc); }
+    });
+  }
+  return null;
+}
+
 // ---------- โซนแผนก ----------
 function zoneSVG(r, z, idx, objs) {
-  const { zx, zy } = z, pal = r.pal, st = roomStatus(r.id), sel = state.sel === r.id;
+  const { zx, zy } = z, pal = roomPal(r), st = roomStatus(r.id), sel = state.sel === r.id, dec = decorOf(r);
   const corners = [[zx + 0.25, zy + 0.25, 0.02], [zx + ZW - 0.25, zy + 0.25, 0.02], [zx + ZW - 0.25, zy + ZD - 0.25, 0.02], [zx + 0.25, zy + ZD - 0.25, 0.02]];
   let flat = `<g class="room st-${st.s} ${sel ? 'sel' : ''}" data-room="${esc(r.id)}"><polygon class="hit" points="${pts(corners)}" fill="#fff" fill-opacity="0"/><polygon class="outline" points="${pts(corners)}" fill="none"/>`;
-  const label = (r.isRoot ? '🏠 ' : r.kind === 'video' ? '🎬 ' : '📁 ') + (r.name.length > 22 ? r.name.slice(0, 21) + '…' : r.name);
-  flat += floorText(zx + 0.55, zy + ZD - 0.62, label, 10.5, sh(pal.c, -0.6), 700);
-  if (r.team) flat += floorText(zx + 0.6, zy + ZD - 1.15, '👥 ' + r.team, 8, '#5b3820', 600);
   flat += '</g>';
   const room = `data-room="${esc(r.id)}"`;
+  // ผนังกั้นห้อง (ขอบบนสีทีม ถ้าอยู่ในทีม)
+  const cap = r.team ? teamColor(r.team) : sh(pal.c, -0.25);
+  for (const w of partitions(zx, zy)) objs.push([w.d, put(partSprite(w.ax, w.len, pal.c, cap), w.x, w.y), room]);
+  // ของแต่งห้อง
+  if (dec && Array.isArray(dec.items)) dec.items.forEach((k, s) => {
+    if (!k || (s === 1 && r.kind === 'video')) return;
+    const spr = decorSprite(k, pal.c, idx); if (!spr) return;
+    const [dx, dy] = DECOR_SLOTS[s];
+    objs.push([zx + dx + zy + dy, put(spr, zx + dx, zy + dy), room]);
+  });
   // ชั้นหนังสือ — สูงตามจำนวนไฟล์
   const ch = 1.0 + Math.min(r.files, 60) / 60 * 1.4;
   objs.push([zx + 1.0 + zy + 0.55, put(shelfSprite(ch, idx), zx + 0.3, zy + 0.3), room]);
@@ -925,12 +1023,21 @@ function zoneSVG(r, z, idx, objs) {
   const lv = typeof lvInfo === 'function' ? lvInfo(r.id) : { level: 1, pct: 0 };
   const lvTxt = `Lv.${lv.level}`;
   const sign = r.agent.name + (nChat ? ` · 💬 ${nChat}` : '');
-  const sw = Math.round(sign.length * 4.8 + 18 + lvTxt.length * 4.6 + 6);
-  track([sx - sw / 2, sy - 22]); track([sx + sw / 2, sy - 22]);
+  // บรรทัดบน (ใหญ่): [ทีม] ชื่อแผนก · บรรทัดล่าง: ตัวละคร + เลเวล
+  const dept = (r.isRoot ? '🏠 ' : r.kind === 'video' ? '🎬 ' : '') + (r.name.length > 24 ? r.name.slice(0, 23) + '…' : r.name);
+  const team = r.team ? (r.team.length > 16 ? r.team.slice(0, 15) + '…' : r.team) : '';
+  const tW = team ? Math.ceil(textW(team, 9.5, 700)) + 10 : 0, nW = Math.ceil(textW(dept, 13.5, 700)) + 14;
+  const topW = tW + (tW ? 4 : 0) + nW;
+  const sw = Math.max(Math.round(sign.length * 4.8 + 18 + lvTxt.length * 4.6 + 6), topW);
+  track([sx - sw / 2, sy - 44]); track([sx + sw / 2, sy - 44]);
   const diablo = document.documentElement.dataset.ui === 'diablo';
   const [sgBg, sgLine, sgTxt] = diablo ? ['#17120d', '#8a6d3b', '#e6d3a3'] : T().sign;
   const x0 = Math.round(sx - sw / 2), lvW = lvTxt.length * 4.6 + 4;
-  r._sign = `<g class="sign st-${st.s}" data-room="${esc(r.id)}" style="cursor:pointer"><title>${esc(`${r.agent.name} · Lv.${lv.level} ${lv.title || ''} · ${lv.cur || 0}/${lv.need || 100} EXP`)}</title>`
+  const tx0 = Math.round(sx - topW / 2), ty = Math.round(sy - 41);
+  const tCol = team ? teamColor(r.team) : pal.c;
+  r._sign = `<g class="sign st-${st.s}" data-room="${esc(r.id)}" style="cursor:pointer"><title>${esc(`${r.name}${r.team ? ' · ทีม ' + r.team : ''}\n${r.agent.name} · Lv.${lv.level} ${lv.title || ''} · ${lv.cur || 0}/${lv.need || 100} EXP`)}</title>`
+    + (team ? `<rect x="${tx0}" y="${ty + 2}" width="${tW}" height="18" rx="3" fill="${tCol}"/><text x="${tx0 + tW / 2}" y="${ty + 14.5}" font-size="9.5" font-weight="700" text-anchor="middle" fill="#ffffff">${esc(team)}</text>` : '')
+    + `<rect x="${tx0 + (tW ? tW + 4 : 0)}" y="${ty}" width="${nW}" height="22" rx="3" fill="${sgBg}" stroke="${sel ? HFT.orange : tCol}" stroke-width="2"/><text x="${tx0 + (tW ? tW + 4 : 0) + nW / 2}" y="${ty + 16}" font-size="13.5" font-weight="700" text-anchor="middle" fill="${sgTxt}">${esc(dept)}</text>`
     + `<rect x="${x0}" y="${Math.round(sy - 18)}" width="${sw}" height="15" fill="${sgBg}" stroke="${sel ? HFT.orange : sgLine}" stroke-width="${sel ? 2 : 1.3}"/>`
     + `<rect x="${x0 + 2}" y="${Math.round(sy - 16)}" width="${lvW}" height="11" fill="${diablo ? '#5a1010' : '#2f3236'}"/><text x="${x0 + 2 + lvW / 2}" y="${Math.round(sy) - 7.5}" font-size="7.5" font-weight="700" text-anchor="middle" fill="#ffd96b">${lvTxt}</text>`
     + `<rect x="${Math.round(x0 + lvW + 5)}" y="${Math.round(sy - 13)}" width="5" height="5" fill="${pal.c}" stroke="${sgLine}" stroke-width=".8"/><text x="${Math.round(x0 + lvW + 12 + (sw - lvW - 14) / 2)}" y="${Math.round(sy) - 7}" font-size="8.5" text-anchor="middle" fill="${sgTxt}">${esc(sign)}</text>`
@@ -1033,14 +1140,15 @@ function render() {
   Object.assign(layout, { cols, rows, FW, FD, zones: {} });
   const Y = yardLayout(FW, FD, rows);
   layout.yard = Y;
-  state.rooms.forEach((r, i) => { layout.zones[r.id] = zoneOf(i, cols); });
+  const rooms = orderedRooms();
+  rooms.forEach((r, i) => { layout.zones[r.id] = zoneOf(i, cols); });
   // หน้าต่าง
   const backWins = [], leftWins = [];
   const city = CITY(), wz0 = city ? 0.5 : 1.05, wz1 = city ? 2.75 : 2.55, ww = city ? 2.8 : 2.2;
   for (let x = X0 + 3.6; x + ww < FW - 0.6; x += 4.6) backWins.push({ a: x, b: x + ww, z0: wz0, z1: wz1 });
   for (let y = Y0 + 1.4; y + 1.8 < FD - 0.5; y += 6.6) if (y > Y0 + 1 && (y + 1.8 < Y0 + 5.1 || y > Y0 + 7.8)) leftWins.push({ a: y, b: y + 1.8, z0: wz0, z1: city ? 2.6 : 2.4 });
-  const zoneRects = state.rooms.map((r, i) => { const z = zoneOf(i, cols); return { x0: z.zx + 0.25, y0: z.zy + 0.25, x1: z.zx + ZW - 0.25, y1: z.zy + ZD - 0.25, pal: r.pal }; });
-  const fkey = `${cols}|${rows}|` + state.rooms.map((r) => r.pal.c).join(',');
+  const zoneRects = rooms.map((r, i) => { const z = zoneOf(i, cols); return { x0: z.zx + 0.25, y0: z.zy + 0.25, x1: z.zx + ZW - 0.25, y1: z.zy + ZD - 0.25, pal: roomPal(r) }; });
+  const fkey = `${cols}|${rows}|` + rooms.map((r) => { const p = roomPal(r); return p.c + p.rug; }).join(',');
   const floor = floorSprite({ FW, FD, zones: zoneRects, yard: Y, wins: backWins.map((w) => ({ x0: w.a, x1: w.b, reach: 1.55 })), key: fkey });
   // กรอบภาพสำหรับปุ่มพอดีจอ: บ้าน + ลาน
   track(P(0, 0, WALL_H + 0.6)); track(P(FW, 0, WALL_H)); track(P(0, FD + 1, WALL_H)); track(P(FW + 2.2, FD + 5.2, 0)); track(P(X0 - 2, FD + 5.2, 0)); track(P(FW + 2.5, 0, 0));
@@ -1068,7 +1176,7 @@ function render() {
   const objs = [];
   const G = gym(FW, objs), K = kitchen(FD, objs), YO = city ? cityYardObjects(Y, objs) : yardObjects(Y, objs);
   let zonesFlat = '';
-  state.rooms.forEach((r, i) => { zonesFlat += zoneSVG(r, layout.zones[r.id], i, objs); });
+  rooms.forEach((r, i) => { zonesFlat += zoneSVG(r, layout.zones[r.id], i, objs); });
   zonesFlat += ghostZone(zoneOf(state.rooms.length, cols));
   svg += zonesFlat;
   for (const o of objs) obj(o[0], o[1], o[2] || '');
@@ -1082,7 +1190,7 @@ function render() {
   svg += city ? cityAmbient(FW, FD, F.lamps, backWins) : ambient(FW, FD, Y, backWins);
   svg += state.rooms.map((r) => r._sign || '').join('');
   svg += '<g id="bubbles" style="pointer-events:none"></g>';
-  layout.sig = cols + '|' + state.rooms.map((r) => r.id).join('|');
+  layout.sig = cols + '|' + rooms.map((r) => r.id).join('|');
   const el = $('#office');
   el.innerHTML = svg;
   if (!state.vb) fit(); else applyVB();

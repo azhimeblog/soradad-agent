@@ -646,3 +646,17 @@ html[data-ui=diablo] .usagePop{background:#0f0b08;border-color:#6b5434;color:#e8
 .chainOpt{display:flex;gap:6px;align-items:center;font-size:12.5px;margin:4px 0 8px}
 .chainOpt select{font:inherit;font-size:12.5px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);flex:1}
 #tbChain{font:inherit;font-size:12.5px;padding:6px;border-radius:10px;border:1px solid var(--line)}
+/* 🎨 แต่งห้อง */
+#decorDlg{position:fixed;inset:0;background:#2d2a4366;display:grid;place-items:center;z-index:11}
+#decorDlg.hidden{display:none}
+#decorDlg .dcBox{width:min(480px,94vw);max-height:90vh;box-shadow:0 10px 40px #0005}
+#decorDlg .dcBody{padding:10px 14px 14px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+#decorDlg .dcBody>b{margin-top:6px;font-size:13px}
+#decorDlg .dcSw{display:flex;flex-wrap:wrap;gap:6px}
+#decorDlg .dcSw button{width:28px;height:28px;border-radius:8px;border:2px solid #0002;padding:0;cursor:pointer}
+#decorDlg .dcSw button.def{width:auto;padding:0 8px;font-size:12px;background:var(--paper2,#f4f1ea)}
+#decorDlg .dcSw button.on{border-color:#FD5003;box-shadow:0 0 0 2px #FD500355}
+#decorDlg .dcSlots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#decorDlg .dcSlots label{display:flex;flex-direction:column;gap:3px;font-size:12px}
+#decorDlg .dcSlots select{padding:5px;border-radius:8px}
+#decorDlg .muted{font-size:11.5px;opacity:.7;margin:6px 0 0}

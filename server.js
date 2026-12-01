@@ -1676,6 +1676,21 @@ const server = http.createServer(async (req, res) => {
       saveOffice(); broadcast({ type: 'office', office });
       return send(res, 200, office);
     }
+    // แต่งห้อง: สีห้อง · สีพรม · ของประดับ 4 ช่อง (ค่าที่รับได้ตรงกับ public/decor.js)
+    if (p === '/api/decor' && req.method === 'POST') {
+      const { room, decor } = await readBody(req);
+      const id = String(room ?? '').slice(0, 300);
+      const HEX = /^#[0-9a-f]{6}$/i, ITEMS = ['', 'bigplant', 'sofa', 'trophy', 'board', 'coffee', 'dumbbell', 'lamp', 'bean', 'books', 'fish'];
+      office.decor = office.decor && typeof office.decor === 'object' ? office.decor : {};
+      if (!decor) delete office.decor[id];
+      else {
+        const items = (Array.isArray(decor.items) ? decor.items : []).slice(0, 4).map((k) => (ITEMS.includes(k) ? k : ''));
+        while (items.length < 4) items.push('');
+        office.decor[id] = { color: HEX.test(decor.color || '') ? decor.color : '', rug: HEX.test(decor.rug || '') ? decor.rug : '', items };
+      }
+      saveOffice(); broadcast({ type: 'office', office });
+      return send(res, 200, office);
+    }
     if (p === '/api/charstyle' && req.method === 'POST') {
       const { idx, style } = await readBody(req);
       setCharStyle(Number(idx), style || null);

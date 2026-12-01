@@ -208,8 +208,9 @@ function renderPanelHead() {
   $('#pAgent').textContent = `${r.agent.name} (${r.agent.th}) — ${r.agent.role}`;
   $('#pProfile').style.background = r.pal.floor;
   const lv = lvInfo(r.id);
-  $('#pProfile').innerHTML = `<div class="tx"><div class="lvrow"><b class="lvb">Lv.${lv.level}</b> <span>${lv.title}</span><span class="xpbar" title="${lv.cur}/${lv.need} EXP"><i style="width:${(lv.pct * 100).toFixed(1)}%"></i></span><small>${lv.cur}/${lv.need} EXP · ทำงานสำเร็จ ${lv.done} ครั้ง</small></div><b>นิสัย:</b> ${esc(r.agent.trait)}</div><button id="pSwap" title="เปลี่ยนตัวละคร (ตั้งค่า)">⚙️</button>`;
+  $('#pProfile').innerHTML = `<div class="tx"><div class="lvrow"><b class="lvb">Lv.${lv.level}</b> <span>${lv.title}</span><span class="xpbar" title="${lv.cur}/${lv.need} EXP"><i style="width:${(lv.pct * 100).toFixed(1)}%"></i></span><small>${lv.cur}/${lv.need} EXP · ทำงานสำเร็จ ${lv.done} ครั้ง</small></div><b>นิสัย:</b> ${esc(r.agent.trait)}</div><button id="pDecor" title="แต่งห้อง">🎨</button><button id="pSwap" title="เปลี่ยนตัวละคร (ตั้งค่า)">⚙️</button>`;
   $('#pSwap').onclick = () => openSettings(r.id);
+  $('#pDecor').onclick = () => window.Decor && Decor.open(r.id);
   if (window.Sched) Sched.paintRoomNote();
   renderEngineRow();
   $('#btnHideRoom').classList.toggle('hidden', !!r.isRoot);
@@ -1036,7 +1037,7 @@ function connectEvents() {
       toast(`⛔ ${ev.from} ติดลิมิต — สลับไปใช้ ${ev.to} ให้อัตโนมัติแล้ว`);
     } else if (ev.type === 'office') {
       state.office = ev.office; window.CHAR_STYLE = ev.office.charStyle || {};
-      applyOfficeName(); state._roomSig = null; loadRooms().then(() => renderSettings());
+      applyOfficeName(); state._roomSig = null; loadRooms().then(() => { renderSettings(); if (window.Decor) Decor.refresh(); });
     } else if (ev.type === 'usage') {
       if (window.onUsageEvent) onUsageEvent(ev);
     } else if (ev.type === 'notify') {
