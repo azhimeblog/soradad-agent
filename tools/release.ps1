@@ -59,8 +59,9 @@ try {
   # 5) สำรองโค้ดไป remote "backup" (ถ้าตั้งไว้ในเครื่องนี้) — พังก็ไม่ถือว่า release พัง
   if ((git remote) -contains 'backup') {
     Write-Host 'สำรองโค้ดไป backup...' -ForegroundColor Cyan
-    git fetch "https://github.com/$REPO.git" "+refs/tags/*:refs/tags/*" 2>&1 | Out-Null
-    git push backup main --tags 2>&1 | Out-Host
+    $ErrorActionPreference = 'Continue' # git พิมพ์ข้อความปกติลง stderr — PowerShell 5.1 + Stop จะนึกว่าพัง
+    git fetch -q "https://github.com/$REPO.git" "+refs/tags/*:refs/tags/*"
+    git push backup main --tags
     if ($LASTEXITCODE -eq 0) { Write-Host "  ✓ backup: $(git remote get-url backup)" -ForegroundColor Green }
     else { Write-Host '  ⚠ สำรองไม่สำเร็จ — release ยังใช้ได้ปกติ ลองใหม่: git push backup main --tags' -ForegroundColor Yellow }
   }
