@@ -15,6 +15,7 @@
     lift0: { arms: ['mid', 'mid'], bar: 'mid' }, lift1: { arms: ['up', 'up'], bar: 'up', dy: -1 },
     drink0: { arms: ['down', 'mug'] }, drink1: { arms: ['down', 'mug2'], eyes: 'closed' },
     squat0: {}, squat1: { dy: 3, squat: 1 },
+    sing0: { arms: ['down', 'mic'], mouth: 'open' }, sing1: { arms: ['up', 'mic'], mouth: 'open', eyes: 'closed', dy: -1 }, sing2: { arms: ['down', 'mic'], eyes: 'happy', dy: 1 },
     talk0: { mouth: 'open' }, talk1: {},
     sweep0: { arms: ['type', 'type'], ay: [0, -1], broom: 0 }, sweep1: { arms: ['type', 'type'], ay: [-1, 0], broom: 3, dy: 1 },
   };
@@ -265,6 +266,7 @@
       else if (m === 'up') R.ball(16.5 + side * 9, B - 9, 2.2, 3.4, s.arms);
       else if (m === 'up2') R.ball(16.5 + side * 10, B - 8, 2.2, 3.4, s.arms);
       else if (m === 'mid') R.ball(16.5 + side * 9, B - 4, 2.4, 2.8, s.arms);
+      else if (m === 'mic') { R.ball(22, B - 4, 2.3, 2.8, s.arms); R.line(22, Y + 6, 24, Y + 9, '#3d3a52'); R.ball(21.5, Y + 5, 2, 2, '#ffc24a'); }
       else if (m === 'mug' || m === 'mug2') {
         const mx = m === 'mug' ? 21 : 19, my = m === 'mug' ? B - 3 : Y + 3;
         R.ball(m === 'mug' ? 22 : 21, m === 'mug' ? B : B - 4, 2.3, 2.8, s.arms);

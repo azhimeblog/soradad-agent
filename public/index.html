@@ -6,13 +6,14 @@
 <title>Office Agent</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&family=Cinzel:wght@600;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Noto+Emoji:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="pixel-ui.css">
 <link rel="stylesheet" href="dark.css">
 <link rel="stylesheet" href="diablo.css">
+<link rel="stylesheet" href="pro.css">
 <script>/* ธีม: จำค่าที่เลือก ถ้ายังไม่เคยเลือกให้ตามระบบ */ (function () { var t = null; try { t = localStorage.getItem('oa-theme'); } catch (e) {} if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = t; })();</script>
-<script>/* สกิน UI */ try { document.documentElement.dataset.ui = localStorage.getItem('oa-ui') === 'diablo' ? 'diablo' : 'pixel'; } catch (e) {}</script>
+<script>/* สกิน UI */ try { document.documentElement.dataset.ui = ['diablo', 'pro'].includes(localStorage.getItem('oa-ui')) ? localStorage.getItem('oa-ui') : 'pixel'; } catch (e) {}</script>
 <script>if (/[?&]wallpaper=1/.test(location.search)) document.documentElement.classList.add('wallpaper');</script>
 </head>
 <body>
@@ -150,6 +151,8 @@
 <script src="chatview.js"></script>
 <script src="actions.js"></script>
 <script src="databackup.js"></script>
+<script src="ktv.js"></script>
+<script src="pro.js"></script>
 <script src="office.js"></script>
 <script src="ui.js"></script>
 <script src="schedule.js"></script>

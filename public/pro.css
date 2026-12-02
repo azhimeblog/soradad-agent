@@ -1,0 +1,151 @@
+/* ================================================================
+   โหมด 💼 จริงจัง — html[data-ui=pro] · โหลดท้ายสุด
+   โครงมาจาก style.css + pixel-ui.css ตรงนี้เปลี่ยนเฉพาะสี ฟอนต์ กรอบ และซ่อนส่วนที่เป็นเกม
+   อีโมจิทั้งหน้าแสดงเป็นไอคอนเส้นสีเดียวด้วยฟอนต์ Noto Emoji (ถ้าออฟไลน์จะกลับเป็นอีโมจิสีปกติ)
+   ================================================================ */
+#proTools,#proBoard,.pfar{display:none}
+html[data-ui=pro]{
+  --ink:#1b2430; --txt:#1b2430; --txt2:#111821; --ink2:#3d4856; --muted:#5d6978; --line:#dce1e8;
+  --paper:#ffffff; --paper2:#f4f6f9; --cream:#f7f8fa; --field:#ffffff; --hover:#eef2f7; --sel:#e3ecf9; --card:#fff;
+  --wood:#1b2430; --wood2:#a3adba; --moss:#233a59; --moss2:#18283f; --pri:#1f5fbf; --pri2:#2a6bcb; --hft-orange:#1f5fbf; --bar:#18283f;
+  --pxf:"IBM Plex Sans Thai","IBM Plex Sans","Noto Emoji","Leelawadee UI","Segoe UI",sans-serif;
+  --fr2:0 0 0 1px var(--line); --fr3:0 0 0 1px var(--line);
+  --lift:0 0 0 1px var(--line),0 12px 32px #18283f26;
+  font-family:var(--pxf); font-variant-emoji:text;
+}
+html[data-ui=pro][data-theme=dark]{
+  --ink:#e8edf3; --txt:#e8edf3; --txt2:#ffffff; --ink2:#c5ced9; --muted:#9aa6b5; --line:#3a4553;
+  --paper:#1f2630; --paper2:#262e39; --cream:#262e39; --field:#171d25; --hover:#2e3845; --sel:#2a3d58; --card:#1f2630;
+  --wood:#e8edf3; --wood2:#5d6a7b; --pri:#3f7fdc; --pri2:#7fb0f5; --hft-orange:#7fb0f5; --bar:#12181f;
+  --lift:0 0 0 1px var(--line),0 12px 32px #0008;
+}
+html[data-ui=pro] body,html[data-ui=pro] :is(button,input,select,textarea),html[data-ui=pro] :is(.mdv,.mdx,.tasks .res,.bres,.convo .m,.files .nm,.cvcol,.cvcomp textarea,.denybox,.pwdlg,#accPop .apdup,.hftlogo,.mhead b,.brand .sub b,.ptitle b,.pill,#toast,#feed h4){font-family:var(--pxf)!important;text-shadow:none!important}
+html[data-ui=pro] body{color:var(--txt);background:var(--paper2)}
+html[data-ui=pro] ::selection{background:#bcd3f5;color:#111821}
+html[data-ui=pro] ::-webkit-scrollbar{width:10px;height:10px}
+html[data-ui=pro] ::-webkit-scrollbar-track{background:transparent;box-shadow:none}
+html[data-ui=pro] ::-webkit-scrollbar-thumb{background:var(--wood2);border-radius:9px!important;box-shadow:none}
+
+/* ปุ่ม + ช่องกรอก */
+html[data-ui=pro] button{background:var(--paper);color:var(--txt);border-radius:6px!important;box-shadow:0 0 0 1px var(--line)!important;transition:background-color .12s}
+html[data-ui=pro] button:hover{background:var(--hover);filter:none}
+html[data-ui=pro] button:active{transform:none;box-shadow:0 0 0 1px var(--pri)!important}
+html[data-ui=pro] :is(button,input,select,textarea,tr,a):focus-visible{outline:2px solid var(--pri)!important;outline-offset:1px}
+html[data-ui=pro] :is(button.primary,#quickbar button[type=submit],#tbSend,.teamTabs button.on,.toktabs button.on,.btnlink){background:#1f5fbf!important;color:#fff!important;font-weight:600;box-shadow:none!important}
+html[data-ui=pro] :is(button.primary,#quickbar button[type=submit],#tbSend):hover{background:#174d9e!important}
+html[data-ui=pro] #quickbar button[type=button]{background:var(--paper)!important;color:var(--txt)!important;font-weight:500}
+html[data-ui=pro] button.danger{background:#c5343b!important;color:#fff!important}
+html[data-ui=pro] button.icon{box-shadow:none!important;background:transparent!important}
+html[data-ui=pro] button.icon:hover{background:var(--hover)!important}
+html[data-ui=pro] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){background:var(--field)!important;color:var(--txt);border-radius:6px!important;box-shadow:0 0 0 1px var(--line)!important}
+html[data-ui=pro] :is(input:not([type=checkbox]):not([type=radio]),select,textarea):focus{box-shadow:0 0 0 2px var(--pri)!important}
+html[data-ui=pro] ::placeholder{color:var(--muted)}
+
+/* แถบบน + แถบสั่งงาน */
+html[data-ui=pro] .topbar{background:var(--bar)!important;box-shadow:none!important}
+html[data-ui=pro] .hftlogo{background:none!important;box-shadow:none;padding:0 4px;font-size:17px}
+html[data-ui=pro] .hftlogo em{color:#ff7a3d}
+html[data-ui=pro] .brand .sub b{font-size:15px;letter-spacing:0}
+html[data-ui=pro] .brand .sub{min-width:0}
+html[data-ui=pro] #rootName{display:block;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-ui=pro] .chip{background:#ffffff14!important;box-shadow:none;border-radius:99px!important;color:#dfe6ef!important}
+html[data-ui=pro] .chip.work.active{background:#1f5fbf!important;color:#fff!important}
+html[data-ui=pro] #chipWaiting:not(:empty){background:#8a5a00!important;color:#fff!important}
+html[data-ui=pro] :is(#chipWorking,#chipWaiting).on{box-shadow:0 0 0 2px #fff;background:#1f5fbf!important;color:#fff!important}
+html[data-ui=pro] .zoom button,html[data-ui=pro] .setbtn,html[data-ui=pro] .setbtn:not(.teambtn),html[data-ui=pro] .accbtn,html[data-ui=pro] #btnTheme{background:#ffffff14!important;color:#eef2f7!important;box-shadow:none!important;font-weight:500}
+html[data-ui=pro] .zoom button:hover{background:#ffffff29!important}
+html[data-ui=pro] .accbtn.limited{background:#b02a31!important;animation:none}
+html[data-ui=pro] #quickbar{background:var(--paper)!important;box-shadow:0 -1px 0 var(--line)}
+
+/* หน้าต่าง + แผง */
+html[data-ui=pro] :is(#panel,.mbox,.sbox,.tbox,#feed,#filterPop,#accPop,.cvbox,.pwdlg,#musicPop,#fileCtx,.usagePop,#mentionPop){background:var(--paper)!important;color:var(--txt);border:0!important;border-radius:10px!important;box-shadow:var(--lift)!important}
+html[data-ui=pro] #panel{animation:none;overflow:hidden}
+html[data-ui=pro] :is(#modal,#settings,#team,#chatView,#addRoomDlg,#decorDlg,#chgDlg,#tokDlg,.schedOverlay){background:#0f172a73!important}
+html[data-ui=pro] :is(.mhead,.tbox .mhead,.cvhead,#accPop .aph,#filterPop .fph){background:var(--paper)!important;color:var(--txt)!important;box-shadow:0 1px 0 var(--line)!important}
+html[data-ui=pro] :is(.mhead,.cvhead,#accPop .aph,#filterPop .fph) .icon{color:var(--txt)!important}
+html[data-ui=pro] .cvhead .cvt small{color:var(--muted)}
+html[data-ui=pro] :is(.mbody,.tbody,.sbody){background:var(--paper)!important}
+html[data-ui=pro] .phead{background:var(--paper);box-shadow:none;padding-bottom:12px}
+html[data-ui=pro] .avatar{background:var(--paper2)!important;box-shadow:none!important;border-radius:10px!important;width:48px;height:48px}
+html[data-ui=pro] .avatar svg{width:44px;height:44px}
+html[data-ui=pro] .tabs{border-bottom:1px solid var(--line)!important;padding:0 10px;gap:0}
+html[data-ui=pro] .tabs button,html[data-ui=pro] .tabs button.on{background:none!important;box-shadow:none!important;border-radius:0!important;top:0;color:var(--muted)!important}
+html[data-ui=pro] .tabs button.on{color:var(--pri2)!important;box-shadow:inset 0 -2px 0 var(--pri2)!important}
+html[data-ui=pro] .badge{box-shadow:none;border-radius:99px!important}
+html[data-ui=pro] :is(.files li,.fpi){border-bottom:1px solid var(--line)}
+html[data-ui=pro] :is(.files li,.fpi,.sr,#feed li):hover{background:var(--hover)!important;box-shadow:none}
+html[data-ui=pro] .new{box-shadow:none;border-radius:4px!important;background:#23945a!important}
+html[data-ui=pro] .sugg button,html[data-ui=pro] .teamTabs button:not(.on){background:var(--paper2)!important;color:var(--txt)!important}
+html[data-ui=pro] :is(.crumbs a,.applink,.wlink,.mdx a,.mdv a,.mdx .mdlink,.mdv .mdlink){color:var(--pri2)!important}
+html[data-ui=pro] :is(.roomMgr h4,.colorBox h4,.dataBox h4,.officeBox label,.bhd){color:var(--txt)!important}
+
+/* การ์ด */
+html[data-ui=pro] :is(.tasks>li,.tcard,.tcmd,.batch,.tedit,.uq,.ytconn,.setInfo,.replyBox,.roomMgr,.officeBox,.colorBox,.dataBox,.aiBox,.notifyBox,.handoff,.ncard,.ucard,.chain,.slist li,.qlist li,.attchip){background:var(--cream)!important;color:var(--txt);border:0!important;border-radius:8px!important;box-shadow:0 0 0 1px var(--line)!important}
+html[data-ui=pro] :is(.tcard,.tcmd){padding:12px 14px}
+html[data-ui=pro] :is(.tasks .res,.bcol,.convo,.tstat,.techeck label,.convo .text,.handoff .hhead){background:var(--field)!important;color:var(--txt);border-radius:6px!important;box-shadow:inset 0 0 0 1px var(--line)}
+html[data-ui=pro] .convo .user,html[data-ui=pro] .cvu .mdx{background:var(--sel)!important;color:var(--txt)!important;box-shadow:none;border-radius:8px!important}
+html[data-ui=pro] .pill{box-shadow:none;border-radius:99px!important}
+html[data-ui=pro] .pill:is(.running,.working){background:#dbe9fb!important;color:#164a94!important}
+html[data-ui=pro] .pill.done{background:#d9f0e3!important;color:#145f39!important}
+html[data-ui=pro] .pill.error{background:#fadedf!important;color:#94232a!important}
+html[data-ui=pro] .pill:is(.waiting,.planwait){background:#fbeccb!important;color:#6f4600!important}
+html[data-ui=pro] .pill.queued{background:#e7e3fa!important;color:#483a9c!important}
+html[data-ui=pro] .pill.idle{background:var(--hover)!important;color:var(--ink2)!important}
+html[data-ui=pro] :is(.log,.mdx pre.code,.mdv pre.code,.runout,.cvtool pre){background:#161c25!important;border-radius:6px!important;box-shadow:none}
+html[data-ui=pro] :is(.uqbar,.ubar .track){background:var(--line)!important;box-shadow:none;border-radius:99px!important}
+html[data-ui=pro] .uqbar span{background:var(--pri)!important}
+html[data-ui=pro] :is(.sr,.picker .pk,.ubar .fill,.chStep,.engb,.usage,.planbox,.denybox,.paircode,.queuenote){border-radius:6px!important}
+html[data-ui=pro] #accPop .api{background:var(--cream)!important;border-radius:8px!important;box-shadow:0 0 0 1px var(--line)}
+html[data-ui=pro] #accPop .api.on{background:var(--sel)!important;box-shadow:0 0 0 1px var(--pri)}
+html[data-ui=pro] #toast{border-radius:8px!important;background:#18283f!important;color:#fff;box-shadow:0 8px 24px #0004}
+
+/* ข้อความยาว (Markdown / แชท) */
+html[data-ui=pro] :is(.mdx,.mdv,.cvcol .mdx,.mdx h1,.mdx h2,.mdx h3,.mdx h4,.mdv h1,.mdv h2,.mdv h3,.mdv h4,.mdv b,.mdx b,.mbody pre){color:var(--txt)}
+html[data-ui=pro] :is(.mdx h1,.mdx h2,.mdv h1,.mdv h2){border-bottom:1px solid var(--line)}
+html[data-ui=pro] :is(.mdx code,.mdv code){background:var(--hover)!important;color:var(--txt);border-radius:4px!important}
+html[data-ui=pro] :is(.mdx pre.code,.mdv pre.code){color:#e8edf3}
+html[data-ui=pro] :is(.mdx pre.code code,.mdv pre.code code){background:none!important;color:inherit}
+html[data-ui=pro] :is(.mdx blockquote,.mdv blockquote){background:var(--paper2)!important;color:var(--ink2);border-left:3px solid var(--wood2)}
+html[data-ui=pro] :is(.mdx th,.mdv th,.mbody th){background:var(--paper2)!important;color:var(--txt)}
+html[data-ui=pro] :is(.mdx th,.mdx td,.mdv th,.mdv td){border-color:var(--line)!important}
+html[data-ui=pro] .mdv tbody tr:nth-child(even){background:var(--cream)}
+html[data-ui=pro] :is(.cvtools,.cvtools>summary,.cvtools[open]){background:var(--paper2)!important;color:var(--ink2);border-radius:6px!important;box-shadow:none}
+html[data-ui=pro] .cvtool .tn{color:var(--pri2)}
+html[data-ui=pro] .cvcompose{background:var(--paper);box-shadow:0 -1px 0 var(--line)}
+
+/* เวที */
+html[data-ui=pro] #stage,html[data-ui=pro][data-scene] #stage{background:#eef1f5}
+html[data-ui=pro][data-theme=dark] #stage,html[data-ui=pro][data-theme=dark][data-scene] #stage{background:#141a22}
+html[data-ui=pro] #office{image-rendering:auto}
+html[data-ui=pro] #office text{font-family:var(--pxf)}
+html[data-ui=pro] #feed h4{color:var(--txt)}
+html[data-ui=pro] #feed li{border-top:1px solid var(--line)}
+html[data-ui=pro] .plabel{cursor:pointer}
+html[data-ui=pro] .plabel:hover rect{stroke:var(--pri)}
+html[data-ui=pro] .prosel{stroke:transparent;stroke-width:2}
+html[data-ui=pro] .room:hover .prosel{stroke:var(--pri2)}
+html[data-ui=pro] .prosel.on{stroke:var(--pri);stroke-width:2.5}
+html[data-ui=pro] #office.far .pfar{display:block;cursor:pointer}
+html[data-ui=pro] #proTools{display:flex;position:absolute;right:16px;top:14px;z-index:3;background:var(--paper);padding:3px;border-radius:8px!important;box-shadow:0 0 0 1px var(--line);cursor:default}
+html[data-ui=pro] #proTools button{margin:0;background:none;box-shadow:none!important;font-size:13px;padding:5px 12px;color:var(--muted)}
+html[data-ui=pro] #proTools button.on{background:var(--sel);color:var(--txt);font-weight:600}
+html[data-ui=pro][data-proview=list] #proBoard{display:block;position:absolute;inset:60px 16px 14px 302px;overflow:auto;z-index:2;background:var(--paper);border-radius:10px!important;box-shadow:0 0 0 1px var(--line);cursor:default}
+html[data-ui=pro][data-proview=list] #office{visibility:hidden}
+html[data-ui=pro] body:has(#panel:not(.hidden)) :is(#proBoard,#proTools){right:484px}
+#proBoard table{width:100%;border-collapse:collapse;font-size:13.5px}
+#proBoard th{position:sticky;top:0;background:var(--paper2);color:var(--muted);font-size:12px;font-weight:600;text-align:left;padding:9px 14px;white-space:nowrap;box-shadow:0 1px 0 var(--line)}
+#proBoard td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+#proBoard td.last{white-space:normal;min-width:180px}
+#proBoard .num{text-align:right;font-variant-numeric:tabular-nums}
+#proBoard tbody tr{cursor:pointer}
+#proBoard tbody tr:hover{background:var(--hover)}
+#proBoard tbody tr.on{background:var(--sel)}
+#proBoard b{font-weight:600}
+#proBoard small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+#proBoard i{display:inline-block;width:8px;height:8px;border-radius:99px!important;margin-right:7px}
+@media (max-width:900px){html[data-ui=pro][data-proview=list] #proBoard{left:10px;right:10px}html[data-ui=pro] body:has(#panel:not(.hidden)) :is(#proBoard,#proTools){right:10px}}
+
+/* ซ่อนส่วนที่เป็นเกม */
+html[data-ui=pro] :is(.hint,#btnScene,#btnMusic,#musicPop,#lvup,.xpfloat,#pProfile,#setInfo,#colorBox,#picker,#picker + p,#styleToggle,.setRooms,.sceneBox:has(#setScene)){display:none!important}
+html.wallpaper #proTools,html.wallpaper #proBoard{display:none!important}
+html.wallpaper[data-ui=pro] #office{visibility:visible!important}

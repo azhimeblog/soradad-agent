@@ -521,6 +521,13 @@ html[data-ui=diablo] #fileCtx{background:#140f0a;box-shadow:0 0 0 1px #000,0 0 0
 .sentfiles .sentlist{font-size:12px;opacity:.85;margin-top:4px}
 #qbModel{max-width:150px}
 html[data-scene=hospital] #stage{background:radial-gradient(1100px 700px at 50% 35%,#e3f4f7 0%,#bfe0e6 55%,#8fbcc6 100%)}
+/* 🎤 KTV */
+html[data-scene=ktv] #stage{background:radial-gradient(1100px 700px at 50% 30%,#4a1a4e 0%,#1f0d2c 50%,#0a0510 100%)}
+.kdisco ellipse{animation:kdisco 9s ease-in-out infinite}
+@keyframes kdisco{0%,100%{transform:translate(0,0);opacity:.35}25%{transform:translate(46px,14px);opacity:1}50%{transform:translate(-18px,30px);opacity:.5}75%{transform:translate(-44px,-8px);opacity:.95}}
+.kbeam{opacity:.1;animation:kbeam 3.6s ease-in-out infinite alternate}
+@keyframes kbeam{to{opacity:.24}}
+@media (prefers-reduced-motion:reduce){.kdisco ellipse,.kbeam{animation:none}}
 html[data-scene=scifi] #stage{background:radial-gradient(1100px 700px at 50% 30%,#2a1250 0%,#120a2e 50%,#04030c 100%)}
 .glowwin.soft{animation:glowSoft 3s ease-in-out infinite alternate}
 @keyframes glowSoft{from{opacity:.1}to{opacity:.22}}

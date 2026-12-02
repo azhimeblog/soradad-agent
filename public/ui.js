@@ -1,14 +1,16 @@
-// ===== สกิน UI: 🎮 พิกเซล (เดิม) / ⚔️ Diablo — จำใน localStorage 'oa-ui' (ค่าเริ่มต้นตั้งใน <head>) =====
+// ===== สกิน UI: 🎮 พิกเซล (เดิม) / 💼 จริงจัง (pro.js) / ⚔️ Diablo — จำใน localStorage 'oa-ui' (ค่าเริ่มต้นตั้งใน <head>) =====
 // โหมด Diablo มีลูกแก้วแดง (งานที่กำลังทำ) · ลูกแก้วน้ำเงิน (งานเสร็จวันนี้) · แถบ EXP รวมทั้งออฟฟิศ
 // ใช้ของจาก app.js: state, $, lvInfo, XP_NEED, render, renderPanelHead
 (function () {
-  const UIS = [{ id: 'pixel', icon: '🎮', name: 'พิกเซล' }, { id: 'diablo', icon: '⚔️', name: 'Diablo' }];
+  const UIS = [{ id: 'pixel', icon: '🎮', name: 'พิกเซล' }, { id: 'pro', icon: '💼', name: 'จริงจัง' }, { id: 'diablo', icon: '⚔️', name: 'Diablo' }];
   const cur = () => document.documentElement.dataset.ui || 'pixel';
   function setUI(id) {
     if (!UIS.some((x) => x.id === id) || id === cur()) return;
     document.documentElement.dataset.ui = id;
     try { localStorage.setItem('oa-ui', id); } catch (e) {}
     buttons(); hud();
+    state.vb = null; // ผังโหมดจริงจังคนละขนาดกับฉากพิกเซล → จัดพอดีจอใหม่
+    if (typeof renderSettings === 'function') renderSettings();
     if (typeof render === 'function') render(); // ป้ายชื่อในฉากเปลี่ยนสีตามสกิน
     if (state.sel !== null && typeof renderPanelHead === 'function') renderPanelHead();
   }
@@ -46,7 +48,7 @@
   }
   const b = $('#btnUI'); if (b) b.onclick = () => { const i = UIS.findIndex((x) => x.id === cur()); setUI(UIS[(i + 1) % UIS.length].id); };
   const s = $('#setUI'); if (s) s.onclick = (e) => { const t = e.target.closest("[data-uiopt]"); if (t) setUI(t.dataset.uiopt); };
-  window.addEventListener('storage', (e) => { if (e.key === 'oa-ui' && e.newValue && e.newValue !== cur()) { document.documentElement.dataset.ui = e.newValue; buttons(); hud(); if (typeof render === 'function') render(); } });
+  window.addEventListener('storage', (e) => { if (e.key === 'oa-ui' && e.newValue && e.newValue !== cur()) { document.documentElement.dataset.ui = e.newValue; buttons(); hud(); state.vb = null; if (typeof render === 'function') render(); } });
   buttons();
   setInterval(hud, 1500); hud();
   window.OfficeUI = { setUI, hud };

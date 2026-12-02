@@ -20,7 +20,7 @@
   }
   function tone(f, t0, dur, type = 'square', vol = 1, slideTo = null) {
     const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type;
+    o.type = document.documentElement.dataset.ui === 'pro' ? 'sine' : type;
     o.frequency.setValueAtTime(f, t0);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0);
@@ -46,6 +46,8 @@
   const last = {};
   function play(name) {
     if (muted || !SOUNDS[name] || document.hidden && name === 'click') return;
+    const pro = document.documentElement.dataset.ui === 'pro';
+    if (pro && ['click', 'talk', 'meow', 'start'].includes(name)) return; // โหมดจริงจัง: เหลือแค่เสียงงานเสร็จ/ติดปัญหา/แจ้งเตือน
     const now = performance.now();
     if (now - (last[name] || 0) < (name === 'click' ? 60 : 350)) return; // กันเสียงซ้อนรัว
     last[name] = now;

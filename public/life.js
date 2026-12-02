@@ -192,6 +192,7 @@ function animOf(sim, now) {
   if (m === 'run') return 'walk' + f(12, 4);
   if (m === 'lift') return 'lift' + f(1.6, 2);
   if (m === 'exercise') return 'squat' + f(1.4, 2);
+  if (m === 'sing') return 'sing' + f(2.4, 3);
   if (m === 'drink') return 'drink' + f(0.7, 2);
   if (m === 'relax') return t % 7 > 5 ? 'rest1' : 'rest0';
   if (m === 'wave') return 'wave' + f(4, 2);

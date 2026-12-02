@@ -9,10 +9,10 @@ const zoneOf = (i, cols) => { const col = i % cols, row = Math.floor(i / cols); 
 const { Raster, sprite, sh, mix, hash, noise, dith } = PIX;
 
 // ---------- ธีมฉาก: 🌲 บ้านไม้กลางป่า / 🏙️ ออฟฟิศมินิมอลใจกลางเมือง (จำใน localStorage 'oa-scene') ----------
-const SCENES = [{ id: 'forest', icon: '🌲', name: 'บ้านไม้กลางป่า' }, { id: 'city', icon: '🏙️', name: 'ออฟฟิศมินิมอลกลางเมือง' }, { id: 'hospital', icon: '🏥', name: 'โรงพยาบาล' }, { id: 'scifi', icon: '🚀', name: 'ไซไฟโลกอนาคต' }];
+const SCENES = [{ id: 'forest', icon: '🌲', name: 'บ้านไม้กลางป่า' }, { id: 'city', icon: '🏙️', name: 'ออฟฟิศมินิมอลกลางเมือง' }, { id: 'hospital', icon: '🏥', name: 'โรงพยาบาล' }, { id: 'scifi', icon: '🚀', name: 'ไซไฟโลกอนาคต' }, { id: 'ktv', icon: '🎤', name: 'ห้อง KTV' }];
 let SCENE = (() => { try { const s = localStorage.getItem('oa-scene'); return SCENES.some((x) => x.id === s) ? s : 'forest'; } catch (e) { return 'forest'; } })();
 document.documentElement.dataset.scene = SCENE;
-// ฉากแบบ "อาคารสมัยใหม่" (เมือง/โรงพยาบาล/ไซไฟ) ใช้ผังและโค้ดวาดชุดเดียวกัน ต่างกันที่จานสี M() และของประกอบฉาก
+// ฉากแบบ "อาคารสมัยใหม่" (เมือง/โรงพยาบาล/ไซไฟ/KTV — จานสี KTV อยู่ใน ktv.js) ใช้ผังและโค้ดวาดชุดเดียวกัน ต่างกันที่จานสี M() และของประกอบฉาก
 const CITY = () => SCENE !== 'forest';
 const MP = {
   city: {
@@ -54,6 +54,7 @@ const MP = {
     brand: '#00e5ff', sub: '#ff7af5', subText: 'NEO-LAB · YEAR 2199', glow: '#7ff3ff', winGlow: '#7ff3ff',
     say: { cafe: ['🧃 เติมพลังงานนาโน', '🍜 ราเมนจากเครื่องสังเคราะห์'], cafe2: ['🛰️ เช็คสัญญาณดาวเทียม', '🤖 คุยกับ AI ผู้ช่วย'], bench: ['🌌 ดูยานบินผ่าน', '📡 อัปโหลดข้อมูล'], pool: ['💠 จ้องสระพลาสมา', '✨ แสงนีออนสวยจัง'], plant: ['🧬 ดูแลพืชเรืองแสง', '🌱 ไบโอแล็บโตดี'], seat: ['🎧 ฟังซินธ์เวฟ', '🔋 ชาร์จแบตตัวเอง'] },
   },
+  ktv: window.KTV_M,
 };
 const M = () => MP[SCENE] || MP.city;
 // สีเฟอร์นิเจอร์ของแต่ละธีม
@@ -86,6 +87,7 @@ const TH = {
     counter: { top: '#0b0f18', L: '#232b40', R: '#1b2232', R2: '#00e5ff', slab: '#2a3350' }, fridge: { top: '#2a3350', L: '#20283e', R: '#181f30', line: '#ff3df0' },
     sofa: ['#2a1638', '#3d2152', '#ff3df0', '#00e5ff', '#8a6bff'], sign: ['#0b0f18', '#00e5ff', '#7ff3ff'],
   },
+  ktv: window.KTV_T,
 };
 const T = () => TH[SCENE];
 function setScene(id) {
@@ -174,7 +176,7 @@ function cityFloorPx(x, y, i, j, ctx) {
     const lit = (c) => (sun && dith(i, j, 0.6) ? sh(c, sun) : c);
     for (const z of zones) if (x > z.x0 && x < z.x1 && y > z.y0 && y < z.y1) {
       const u = x - z.x0, v = y - z.y0, e = Math.min(u, v, z.x1 - z.x0 - u, z.y1 - z.y0 - v);
-      const base = C.neon ? mix(z.pal.rug, '#141a28', 0.82) : mix(z.pal.rug, C.zoneMix, 0.55);
+      const base = C.neon ? mix(z.pal.rug, C.zoneMix, 0.82) : mix(z.pal.rug, C.zoneMix, 0.55);
       if (e < 0.07) return lit(C.neon ? sh(z.pal.c, 0.25) : mix(z.pal.c, C.zoneBorder, 0.45));
       if (C.neon && ((u * 2) % 1 < 0.035 || (v * 2) % 1 < 0.06)) return mix(base, z.pal.c, 0.3);
       if (e > 0.3 && e < 0.36) return lit(mix(base, z.pal.c, 0.35));
@@ -190,9 +192,9 @@ function cityFloorPx(x, y, i, j, ctx) {
     }
     // ไม้โอ๊คอ่อน แผ่นยาว
     const [pr, pl] = C.plank, row = Math.floor(y * pr), fv = y * pr - row, off = C.neon ? 0 : hash(row, 7) * pl, u = (x + off) / pl, board = Math.floor(u);
-    if (fv < 0.07 * pr / 2.2 + 0.02 || u - board < 0.012 * 4 / pl) return C.neon ? (hash(board, row, 9) < 0.3 ? C.flSeam : '#2a3350') : lit(C.flSeam);
+    if (fv < 0.07 * pr / 2.2 + 0.02 || u - board < 0.012 * 4 / pl) return C.neon ? (hash(board, row, 9) < 0.3 ? C.flSeam : C.seam || '#2a3350') : lit(C.flSeam);
     const t = hash(row, board, 3);
-    if (C.neon && hash(i >> 2, j >> 2, 21) < 0.004) return '#00e5ff';
+    if (C.neon && hash(i >> 2, j >> 2, 21) < 0.004) return C.spark || '#00e5ff';
     return lit(t < 0.33 ? C.fl[0] : t < 0.66 ? C.fl[1] : C.fl[2]);
   }
   // นอกอาคาร
@@ -357,6 +359,7 @@ function cityWallPx(u, z, i, j, H, wins, night) {
   const C = M();
   for (const w of wins) if (u > w.a && u < w.b && z > w.z0 && z < w.z1) {
     const e = Math.min(u - w.a, w.b - u, z - w.z0, w.z1 - z);
+    if (SCENE === 'ktv') return e < 0.07 ? C.frame : ktvScreenPx((u - w.a) / (w.b - w.a), (z - w.z0) / (w.z1 - w.z0), Math.round(w.a * 7));
     if (e < 0.05 || Math.abs(u - (w.a + w.b) / 2) < 0.025) return C.frame;
     const c = cityView(u, (z - w.z0) / (w.z1 - w.z0), night);
     return (u * 3 + z * 2) % 1.6 < 0.1 ? sh(c, 0.3) : c;
@@ -364,6 +367,7 @@ function cityWallPx(u, z, i, j, H, wins, night) {
   if (z < 0.16) return C.base; // บัว
   if (C.band && z > 0.88 && z < 0.98) return C.band; // แถบราวจับ (รพ.) / แถบไฟนีออน (ไซไฟ)
   if (C.neon && z > WALL_H - 0.12) return C.band;
+  if (C.quilt) return ktvQuiltPx(u, z, z < 0.9 ? sh(C.wall[0], -0.2) : C.wall[0]);
   if (C.neon && (Math.floor(u * 1.25) !== Math.floor((u + 0.02) * 1.25))) return '#2a3350';
   return hash(i >> 1, j >> 1, 13) < 0.03 ? C.wall[1] : C.wall[0];
 }
@@ -628,6 +632,7 @@ function deskSprite(st, recent) {
     R.box(0.68, 0.72, 1.0, 0.05, 0.84, 0.52, { top: '#b8bbc6', L: '#a7aab6', R: (x, y, z) => (Math.hypot((y - 1.14) * 1.4, z - 1.27) < 0.09 ? lampCol(st) : '#d6d9e2') });
     R.box(0.3, 0.2, 1.0, 0.16, 0.16, 0.16, { top: '#5a3420', L: '#f4ece0', R: '#ddd2c0' }); // แก้วกาแฟ
     for (let k = 0; k < Math.min(recent, 4); k++) R.box(0.2, 1.75, 1.0 + k * 0.04, 0.42, 0.34, 0.03, k % 2 ? '#ffffff' : '#f1efe8', { edge: false });
+    if (SCENE === 'ktv') { const [mx, my] = R.p(0.4, 2.2, 1.02); R.line(mx - 5, my + 1, mx + 2, my - 3, '#c9bcd6'); R.ball(mx + 4, my - 4, 2.6, 2.4, '#ffc24a'); return; } // ไมค์วางบนโต๊ะ
     R.box(0.3, 2.15, 1.0, 0.2, 0.2, 0.16, t.pot);
     const [px, py] = R.p(0.4, 2.25, 1.3); R.ball(px - 2, py, 3, 2.5, '#5fa146'); R.ball(px + 2, py - 2, 3, 2.5, '#77b752');
   });
@@ -922,7 +927,7 @@ function partitions(zx, zy) {
   return out;
 }
 function partSprite(ax, len, c, cap) {
-  const L = +len.toFixed(3), face = SCENE === 'scifi' ? mix(c, '#141a28', 0.6) : mix(c, '#f6f2ea', 0.62);
+  const L = +len.toFixed(3), face = M().neon && CITY() ? mix(c, M().zoneMix, 0.6) : mix(c, '#f6f2ea', 0.62);
   const [dx, dy] = ax === 'x' ? [L, PART_T] : [PART_T, L];
   return W(`part|${ax}|${L}|${c}|${cap}`, E(0, 0, 0, dx, dy, PART_H + 0.07), (R) => {
     R.box(0, 0, 0, dx, dy, PART_H, { top: face, L: sh(face, -0.06), R: sh(face, -0.14) });
@@ -1006,9 +1011,9 @@ function zoneSVG(r, z, idx, objs) {
   });
   // ชั้นหนังสือ — สูงตามจำนวนไฟล์
   const ch = 1.0 + Math.min(r.files, 60) / 60 * 1.4;
-  objs.push([zx + 1.0 + zy + 0.55, put(shelfSprite(ch, idx), zx + 0.3, zy + 0.3), room]);
+  objs.push([zx + 1.0 + zy + 0.55, put(SCENE === 'ktv' ? ktvSpeaker(ch, idx) : shelfSprite(ch, idx), zx + 0.3, zy + 0.3), room]);
   if (r.kind === 'video') objs.push([zx + 5.0 + zy + 0.9, put(studioSprite(), zx + 4.6, zy + 0.5), room]);
-  else objs.push([zx + 5.1 + zy + 0.6, put(plantSprite(idx % 4), zx + 5.1, zy + 0.6), room]);
+  else objs.push([zx + 5.1 + zy + 0.6, put(SCENE === 'ktv' ? ktvTable(idx) : plantSprite(idx % 4), zx + 5.1, zy + 0.6), room]);
   // เก้าอี้ + โต๊ะ
   objs.push([zx + 1.75 + zy + 2.4 - 0.25, put(chairSprite(sh(pal.c, -0.1)), zx + 1.75, zy + 2.4), room]);
   let d = put(deskSprite(st.s, Math.min(r.recent, 4)), zx + 2.25, zy + 1.2);
@@ -1107,7 +1112,7 @@ function cityAmbient(FW, FD, lamps, backWins) {
   const C = M();
   const ph = dayPhase(), night = ph.k === 'night' || ph.k === 'dusk' || !!C.alwaysNight;
   const [ay] = [P(-6, -6)[1]], [bx] = P(FW + 6, -6), [, by] = P(FW + 6, FD + 7), [cx] = P(-6, FD + 7);
-  let g = ph.a ? `<rect class="tint" x="${cx - 60}" y="${ay - 260}" width="${bx - cx + 120}" height="${by - ay + 360}" fill="${ph.tint}" opacity="${ph.a}" pointer-events="none"/>` : '';
+  let g = ph.a ? `<rect class="tint" x="${cx - 60}" y="${ay - 260}" width="${bx - cx + 120}" height="${by - ay + 360}" fill="${ph.tint}" opacity="${ph.a * (C.tint || 1)}" pointer-events="none"/>` : '';
   if (night) {
     for (const w of backWins) g += `<polygon points="${pts([[w.a, 0, w.z0], [w.b, 0, w.z0], [w.b, 0, w.z1], [w.a, 0, w.z1]])}" fill="${C.winGlow}" opacity=".18" class="glowwin soft"/>`;
     for (const l of lamps) { const [lx, ly] = P(l.x + 0.35, l.y - 0.35, 0); g += `<ellipse class="lampglow" cx="${Math.round(lx)}" cy="${Math.round(ly)}" rx="34" ry="17" fill="url(#lampG)" pointer-events="none"/>`; }
@@ -1119,6 +1124,7 @@ function cityAmbient(FW, FD, lamps, backWins) {
 
 // ซูมกล้องไปที่โซนของห้อง (เว้นที่ให้แผงด้านขวาถ้าเปิดอยู่)
 function focusZone(id) {
+  if (PRO.on()) return PRO.focus(id);
   const z = layout.zones[id]; if (!z || !state.vb) return;
   const [cx, cy] = P(z.zx + ZW / 2, z.zy + ZD / 2, 1);
   const box = $('#stage').getBoundingClientRect();
@@ -1131,6 +1137,7 @@ function focusZone(id) {
 
 // ---------- วาดทั้งฉาก ----------
 function render() {
+  if (PRO.on()) return PRO.render(); // โหมด 💼 จริงจัง วาดผังของตัวเอง (pro.js)
   bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   OBJS = [];
   const n = state.rooms.length + 1;
@@ -1174,7 +1181,9 @@ function render() {
     : `<g transform="matrix(0.894 -0.447 0 1 ${Math.round(kx)} ${Math.round(ky)})"><rect x="-8" y="-8" width="16" height="16" fill="#f4ece0" stroke="#4e2f19" stroke-width="2"/><path d="M0,0 V-5 M0,0 H4" stroke="#3a2414" stroke-width="1.5"/></g>`; }
   // วัตถุทั้งหมด → เรียงตามความลึก
   const objs = [];
-  const G = gym(FW, objs), K = kitchen(FD, objs), YO = city ? cityYardObjects(Y, objs) : yardObjects(Y, objs);
+  const ktv = SCENE === 'ktv';
+  const G = ktv ? ktvStage(FW, objs) : gym(FW, objs), K = kitchen(FD, objs), YO = city ? cityYardObjects(Y, objs) : yardObjects(Y, objs);
+  if (ktv) ktvBar(objs);
   let zonesFlat = '';
   rooms.forEach((r, i) => { zonesFlat += zoneSVG(r, layout.zones[r.id], i, objs); });
   zonesFlat += ghostZone(zoneOf(state.rooms.length, cols));
@@ -1188,6 +1197,7 @@ function render() {
   OBJS.sort((a, b) => a.d - b.d);
   svg += `<g id="objs">${OBJS.map((o) => o.svg).join('')}</g>`;
   svg += city ? cityAmbient(FW, FD, F.lamps, backWins) : ambient(FW, FD, Y, backWins);
+  if (ktv) svg += ktvAmbient(FW, FD);
   svg += state.rooms.map((r) => r._sign || '').join('');
   svg += '<g id="bubbles" style="pointer-events:none"></g>';
   layout.sig = cols + '|' + rooms.map((r) => r.id).join('|');
@@ -1210,6 +1220,7 @@ function render() {
 // ---------- MMORPG: +EXP ลอยขึ้นเหนือโต๊ะ · LEVEL UP! ----------
 function onXP(ev) {
   render();
+  if (PRO.on()) return;
   const z = layout.zones[ev.room], r = typeof roomById === 'function' ? roomById(ev.room) : null;
   const g = document.getElementById('bubbles');
   if (z && g) {
