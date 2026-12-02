@@ -62,6 +62,7 @@ function pickKind() {
 
 // เส้นทาง: ออกจากจุดเดิม → ทางเดิน → เลี้ยวที่ทางเดินแนวตั้ง → เข้าจุดใหม่
 function route(from, to) {
+  if (layout.route) return layout.route(from, to); // ฉากที่มีผังทางเดินของตัวเอง (meadow.js)
   const out = [...(from.access || [])];
   const a = out.length ? out[out.length - 1] : { x: from.x, y: from.y };
   const inn = [...(to.access || [])].reverse();

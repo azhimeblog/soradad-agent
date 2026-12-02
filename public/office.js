@@ -9,7 +9,7 @@ const zoneOf = (i, cols) => { const col = i % cols, row = Math.floor(i / cols); 
 const { Raster, sprite, sh, mix, hash, noise, dith } = PIX;
 
 // ---------- ธีมฉาก: 🌲 บ้านไม้กลางป่า / 🏙️ ออฟฟิศมินิมอลใจกลางเมือง (จำใน localStorage 'oa-scene') ----------
-const SCENES = [{ id: 'forest', icon: '🌲', name: 'บ้านไม้กลางป่า' }, { id: 'city', icon: '🏙️', name: 'ออฟฟิศมินิมอลกลางเมือง' }, { id: 'hospital', icon: '🏥', name: 'โรงพยาบาล' }, { id: 'scifi', icon: '🚀', name: 'ไซไฟโลกอนาคต' }];
+const SCENES = [{ id: 'forest', icon: '🌲', name: 'บ้านไม้กลางป่า' }, { id: 'city', icon: '🏙️', name: 'ออฟฟิศมินิมอลกลางเมือง' }, { id: 'hospital', icon: '🏥', name: 'โรงพยาบาล' }, { id: 'scifi', icon: '🚀', name: 'ไซไฟโลกอนาคต' }, { id: 'town', icon: '🏘️', name: 'เมืองเล็กน่ารัก' }, { id: 'meadow', icon: '🌸', name: 'เมืองธรรมชาติ' }];
 let SCENE = (() => { try { const s = localStorage.getItem('oa-scene'); return SCENES.some((x) => x.id === s) ? s : 'forest'; } catch (e) { return 'forest'; } })();
 document.documentElement.dataset.scene = SCENE;
 // ฉากแบบ "อาคารสมัยใหม่" (เมือง/โรงพยาบาล/ไซไฟ) ใช้ผังและโค้ดวาดชุดเดียวกัน ต่างกันที่จานสี M() และของประกอบฉาก
@@ -87,6 +87,8 @@ const TH = {
     sofa: ['#2a1638', '#3d2152', '#ff3df0', '#00e5ff', '#8a6bff'], sign: ['#0b0f18', '#00e5ff', '#7ff3ff'],
   },
 };
+TH.town = { ...TH.city, sign: ['#ffffff', '#8b7cf6', '#2d2842'] };
+TH.meadow = TH.town; // ฉากเมือง (town.js) ใช้ป้ายชื่อโทนพาสเทล
 const T = () => TH[SCENE];
 function setScene(id) {
   if (!SCENES.some((x) => x.id === id) || id === SCENE) return;
@@ -987,6 +989,33 @@ function decorSprite(k, c, seed) {
   return null;
 }
 
+// ป้ายชื่อแผนก 2 บรรทัด (ใช้ทั้งฉากออฟฟิศและฉากเมือง) — sx,sy = จุดกึ่งกลางล่างของป้ายบนจอ
+function roomSign(r, pal, st, sel, sx, sy) {
+  const nChat = state.chats.filter((c) => c.room === r.id && c.state !== 'idle').length;
+  const lv = typeof lvInfo === 'function' ? lvInfo(r.id) : { level: 1, pct: 0 };
+  const lvTxt = `Lv.${lv.level}`;
+  const sign = r.agent.name + (nChat ? ` · 💬 ${nChat}` : '');
+  // บรรทัดบน (ใหญ่): [ทีม] ชื่อแผนก · บรรทัดล่าง: ตัวละคร + เลเวล
+  const dept = (r.isRoot ? '🏠 ' : r.kind === 'video' ? '🎬 ' : '') + (r.name.length > 24 ? r.name.slice(0, 23) + '…' : r.name);
+  const team = r.team ? (r.team.length > 16 ? r.team.slice(0, 15) + '…' : r.team) : '';
+  const tW = team ? Math.ceil(textW(team, 9.5, 700)) + 10 : 0, nW = Math.ceil(textW(dept, 13.5, 700)) + 14;
+  const topW = tW + (tW ? 4 : 0) + nW;
+  const sw = Math.max(Math.round(sign.length * 4.8 + 18 + lvTxt.length * 4.6 + 6), topW);
+  track([sx - sw / 2, sy - 44]); track([sx + sw / 2, sy - 44]);
+  const diablo = document.documentElement.dataset.ui === 'diablo';
+  const [sgBg, sgLine, sgTxt] = diablo ? ['#17120d', '#8a6d3b', '#e6d3a3'] : T().sign;
+  const x0 = Math.round(sx - sw / 2), lvW = lvTxt.length * 4.6 + 4;
+  const tx0 = Math.round(sx - topW / 2), ty = Math.round(sy - 41);
+  const tCol = team ? teamColor(r.team) : pal.c;
+  return `<g class="sign st-${st.s}" data-room="${esc(r.id)}" style="cursor:pointer"><title>${esc(`${r.name}${r.team ? ' · ทีม ' + r.team : ''}\n${r.agent.name} · Lv.${lv.level} ${lv.title || ''} · ${lv.cur || 0}/${lv.need || 100} EXP`)}</title>`
+    + (team ? `<rect x="${tx0}" y="${ty + 2}" width="${tW}" height="18" rx="3" fill="${tCol}"/><text x="${tx0 + tW / 2}" y="${ty + 14.5}" font-size="9.5" font-weight="700" text-anchor="middle" fill="#ffffff">${esc(team)}</text>` : '')
+    + `<rect x="${tx0 + (tW ? tW + 4 : 0)}" y="${ty}" width="${nW}" height="22" rx="3" fill="${sgBg}" stroke="${sel ? HFT.orange : tCol}" stroke-width="2"/><text x="${tx0 + (tW ? tW + 4 : 0) + nW / 2}" y="${ty + 16}" font-size="13.5" font-weight="700" text-anchor="middle" fill="${sgTxt}">${esc(dept)}</text>`
+    + `<rect x="${x0}" y="${Math.round(sy - 18)}" width="${sw}" height="15" fill="${sgBg}" stroke="${sel ? HFT.orange : sgLine}" stroke-width="${sel ? 2 : 1.3}"/>`
+    + `<rect x="${x0 + 2}" y="${Math.round(sy - 16)}" width="${lvW}" height="11" fill="${diablo ? '#5a1010' : '#2f3236'}"/><text x="${x0 + 2 + lvW / 2}" y="${Math.round(sy) - 7.5}" font-size="7.5" font-weight="700" text-anchor="middle" fill="#ffd96b">${lvTxt}</text>`
+    + `<rect x="${Math.round(x0 + lvW + 5)}" y="${Math.round(sy - 13)}" width="5" height="5" fill="${pal.c}" stroke="${sgLine}" stroke-width=".8"/><text x="${Math.round(x0 + lvW + 12 + (sw - lvW - 14) / 2)}" y="${Math.round(sy) - 7}" font-size="8.5" text-anchor="middle" fill="${sgTxt}">${esc(sign)}</text>`
+    + `<rect x="${x0}" y="${Math.round(sy - 3)}" width="${sw}" height="2.5" fill="#1a1410"/><rect class="xpfill" x="${x0}" y="${Math.round(sy - 3)}" width="${(sw * lv.pct).toFixed(1)}" height="2.5" fill="${diablo ? '#c9a24a' : '#7c5cff'}"/></g>`;
+}
+
 // ---------- โซนแผนก ----------
 function zoneSVG(r, z, idx, objs) {
   const { zx, zy } = z, pal = roomPal(r), st = roomStatus(r.id), sel = state.sel === r.id, dec = decorOf(r);
@@ -1018,30 +1047,8 @@ function zoneSVG(r, z, idx, objs) {
   // ที่นอนแมว ทุกโซนคู่
   if (idx % 2 === 0) objs.push([zx + 5.0 + zy + 3.9, put(catBedSprite(pal.c), zx + 5.0, zy + 3.9), room]);
   // ป้ายชื่อเหนือโต๊ะ
-  const [sx, sy] = P(zx + 2.7, zy + 2.3, 3.4);
-  const nChat = state.chats.filter((c) => c.room === r.id && c.state !== 'idle').length;
-  const lv = typeof lvInfo === 'function' ? lvInfo(r.id) : { level: 1, pct: 0 };
-  const lvTxt = `Lv.${lv.level}`;
-  const sign = r.agent.name + (nChat ? ` · 💬 ${nChat}` : '');
-  // บรรทัดบน (ใหญ่): [ทีม] ชื่อแผนก · บรรทัดล่าง: ตัวละคร + เลเวล
-  const dept = (r.isRoot ? '🏠 ' : r.kind === 'video' ? '🎬 ' : '') + (r.name.length > 24 ? r.name.slice(0, 23) + '…' : r.name);
-  const team = r.team ? (r.team.length > 16 ? r.team.slice(0, 15) + '…' : r.team) : '';
-  const tW = team ? Math.ceil(textW(team, 9.5, 700)) + 10 : 0, nW = Math.ceil(textW(dept, 13.5, 700)) + 14;
-  const topW = tW + (tW ? 4 : 0) + nW;
-  const sw = Math.max(Math.round(sign.length * 4.8 + 18 + lvTxt.length * 4.6 + 6), topW);
-  track([sx - sw / 2, sy - 44]); track([sx + sw / 2, sy - 44]);
-  const diablo = document.documentElement.dataset.ui === 'diablo';
-  const [sgBg, sgLine, sgTxt] = diablo ? ['#17120d', '#8a6d3b', '#e6d3a3'] : T().sign;
-  const x0 = Math.round(sx - sw / 2), lvW = lvTxt.length * 4.6 + 4;
-  const tx0 = Math.round(sx - topW / 2), ty = Math.round(sy - 41);
-  const tCol = team ? teamColor(r.team) : pal.c;
-  r._sign = `<g class="sign st-${st.s}" data-room="${esc(r.id)}" style="cursor:pointer"><title>${esc(`${r.name}${r.team ? ' · ทีม ' + r.team : ''}\n${r.agent.name} · Lv.${lv.level} ${lv.title || ''} · ${lv.cur || 0}/${lv.need || 100} EXP`)}</title>`
-    + (team ? `<rect x="${tx0}" y="${ty + 2}" width="${tW}" height="18" rx="3" fill="${tCol}"/><text x="${tx0 + tW / 2}" y="${ty + 14.5}" font-size="9.5" font-weight="700" text-anchor="middle" fill="#ffffff">${esc(team)}</text>` : '')
-    + `<rect x="${tx0 + (tW ? tW + 4 : 0)}" y="${ty}" width="${nW}" height="22" rx="3" fill="${sgBg}" stroke="${sel ? HFT.orange : tCol}" stroke-width="2"/><text x="${tx0 + (tW ? tW + 4 : 0) + nW / 2}" y="${ty + 16}" font-size="13.5" font-weight="700" text-anchor="middle" fill="${sgTxt}">${esc(dept)}</text>`
-    + `<rect x="${x0}" y="${Math.round(sy - 18)}" width="${sw}" height="15" fill="${sgBg}" stroke="${sel ? HFT.orange : sgLine}" stroke-width="${sel ? 2 : 1.3}"/>`
-    + `<rect x="${x0 + 2}" y="${Math.round(sy - 16)}" width="${lvW}" height="11" fill="${diablo ? '#5a1010' : '#2f3236'}"/><text x="${x0 + 2 + lvW / 2}" y="${Math.round(sy) - 7.5}" font-size="7.5" font-weight="700" text-anchor="middle" fill="#ffd96b">${lvTxt}</text>`
-    + `<rect x="${Math.round(x0 + lvW + 5)}" y="${Math.round(sy - 13)}" width="5" height="5" fill="${pal.c}" stroke="${sgLine}" stroke-width=".8"/><text x="${Math.round(x0 + lvW + 12 + (sw - lvW - 14) / 2)}" y="${Math.round(sy) - 7}" font-size="8.5" text-anchor="middle" fill="${sgTxt}">${esc(sign)}</text>`
-    + `<rect x="${x0}" y="${Math.round(sy - 3)}" width="${sw}" height="2.5" fill="#1a1410"/><rect class="xpfill" x="${x0}" y="${Math.round(sy - 3)}" width="${(sw * lv.pct).toFixed(1)}" height="2.5" fill="${diablo ? '#c9a24a' : '#7c5cff'}"/></g>`;
+  z.signAt = P(zx + 2.7, zy + 2.3, 3.4);
+  r._sign = roomSign(r, pal, st, sel, ...z.signAt);
   // จุดที่ตัวละคร/แมวไปได้
   const down = aisleY(z.row + 1);
   z.spots = {
@@ -1133,6 +1140,9 @@ function focusZone(id) {
 function render() {
   bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   OBJS = [];
+  layout.route = null;
+  if (SCENE === 'meadow' && typeof meadowSVG === 'function') return finishRender(meadowSVG()); // ฉากเมืองธรรมชาติ: meadow.js
+  if (SCENE === 'town' && typeof townSVG === 'function') return finishRender(townSVG()); // ฉากเมือง: town.js
   const n = state.rooms.length + 1;
   const cols = Math.max(2, Math.ceil(Math.sqrt(n)));
   const rows = Math.ceil(n / cols);
@@ -1191,6 +1201,9 @@ function render() {
   svg += state.rooms.map((r) => r._sign || '').join('');
   svg += '<g id="bubbles" style="pointer-events:none"></g>';
   layout.sig = cols + '|' + rooms.map((r) => r.id).join('|');
+  finishRender(svg);
+}
+function finishRender(svg) {
   const el = $('#office');
   el.innerHTML = svg;
   if (!state.vb) fit(); else applyVB();
@@ -1213,7 +1226,7 @@ function onXP(ev) {
   const z = layout.zones[ev.room], r = typeof roomById === 'function' ? roomById(ev.room) : null;
   const g = document.getElementById('bubbles');
   if (z && g) {
-    const [x, y] = P(z.zx + 2.7, z.zy + 2.3, 3.4);
+    const [x, y] = z.signAt || P(z.zx + 2.7, z.zy + 2.3, 3.4);
     const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     t.setAttribute('x', Math.round(x)); t.setAttribute('y', Math.round(y) - 26); t.setAttribute('text-anchor', 'middle');
     t.setAttribute('class', 'xpfloat'); t.textContent = `+${ev.gained} EXP`;

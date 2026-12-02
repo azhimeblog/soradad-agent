@@ -6,13 +6,15 @@
 <title>Office Agent</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&family=Cinzel:wght@600;800&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="pixel-ui.css">
 <link rel="stylesheet" href="dark.css">
 <link rel="stylesheet" href="diablo.css">
+<link rel="stylesheet" href="dnd.css">
+<link rel="stylesheet" href="glass.css">
 <script>/* ธีม: จำค่าที่เลือก ถ้ายังไม่เคยเลือกให้ตามระบบ */ (function () { var t = null; try { t = localStorage.getItem('oa-theme'); } catch (e) {} if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = t; })();</script>
-<script>/* สกิน UI */ try { document.documentElement.dataset.ui = localStorage.getItem('oa-ui') === 'diablo' ? 'diablo' : 'pixel'; } catch (e) {}</script>
+<script>/* สกิน UI */ try { var u = localStorage.getItem('oa-ui'); document.documentElement.dataset.ui = ['diablo', 'dnd', 'glass'].indexOf(u) >= 0 ? u : 'pixel'; } catch (e) {}</script>
 <script>if (/[?&]wallpaper=1/.test(location.search)) document.documentElement.classList.add('wallpaper');</script>
 </head>
 <body>
@@ -25,7 +27,7 @@
     <span class="chip" id="chipDone">วันนี้เสร็จ 0 งาน</span>
   </div>
   <div class="zoom">
-    <button id="zoomOut" title="ซูมออก">−</button><button id="zoomFit" title="พอดีจอ">⤢</button><button id="zoomIn" title="ซูมเข้า">+</button><button id="btnScene" title="เปลี่ยนฉาก">🌲</button><button id="btnUI" title="หน้าตา UI">🎮</button><button id="btnSched" title="งานตั้งเวลา และคิวงาน">⏰</button><button id="btnTokens" title="สรุปการใช้ token ต่อแชท / ห้อง / วัน / โมเดล / ไฟล์">🧮</button><button id="btnAcc" class="setbtn accbtn" title="บัญชี Claude ที่ใช้ทำงาน — คลิกเพื่อสลับ">👤 บัญชี</button><button id="btnTeam" class="setbtn teambtn" title="ภาพรวมทีม + สั่งงานหลายแผนก">👥 ทีม</button><button id="btnSettings" class="setbtn" title="ตั้งค่า">⚙️ ตั้งค่า</button>
+    <button id="zoomOut" title="ซูมออก">−</button><button id="zoomFit" title="พอดีจอ">⤢</button><button id="zoomIn" title="ซูมเข้า">+</button><button id="rotL" class="rotbtn" title="หมุนเมืองทวนเข็ม">⟲</button><button id="rotR" class="rotbtn" title="หมุนเมืองตามเข็ม">⟳</button><button id="btnScene" title="เปลี่ยนฉาก">🌲</button><button id="btnUI" title="หน้าตา UI">🎮</button><button id="btnSched" title="งานตั้งเวลา และคิวงาน">⏰</button><button id="btnTokens" title="สรุปการใช้ token ต่อแชท / ห้อง / วัน / โมเดล / ไฟล์">🧮</button><button id="btnAcc" class="setbtn accbtn" title="บัญชี Claude ที่ใช้ทำงาน — คลิกเพื่อสลับ">👤 บัญชี</button><button id="btnTeam" class="setbtn teambtn" title="ภาพรวมทีม + สั่งงานหลายแผนก">👥 ทีม</button><button id="btnSettings" class="setbtn" title="ตั้งค่า">⚙️ ตั้งค่า</button>
   </div>
 </header>
 <aside id="accPop" class="hidden"></aside>
@@ -151,6 +153,8 @@
 <script src="actions.js"></script>
 <script src="databackup.js"></script>
 <script src="office.js"></script>
+<script src="town.js"></script>
+<script src="meadow.js"></script>
 <script src="ui.js"></script>
 <script src="schedule.js"></script>
 <script src="notify-ui.js"></script>
