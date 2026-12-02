@@ -76,3 +76,14 @@ html[data-theme=dark] .wlink{color:#82bfff}
 html[data-theme=dark][data-scene=city] #stage{background:radial-gradient(1100px 700px at 50% 35%,#24304a 0%,#151c2e 55%,#080b14 100%)}
 html[data-theme=dark][data-scene=hospital] #stage{background:radial-gradient(1100px 700px at 50% 35%,#1f3346 0%,#12202f 55%,#070d14 100%)}
 html[data-theme=dark][data-scene=scifi] #stage{background:radial-gradient(1100px 700px at 50% 30%,#2a1250 0%,#120a2e 50%,#04030c 100%)}
+
+/* ฉากเมือง (town.js): ฟ้าพาสเทลกลางวัน / ฟ้ากลางคืน */
+html[data-scene=town] #stage{background:radial-gradient(1100px 700px at 50% 35%,#eaf6fb 0%,#cfe8f3 55%,#b6d6e8 100%)}
+html[data-theme=dark][data-scene=town] #stage{background:radial-gradient(1100px 700px at 50% 35%,#2a3358 0%,#171d38 55%,#0a0d1c 100%)}
+html[data-scene=meadow] #stage{background:radial-gradient(1200px 800px at 50% 35%,#f3f9fc 0%,#d7ecf5 55%,#bcdbeb 100%)}
+html[data-theme=dark][data-scene=meadow] #stage{background:radial-gradient(1100px 700px at 50% 35%,#2a3358 0%,#171d38 55%,#0a0d1c 100%)}
+html:not([data-scene=meadow]) .zoom .rotbtn,html[data-ui=pro] .zoom .rotbtn{display:none}
+.petal{animation:petal 16s linear infinite;transform-box:fill-box}
+@keyframes petal{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:.95}50%{transform:translate(60px,90px) rotate(200deg)}90%{opacity:.9}100%{transform:translate(20px,200px) rotate(400deg);opacity:0}}
+.shimmer{animation:shim 3.2s ease-in-out infinite alternate}
+@keyframes shim{from{opacity:.15}to{opacity:.55}}

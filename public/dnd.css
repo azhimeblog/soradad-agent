@@ -1,0 +1,137 @@
+/* ================================================================
+   D&D UI — โต๊ะเล่นบอร์ดเกม: กระดาษหนังสัตว์เก่า หมึกน้ำตาล กรอบหนัง
+   ตราประทับขี้ผึ้งแดง ทองเหลือง ฟอนต์หัวเรื่องแบบต้นฉบับยุคกลาง
+   เปิดด้วย html[data-ui=dnd] · โหลดหลัง diablo.css
+   เป็นโทนสว่างเสมอ (เหมือน Diablo ที่มืดเสมอ) — ฉากออฟฟิศยังตามธีมสว่าง/มืด
+   ส่วนแรกลบสีที่ dark.css ฝังไว้ เพื่อให้อ่านได้แม้เปิดโหมดมืดอยู่
+   ================================================================ */
+html[data-ui=dnd]{
+  --paper:#f1e2bf; --paper2:#e6d1a2; --cream:#f7ebcc; --line:#b89563; --muted:#7a5f3f; --ink2:#4a3220;
+  --ink:#2b1a0e; --wood:#7a3b1d; --wood2:#a0612f; --moss:#3f5b2e; --pri:#8e1b1b; --pri2:#b3302a;
+  --txt:#3a2614; --txt2:#24150a; --field:#fbf3dc; --hover:#ead6a8; --sel:#e2c58a;
+  --brass:#b0893f; --brass2:#7d5f28; --leather:#5a3521; --leather2:#3d2214; --wax:#9c1c1c;
+  --fr2:0 0 0 1px var(--leather2),0 0 0 2px var(--brass2);
+  --dfont:"Cinzel Decorative","Cinzel","Prompt","Noto Sans Thai",serif;
+  --bfont:"IM Fell English","Prompt","Noto Sans Thai",serif;
+  --pxf:var(--bfont);
+  color-scheme:light;
+}
+/* กระดาษ: ลายเนื้อกระดาษ + ขอบไหม้ */
+html[data-ui=dnd]{--parch:radial-gradient(130% 90% at 50% 40%,#f7ebcc 0%,#eedbb0 55%,#d9bd85 100%),repeating-linear-gradient(17deg,#0000 0 3px,#7a4a1a08 3px 4px)}
+
+/* ---- ลบสีโหมดมืดที่ฝังไว้ ---- */
+html[data-ui=dnd] body{color:var(--txt);background:#2a1a0f;font-family:var(--bfont)}
+html[data-ui=dnd] .muted,html[data-ui=dnd] .files .meta,html[data-ui=dnd] .tasks .sub,html[data-ui=dnd] small{color:var(--muted)}
+html[data-ui=dnd] ::placeholder{color:#9c8060;font-style:italic}
+html[data-ui=dnd] .tasks .res,html[data-ui=dnd] .bcol,html[data-ui=dnd] .convo,html[data-ui=dnd] .tstat,html[data-ui=dnd] .techeck label,html[data-ui=dnd] .handoff{background:#fbf3dc!important;box-shadow:inset 0 0 0 1px var(--line)}
+html[data-ui=dnd] .files li:hover,html[data-ui=dnd] .sr:hover,html[data-ui=dnd] .fpi:hover,html[data-ui=dnd] .picker .pk:hover{background:var(--hover)!important}
+html[data-ui=dnd] .sr.on,html[data-ui=dnd] .picker .pk.cur,html[data-ui=dnd] #accPop .api.on{background:var(--sel)!important}
+html[data-ui=dnd] .convo .text{background:#fffaf0!important;color:var(--txt)}
+html[data-ui=dnd] .uqw{background:#f3dc9a;color:#5a3a06}
+html[data-ui=dnd] .uqdone{background:#d6e6bf;color:#2e4a1a}
+html[data-ui=dnd] .uqbar{background:#dcc597!important}
+html[data-ui=dnd] .mbody pre,html[data-ui=dnd] .mbody table td,html[data-ui=dnd] .nopreview{color:var(--txt)}
+html[data-ui=dnd] .handoff .hhead{background:var(--paper2)}
+html[data-ui=dnd] .profile .say,html[data-ui=dnd] .setInfo .say{color:var(--wax)}
+html[data-ui=dnd] .pill.idle{background:#e3cf9f!important;color:var(--txt)!important}
+
+/* Markdown = เขียนด้วยหมึกบนกระดาษ */
+html[data-ui=dnd] .mdx,html[data-ui=dnd] .mdv,html[data-ui=dnd] .cvcol .mdx{color:var(--txt)}
+html[data-ui=dnd] .mdx h1,html[data-ui=dnd] .mdx h2,html[data-ui=dnd] .mdx h3,html[data-ui=dnd] .mdx h4,
+html[data-ui=dnd] .mdv h1,html[data-ui=dnd] .mdv h2,html[data-ui=dnd] .mdv h3,html[data-ui=dnd] .mdv h4{color:var(--wax);font-family:var(--dfont);letter-spacing:.5px}
+html[data-ui=dnd] .mdx b,html[data-ui=dnd] .mdv b{color:var(--txt2)}
+html[data-ui=dnd] .mdx code,html[data-ui=dnd] .mdv code{background:#ead6a8!important;color:#6b2a10}
+html[data-ui=dnd] .mdx blockquote,html[data-ui=dnd] .mdv blockquote{background:#efdcb0!important;color:var(--ink2);border-left:3px solid var(--wax)!important;font-style:italic}
+html[data-ui=dnd] .mdx th,html[data-ui=dnd] .mdv th{background:var(--leather)!important;color:#f3e2b8!important;font-family:var(--dfont)}
+html[data-ui=dnd] .mdx th,html[data-ui=dnd] .mdx td,html[data-ui=dnd] .mdv th,html[data-ui=dnd] .mdv td{border-color:var(--line)!important}
+html[data-ui=dnd] .mdv tbody tr:nth-child(even){background:#ecdab0}
+html[data-ui=dnd] .mdx a,html[data-ui=dnd] .mdv a,html[data-ui=dnd] .mdx .mdlink,html[data-ui=dnd] .mdv .mdlink{color:#1f4f7a;border-color:#1f4f7a}
+html[data-ui=dnd] .mdv h2,html[data-ui=dnd] .mdx h2{border-color:var(--line)}
+html[data-ui=dnd] .mdbar{background:linear-gradient(var(--paper),var(--paper) 70%,transparent)!important}
+
+/* แชท */
+html[data-ui=dnd] .cvbox{background:var(--paper)}
+html[data-ui=dnd] .cvu .mdx{background:#e9d3a2;color:var(--txt)}
+html[data-ui=dnd] .cvtools{color:var(--muted)}
+html[data-ui=dnd] .cvtools>summary{background:#ead6a8;box-shadow:inset 0 0 0 1px var(--line)}
+html[data-ui=dnd] .cvtools[open]{background:#f3e5c2}
+html[data-ui=dnd] .cvtool .tn{color:#1f4f7a}
+html[data-ui=dnd] .cvcompose{background:transparent}
+
+/* ---- พื้นฐาน ---- */
+html[data-ui=dnd] ::selection{background:var(--wax);color:#fff3d6}
+html[data-ui=dnd] ::-webkit-scrollbar-track{background:#e6d1a2}
+html[data-ui=dnd] ::-webkit-scrollbar-thumb{background:linear-gradient(90deg,var(--leather2),var(--leather),var(--leather2));box-shadow:inset 0 0 0 1px #0006}
+/* โต๊ะไม้รอบฉาก */
+html[data-ui=dnd] #stage{background:radial-gradient(1100px 700px at 50% 40%,#5a3a22 0%,#3a2414 60%,#1e120a 100%),repeating-linear-gradient(90deg,#0000 0 60px,#0002 60px 62px)}
+
+/* ---- แถบบน: สายหนัง หมุดทองเหลือง ---- */
+html[data-ui=dnd] .topbar{background:linear-gradient(#6a4029,#45291a)!important;box-shadow:0 1px 0 #1e110a,0 3px 0 var(--brass2),0 4px 0 #1e110a,0 8px 18px #0008!important;
+  background-image:radial-gradient(circle at 10px 50%,var(--brass) 0 2.5px,#0000 3px),radial-gradient(circle at calc(100% - 10px) 50%,var(--brass) 0 2.5px,#0000 3px),linear-gradient(#6a4029,#45291a)!important}
+html[data-ui=dnd] .hftlogo{background:var(--paper)!important;box-shadow:var(--fr2)!important}
+html[data-ui=dnd] .brand .sub b{font-family:var(--dfont);color:#f7e7bf;letter-spacing:1px;text-shadow:0 2px 0 #0008}
+html[data-ui=dnd] .brand .sub small{color:#d9bf8d}
+html[data-ui=dnd] .chip{background:var(--paper)!important;color:var(--txt)!important;box-shadow:var(--fr2)!important;font-family:var(--bfont);border-radius:2px!important}
+html[data-ui=dnd] .chip.work.active{background:var(--wax)!important;color:#fff0d0!important}
+
+/* ---- ปุ่ม: แผ่นหนังเย็บขอบ ---- */
+html[data-ui=dnd] button{background:linear-gradient(#f5e7c4,#e2c995)!important;color:var(--txt2)!important;font-family:var(--bfont);letter-spacing:.2px;border-radius:3px!important;
+  box-shadow:0 0 0 1px var(--leather2),inset 0 0 0 2px #f9eed3,inset 0 0 0 3px #b8956380,0 2px 0 #3d221466!important;text-shadow:none}
+html[data-ui=dnd] button:hover{background:linear-gradient(#fbf0d4,#ead39f)!important;filter:none;box-shadow:0 0 0 1px var(--leather2),inset 0 0 0 2px #fff6df,inset 0 0 0 3px var(--brass),0 0 10px #b0893f66!important}
+html[data-ui=dnd] button:active{transform:translateY(1px);box-shadow:0 0 0 1px var(--leather2),inset 0 2px 4px #5a352155!important}
+/* ปุ่มหลัก = ตราประทับขี้ผึ้งแดง */
+html[data-ui=dnd] button.primary,html[data-ui=dnd] #quickbar button[type=submit],html[data-ui=dnd] .teambtn,html[data-ui=dnd] #tbSend{background:radial-gradient(120% 140% at 35% 25%,#c63a30 0%,#8e1b1b 55%,#5e0f0f 100%)!important;color:#fff1d2!important;font-family:var(--dfont);font-weight:700;
+  box-shadow:0 0 0 1px #3d0808,inset 0 0 0 2px #d8574a66,inset 0 -3px 0 #0004,0 2px 0 #3d221466!important;text-shadow:0 1px 0 #0007}
+html[data-ui=dnd] button.primary:hover,html[data-ui=dnd] #quickbar button[type=submit]:hover{background:radial-gradient(120% 140% at 35% 25%,#d84a3d 0%,#a32323 55%,#6e1111 100%)!important;box-shadow:0 0 0 1px #3d0808,inset 0 0 0 2px #ffb4a066,0 0 14px #c63a3066!important}
+html[data-ui=dnd] .topbar button{background:linear-gradient(#4f2f1e,#341d11)!important;color:#f3e2b8!important;box-shadow:0 0 0 1px #1e110a,inset 0 0 0 1px #8a5a3a,0 0 0 2px var(--brass2)!important}
+html[data-ui=dnd] .topbar button:hover{background:linear-gradient(#64402a,#432616)!important;box-shadow:0 0 0 1px #1e110a,inset 0 0 0 1px #a8764f,0 0 0 2px var(--brass),0 0 10px #b0893f55!important}
+html[data-ui=dnd] .topbar .teambtn{background:radial-gradient(120% 140% at 35% 25%,#c63a30 0%,#8e1b1b 55%,#5e0f0f 100%)!important}
+html[data-ui=dnd] button.icon,html[data-ui=dnd] .mhead .icon{background:transparent!important;box-shadow:none!important;color:#f3e2b8!important}
+html[data-ui=dnd] button.danger{background:linear-gradient(#a32a22,#6e1111)!important;color:#fff0d0!important}
+html[data-ui=dnd] #btnTheme{background:linear-gradient(#4f2f1e,#341d11)!important;color:var(--brass)!important}
+
+/* ---- ช่องกรอก: กระดาษเขียนได้ ---- */
+html[data-ui=dnd] input:not([type=checkbox]):not([type=radio]),html[data-ui=dnd] select,html[data-ui=dnd] textarea{background:#fffaf0!important;color:var(--txt2)!important;font-family:var(--bfont);border:0!important;border-radius:2px!important;
+  box-shadow:0 0 0 1px var(--line),inset 0 1px 3px #7a4a1a33!important}
+html[data-ui=dnd] input:focus,html[data-ui=dnd] textarea:focus,html[data-ui=dnd] select:focus{outline:none;box-shadow:0 0 0 1px var(--brass2),0 0 0 3px #b0893f44,inset 0 1px 3px #7a4a1a33!important}
+html[data-ui=dnd] input[type=checkbox],html[data-ui=dnd] input[type=radio]{accent-color:var(--wax)}
+
+/* ---- หน้าต่าง/แผง: แผ่นกระดาษบนปกหนัง มุมทองเหลือง ---- */
+html[data-ui=dnd] #panel,html[data-ui=dnd] .mbox,html[data-ui=dnd] .sbox,html[data-ui=dnd] .tbox,html[data-ui=dnd] #feed,html[data-ui=dnd] #filterPop,html[data-ui=dnd] #accPop,html[data-ui=dnd] .cvbox,html[data-ui=dnd] #webView .wvbox{
+  background:var(--parch)!important;color:var(--txt);border-radius:4px!important;
+  box-shadow:inset 0 0 40px #8a5a2a40,0 0 0 1px var(--leather2),0 0 0 5px var(--leather),0 0 0 6px var(--brass2),0 0 0 7px var(--leather2),0 16px 40px #000a!important}
+html[data-ui=dnd] .mbody,html[data-ui=dnd] .tbody,html[data-ui=dnd] .sbody{background:transparent!important}
+html[data-ui=dnd] #modal,html[data-ui=dnd] #settings,html[data-ui=dnd] #team,html[data-ui=dnd] #addRoomDlg,html[data-ui=dnd] #webView{background:#1e120ab3!important;background-image:none!important}
+html[data-ui=dnd] .mhead,html[data-ui=dnd] .tbox .mhead,html[data-ui=dnd] .phead{background:linear-gradient(#6a4029,#45291a)!important;color:#f3e2b8!important;box-shadow:0 1px 0 var(--leather2),0 2px 0 var(--brass2)!important}
+html[data-ui=dnd] .mhead b,html[data-ui=dnd] .ptitle b{font-family:var(--dfont)!important;color:#f7e1a8!important;letter-spacing:1px;text-shadow:0 1px 0 #0008}
+html[data-ui=dnd] .ptitle small{color:#e0c592!important}
+html[data-ui=dnd] .mhead button:not(.icon),html[data-ui=dnd] .phead button:not(.icon){background:linear-gradient(#4f2f1e,#341d11)!important;color:#f3e2b8!important;box-shadow:0 0 0 1px #1e110a,inset 0 0 0 1px #8a5a3a!important}
+html[data-ui=dnd] #feed h4,html[data-ui=dnd] .roomMgr h4,html[data-ui=dnd] .colorBox h4,html[data-ui=dnd] .sceneBox b,html[data-ui=dnd] .bhd,html[data-ui=dnd] .tcmdHead b{font-family:var(--dfont)!important;color:var(--wax)!important;letter-spacing:.5px}
+html[data-ui=dnd] .crumbs a,html[data-ui=dnd] .officeBox label{color:var(--wood)!important}
+html[data-ui=dnd] .profile,html[data-ui=dnd] .roomMgr,html[data-ui=dnd] .officeBox,html[data-ui=dnd] .colorBox,html[data-ui=dnd] .attchip,html[data-ui=dnd] .picker .pk,html[data-ui=dnd] #pProfile{background:#fbf3dc99!important;color:var(--txt);box-shadow:0 0 0 1px var(--line)!important;border-radius:3px!important}
+html[data-ui=dnd] .avatar,html[data-ui=dnd] #pAvatar{background:radial-gradient(#f7ebcc,#d9bd85)!important;box-shadow:0 0 0 2px var(--brass),0 0 0 3px var(--leather2)!important;border-radius:50%!important}
+/* แท็บ = ที่คั่นหนังสือ */
+html[data-ui=dnd] .tabs{border-bottom:2px solid var(--leather)!important}
+html[data-ui=dnd] .tabs button{background:linear-gradient(#e6d1a2,#d4b77d)!important;color:var(--muted)!important;border-radius:4px 4px 0 0!important;box-shadow:0 0 0 1px var(--line)!important}
+html[data-ui=dnd] .tabs button.on{background:linear-gradient(#a32a22,#7a1515)!important;color:#fff0d0!important;box-shadow:0 0 0 1px #4d0c0c!important}
+html[data-ui=dnd] .picker .pk.cur,html[data-ui=dnd] .sr.on{box-shadow:0 0 0 2px var(--wax),0 0 10px #9c1c1c44!important}
+html[data-ui=dnd] .badge{background:var(--wax)!important;color:#fff!important}
+
+/* ---- แถบสั่งงานล่าง: สายหนัง ---- */
+html[data-ui=dnd] #quickbar{background:linear-gradient(#6a4029,#3d2214)!important;box-shadow:0 -1px 0 #1e110a,0 -3px 0 var(--brass2),0 -4px 0 #1e110a,0 -10px 24px #0008!important}
+html[data-ui=dnd] #quickbar button[type=button]{background:linear-gradient(#4f2f1e,#341d11)!important;color:#f3e2b8!important;box-shadow:0 0 0 1px #1e110a,inset 0 0 0 1px #8a5a3a!important}
+html[data-ui=dnd] #toast{background:var(--parch)!important;color:var(--txt2)!important;font-family:var(--bfont);border-radius:3px!important;box-shadow:0 0 0 1px var(--leather2),0 0 0 3px var(--leather),0 6px 20px #000a!important}
+html[data-ui=dnd] .hint{color:#e8cf9c!important;font-family:var(--bfont);font-style:italic;text-shadow:0 1px 0 #000}
+html[data-ui=dnd] .xpbar i,html[data-ui=dnd] .lvrow .lvb{background:linear-gradient(#e9c46a,#b0893f 55%,#7d5f28)!important;color:#2b1a0e!important}
+html[data-ui=dnd] .xpbar{background:#d4b77d;box-shadow:0 0 0 1px var(--brass2)}
+
+/* ---- ลูกเต๋า d20 มุมขวาล่าง (แค่ตกแต่ง — คลิกทอยได้) ---- */
+.dnd20{display:none}
+html[data-ui=dnd] #office .tint{display:none}
+html[data-ui=dnd] .dnd20{display:grid;place-items:center;position:fixed;left:14px;bottom:96px;width:54px;height:54px;z-index:7;cursor:pointer;user-select:none;
+  background:linear-gradient(150deg,#c63a30,#7a1515);clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);filter:drop-shadow(0 3px 4px #000a);
+  font:700 18px/1 "Cinzel",serif;color:#fff1d2;text-shadow:0 1px 0 #0008;transition:transform .5s cubic-bezier(.2,1.6,.5,1)}
+html[data-ui=dnd] .dnd20::before{content:"";position:absolute;inset:0;background:linear-gradient(#fff3,#0000 40%),conic-gradient(from 30deg,#0000 0 60deg,#0002 60deg 120deg,#0000 120deg 240deg,#0001 240deg 300deg,#0000 300deg);clip-path:inherit}
+html[data-ui=dnd] .dnd20.nat20{color:#ffe48a;text-shadow:0 0 8px #ffd23f}
+html[data-ui=dnd] .dnd20.nat1{color:#2b1a0e;text-shadow:none}
+html.wallpaper .dnd20{display:none!important}

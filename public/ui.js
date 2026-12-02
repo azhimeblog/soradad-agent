@@ -1,8 +1,8 @@
-// ===== สกิน UI: 🎮 พิกเซล (เดิม) / 💼 จริงจัง (pro.js) / ⚔️ Diablo — จำใน localStorage 'oa-ui' (ค่าเริ่มต้นตั้งใน <head>) =====
+// ===== สกิน UI: 🎮 พิกเซล (เดิม) / 💼 จริงจัง (pro.js) / ⚔️ Diablo / 🐉 D&D / 🫧 กระจกละมุน — จำใน localStorage 'oa-ui' (ค่าเริ่มต้นตั้งใน <head>) =====
 // โหมด Diablo มีลูกแก้วแดง (งานที่กำลังทำ) · ลูกแก้วน้ำเงิน (งานเสร็จวันนี้) · แถบ EXP รวมทั้งออฟฟิศ
 // ใช้ของจาก app.js: state, $, lvInfo, XP_NEED, render, renderPanelHead
 (function () {
-  const UIS = [{ id: 'pixel', icon: '🎮', name: 'พิกเซล' }, { id: 'pro', icon: '💼', name: 'จริงจัง' }, { id: 'diablo', icon: '⚔️', name: 'Diablo' }];
+  const UIS = [{ id: 'pixel', icon: '🎮', name: 'พิกเซล' }, { id: 'pro', icon: '💼', name: 'จริงจัง' }, { id: 'diablo', icon: '⚔️', name: 'Diablo' }, { id: 'dnd', icon: '🐉', name: 'D&D' }, { id: 'glass', icon: '🫧', name: 'กระจกละมุน' }];
   const cur = () => document.documentElement.dataset.ui || 'pixel';
   function setUI(id) {
     if (!UIS.some((x) => x.id === id) || id === cur()) return;
@@ -19,6 +19,15 @@
     const b = $('#btnUI'); if (b) { b.textContent = c.icon; b.title = `หน้าตา UI: ${c.name} — คลิกเพื่อเปลี่ยนเป็น ${next.name}`; }
     const s = $('#setUI'); if (s) s.innerHTML = UIS.map((x) => `<button data-uiopt="${x.id}" class="${x.id === c.id ? 'primary' : ''}">${x.icon} ${x.name}</button>`).join('');
   }
+  // ---------- ลูกเต๋า d20 (สกิน D&D) — คลิกเพื่อทอย ----------
+  const D = document.createElement('div'); D.className = 'dnd20'; D.textContent = '20'; D.title = 'ทอย d20 🎲';
+  let spin = 0;
+  D.onclick = () => {
+    const n = 1 + Math.floor(Math.random() * 20); spin += 360 + Math.floor(Math.random() * 4) * 90;
+    D.style.transform = `rotate(${spin}deg) scale(1.15)`; D.className = 'dnd20';
+    setTimeout(() => { D.textContent = n; D.style.transform = `rotate(${spin}deg)`; if (n === 20) D.classList.add('nat20'); if (n === 1) D.classList.add('nat1'); }, 250);
+  };
+  document.body.appendChild(D);
   // ---------- HUD แบบ Diablo ----------
   const orb = (side, tip) => {
     const d = document.createElement('div'); d.className = 'dorb ' + side; d.title = tip;

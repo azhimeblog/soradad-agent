@@ -1,0 +1,162 @@
+/* ================================================================
+   GLASS UI — นุ่มละมุน พาสเทลฝันๆ + กระจกขุ่นแบบ iOS (liquid glass)
+   มุมโค้งมน ขอบแสงสะท้อน ปุ่มทรงแคปซูล เบลอพื้นหลังทะลุกระจก
+   เปิดด้วย html[data-ui=glass] · โหลดหลัง diablo.css
+   สว่าง = พาสเทลลาเวนเดอร์/พีช · มืด (data-theme=dark) = กระจกกลางคืนสีครามอมม่วง
+   ================================================================ */
+html[data-ui=glass]{
+  --paper:#ffffffb8; --paper2:#ffffff80; --cream:#ffffffcc; --line:#c9bfe6; --muted:#7d7697; --ink2:#4a4466;
+  --ink:#2d2842; --wood:#7a64c9; --wood2:#a08fe0; --moss:#5fb8a0; --pri:#8b7cf6; --pri2:#f49ac1;
+  --txt:#2d2842; --txt2:#1d1930; --field:#ffffffb0; --hover:#ffffffe0; --sel:#e9e2ff;
+  --g-bg:linear-gradient(135deg,#ffffff9e,#ffffff5c);
+  --g-edge:inset 0 1px 0 #ffffffe6,inset 0 -1px 0 #ffffff59,inset 0 0 0 1px #ffffff8c;
+  --g-shadow:0 10px 30px #6a5a9e2e,0 2px 6px #6a5a9e1f;
+  --g-blur:blur(22px) saturate(180%);
+  --g-accent:linear-gradient(135deg,#a594ff 0%,#f4a3c8 100%);
+  --g-accent-h:linear-gradient(135deg,#b6a7ff 0%,#f8b6d4 100%);
+  --g-font:-apple-system,"SF Pro Display","Inter","Prompt","Noto Sans Thai",sans-serif;
+  --r-lg:22px; --r-md:14px; --r-sm:10px;
+  --pxf:var(--g-font);
+  color-scheme:light;
+}
+html[data-ui=glass][data-theme=dark]{
+  --paper:#1c1a33b8; --paper2:#2a274880; --cream:#2a2748cc; --line:#4a4570; --muted:#a9a3c9; --ink2:#d8d3f5;
+  --ink:#0d0b1a; --wood:#c4b6ff; --wood2:#9d8cf0;
+  --txt:#ece8ff; --txt2:#ffffff; --field:#ffffff12; --hover:#ffffff1f; --sel:#8b7cf633;
+  --g-bg:linear-gradient(135deg,#ffffff1f,#ffffff0a);
+  --g-edge:inset 0 1px 0 #ffffff40,inset 0 -1px 0 #ffffff12,inset 0 0 0 1px #ffffff26;
+  --g-shadow:0 12px 34px #0008,0 2px 6px #0005;
+  color-scheme:dark;
+}
+
+/* ---- พื้นฐาน ---- */
+html[data-ui=glass] body{font-family:var(--g-font);color:var(--txt);background:#e9e4f7;-webkit-font-smoothing:antialiased}
+html[data-ui=glass][data-theme=dark] body{background:#0f0d1f}
+html[data-ui=glass] body,html[data-ui=glass] button,html[data-ui=glass] input,html[data-ui=glass] select,html[data-ui=glass] textarea{font-family:var(--g-font)}
+html[data-ui=glass] ::selection{background:#c8bcff;color:#1d1930}
+html[data-ui=glass] ::-webkit-scrollbar{width:10px;height:10px}
+html[data-ui=glass] ::-webkit-scrollbar-track{background:transparent;box-shadow:none}
+html[data-ui=glass] ::-webkit-scrollbar-thumb{background:#8b7cf659;border-radius:10px!important;border:3px solid transparent;background-clip:content-box;box-shadow:none}
+html[data-ui=glass] .muted,html[data-ui=glass] .files .meta,html[data-ui=glass] .tasks .sub,html[data-ui=glass] small{color:var(--muted)}
+html[data-ui=glass] ::placeholder{color:#9a93b8}
+
+/* ฉากหลัง: ฟ้าพาสเทลมีก้อนแสงลอยช้าๆ */
+html[data-ui=glass] #stage{background:
+  radial-gradient(40% 50% at 15% 20%,#ffc9de 0%,#0000 70%),
+  radial-gradient(45% 55% at 85% 25%,#c9d8ff 0%,#0000 70%),
+  radial-gradient(50% 50% at 60% 90%,#d9c9ff 0%,#0000 70%),
+  linear-gradient(160deg,#f6f1ff 0%,#efe6fb 50%,#fde9f1 100%)!important;background-size:140% 140%!important;animation:gdrift 24s ease-in-out infinite alternate}
+html[data-ui=glass][data-theme=dark] #stage{background:
+  radial-gradient(40% 50% at 15% 20%,#5b2e6e 0%,#0000 70%),
+  radial-gradient(45% 55% at 85% 25%,#24366e 0%,#0000 70%),
+  radial-gradient(50% 50% at 60% 90%,#3b2a6e 0%,#0000 70%),
+  linear-gradient(160deg,#141128 0%,#0f0d1f 60%,#1a1028 100%)!important;background-size:140% 140%!important}
+@keyframes gdrift{from{background-position:0% 0%}to{background-position:100% 100%}}
+
+/* ---- ปุ่ม: แคปซูลกระจก ---- */
+html[data-ui=glass] button{background:var(--g-bg)!important;color:var(--txt)!important;border:0!important;border-radius:999px!important;font-weight:500;letter-spacing:.1px;text-shadow:none;margin:2px 3px;
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);box-shadow:var(--g-edge),0 2px 8px #6a5a9e1f!important;transition:transform .18s cubic-bezier(.3,1.5,.5,1),box-shadow .2s,background .2s}
+html[data-ui=glass] button:hover{background:var(--hover)!important;filter:none;transform:translateY(-1px);box-shadow:var(--g-edge),0 6px 16px #6a5a9e33!important}
+html[data-ui=glass] button:active{transform:scale(.96);box-shadow:var(--g-edge),0 1px 4px #6a5a9e26!important}
+html[data-ui=glass] button:focus-visible{outline:2px solid #a594ff;outline-offset:2px}
+html[data-ui=glass] button.primary,html[data-ui=glass] #quickbar button[type=submit],html[data-ui=glass] .teambtn,html[data-ui=glass] #tbSend{background:var(--g-accent)!important;color:#fff!important;font-weight:600;text-shadow:0 1px 2px #6a4fc94d;
+  box-shadow:inset 0 1px 0 #ffffff80,inset 0 0 0 1px #ffffff40,0 6px 18px #a594ff66!important}
+html[data-ui=glass] button.primary:hover,html[data-ui=glass] #quickbar button[type=submit]:hover,html[data-ui=glass] .teambtn:hover{background:var(--g-accent-h)!important;box-shadow:inset 0 1px 0 #ffffff99,inset 0 0 0 1px #ffffff59,0 8px 24px #f4a3c880!important}
+html[data-ui=glass] button.icon,html[data-ui=glass] .mhead .icon{background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--muted)!important}
+html[data-ui=glass] button.icon:hover{background:#8b7cf61f!important}
+html[data-ui=glass] button.danger{background:linear-gradient(135deg,#ff9aa8,#ff7a95)!important;color:#fff!important}
+html[data-ui=glass] #btnTheme{background:var(--g-bg)!important;color:var(--txt)!important}
+
+/* ---- ช่องกรอก ---- */
+html[data-ui=glass] input:not([type=checkbox]):not([type=radio]),html[data-ui=glass] select,html[data-ui=glass] textarea{background:var(--field)!important;color:var(--txt2)!important;border:0!important;border-radius:var(--r-md)!important;
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);box-shadow:inset 0 1px 3px #6a5a9e1f,inset 0 0 0 1px #ffffff8c!important}
+html[data-ui=glass][data-theme=dark] input:not([type=checkbox]):not([type=radio]),html[data-ui=glass][data-theme=dark] select,html[data-ui=glass][data-theme=dark] textarea{box-shadow:inset 0 1px 3px #0006,inset 0 0 0 1px #ffffff1f!important}
+html[data-ui=glass] input:focus,html[data-ui=glass] textarea:focus,html[data-ui=glass] select:focus{outline:none;box-shadow:inset 0 0 0 1px #a594ff,0 0 0 4px #a594ff33!important}
+html[data-ui=glass] input[type=checkbox],html[data-ui=glass] input[type=radio]{accent-color:#8b7cf6}
+html[data-ui=glass] select option{background:#f6f1ff;color:#2d2842}
+html[data-ui=glass][data-theme=dark] select option{background:#1c1a33;color:#ece8ff}
+
+/* ---- แถบบน: กระจกลอย ---- */
+html[data-ui=glass] .topbar{background:var(--g-bg)!important;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+  box-shadow:inset 0 -1px 0 #ffffff80,0 6px 24px #6a5a9e1f!important;border:0!important}
+html[data-ui=glass][data-theme=dark] .topbar{box-shadow:inset 0 -1px 0 #ffffff1a,0 6px 24px #0006!important}
+html[data-ui=glass] .hftlogo{border-radius:var(--r-sm)!important;box-shadow:var(--g-edge)!important}
+html[data-ui=glass] .brand .sub b{font-weight:700;letter-spacing:-.2px;color:var(--txt2);background:var(--g-accent);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+html[data-ui=glass] .chip{background:var(--g-bg)!important;color:var(--txt)!important;border-radius:999px!important;box-shadow:var(--g-edge)!important;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+html[data-ui=glass] .chip.work.active{background:var(--g-accent)!important;color:#fff!important}
+
+/* ---- หน้าต่าง/แผง: กระจกขุ่นโค้งมน ---- */
+html[data-ui=glass] #panel,html[data-ui=glass] .mbox,html[data-ui=glass] .sbox,html[data-ui=glass] .tbox,html[data-ui=glass] #feed,html[data-ui=glass] #filterPop,html[data-ui=glass] #accPop,html[data-ui=glass] .cvbox,html[data-ui=glass] #webView .wvbox{
+  background:var(--paper)!important;color:var(--txt);border:0!important;border-radius:var(--r-lg)!important;overflow:hidden;
+  -webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);box-shadow:var(--g-edge),var(--g-shadow)!important}
+/* ฟิล์มสีกลางคืนของฉากมีขนาดตายตัว เลยเห็นเป็นกล่องบนพื้นไล่สี — ซ่อนในสกินนี้ */
+html[data-ui=glass] #office .tint{display:none}
+#feedList li{margin:0}
+html[data-ui=glass] #feedList li{margin:0 0 6px;padding:6px 10px}
+html[data-ui=glass] .mbody,html[data-ui=glass] .tbody,html[data-ui=glass] .sbody,html[data-ui=glass] .cvcompose{background:transparent!important}
+html[data-ui=glass] #modal,html[data-ui=glass] #settings,html[data-ui=glass] #team,html[data-ui=glass] #addRoomDlg,html[data-ui=glass] #webView{background:#2d284233!important;background-image:none!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html[data-ui=glass] .mhead,html[data-ui=glass] .tbox .mhead,html[data-ui=glass] .phead{background:transparent!important;color:var(--txt2)!important;box-shadow:inset 0 -1px 0 #8b7cf626!important}
+html[data-ui=glass] .mhead b,html[data-ui=glass] .ptitle b{font-weight:700!important;letter-spacing:-.2px;color:var(--txt2)!important}
+html[data-ui=glass] #feed h4,html[data-ui=glass] .roomMgr h4,html[data-ui=glass] .colorBox h4,html[data-ui=glass] .sceneBox b,html[data-ui=glass] .bhd,html[data-ui=glass] .tcmdHead b{color:var(--wood)!important;font-weight:700}
+html[data-ui=glass] .crumbs a,html[data-ui=glass] .officeBox label{color:var(--wood)!important}
+html[data-ui=glass] .profile,html[data-ui=glass] .roomMgr,html[data-ui=glass] .officeBox,html[data-ui=glass] .colorBox,html[data-ui=glass] .attchip,html[data-ui=glass] .picker .pk,html[data-ui=glass] #pProfile,
+html[data-ui=glass] .sceneBox,html[data-ui=glass] .aiBox,html[data-ui=glass] .notifyBox,html[data-ui=glass] .setInfo,html[data-ui=glass] .dataBox{background:var(--paper2)!important;color:var(--txt);border-radius:var(--r-md)!important;box-shadow:var(--g-edge)!important}
+html[data-ui=glass] .avatar,html[data-ui=glass] #pAvatar{background:var(--g-accent)!important;border-radius:50%!important;box-shadow:0 0 0 3px #ffffffb3,0 4px 12px #a594ff55!important}
+
+/* เนื้อหาที่เคยมีพื้นทึบ */
+html[data-ui=glass] .tasks .res,html[data-ui=glass] .bcol,html[data-ui=glass] .convo,html[data-ui=glass] .tstat,html[data-ui=glass] .techeck label,html[data-ui=glass] .handoff,
+html[data-ui=glass] .tasks li,html[data-ui=glass] .files li,html[data-ui=glass] #feedList li{background:var(--paper2)!important;border-radius:var(--r-md)!important;box-shadow:var(--g-edge)!important;border:0!important}
+html[data-ui=glass] .files li:hover,html[data-ui=glass] .sr:hover,html[data-ui=glass] .fpi:hover,html[data-ui=glass] .picker .pk:hover{background:var(--hover)!important}
+html[data-ui=glass] .sr.on,html[data-ui=glass] .picker .pk.cur,html[data-ui=glass] #accPop .api.on{background:var(--sel)!important;box-shadow:inset 0 0 0 1.5px #a594ff!important}
+html[data-ui=glass] .convo .text{background:var(--field)!important;color:var(--txt);border-radius:var(--r-md)!important}
+html[data-ui=glass] .handoff .hhead{background:transparent}
+html[data-ui=glass] .uqw{background:#fff1c9;color:#7a5a06;border-radius:999px!important}
+html[data-ui=glass] .uqdone{background:#d6f5e8;color:#1f6a4a;border-radius:999px!important}
+html[data-ui=glass] .uqbar{background:#8b7cf626!important;border-radius:999px!important}
+html[data-ui=glass] .pill,html[data-ui=glass] .badge{border-radius:999px!important}
+html[data-ui=glass] .pill.idle{background:#8b7cf626!important;color:var(--txt)!important}
+html[data-ui=glass] .badge{background:var(--g-accent)!important;color:#fff!important}
+html[data-ui=glass] .profile .say,html[data-ui=glass] .setInfo .say{color:#d6619a}
+html[data-ui=glass] .mbody pre,html[data-ui=glass] .mbody table td,html[data-ui=glass] .nopreview{color:var(--txt)}
+
+/* แท็บ = segmented control แบบ iOS */
+html[data-ui=glass] .tabs{border:0!important;background:#8b7cf61a;border-radius:999px!important;padding:3px;margin:8px 10px;gap:2px;box-shadow:inset 0 1px 2px #6a5a9e1f}
+html[data-ui=glass] .tabs button{background:transparent!important;color:var(--muted)!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;margin:0}
+html[data-ui=glass] .tabs button.on{background:#ffffffe6!important;color:var(--txt2)!important;font-weight:600;box-shadow:0 2px 8px #6a5a9e2e,inset 0 0 0 .5px #0000000d!important}
+html[data-ui=glass][data-theme=dark] .tabs button.on{background:#ffffff26!important}
+
+/* Markdown */
+html[data-ui=glass] .mdx,html[data-ui=glass] .mdv,html[data-ui=glass] .cvcol .mdx{color:var(--txt)}
+html[data-ui=glass] .mdx h1,html[data-ui=glass] .mdx h2,html[data-ui=glass] .mdx h3,html[data-ui=glass] .mdx h4,
+html[data-ui=glass] .mdv h1,html[data-ui=glass] .mdv h2,html[data-ui=glass] .mdv h3,html[data-ui=glass] .mdv h4,html[data-ui=glass] .mdx b,html[data-ui=glass] .mdv b{color:var(--txt2)}
+html[data-ui=glass] .mdx code,html[data-ui=glass] .mdv code{background:#8b7cf61f!important;color:#6a4fc9;border-radius:6px!important}
+html[data-ui=glass][data-theme=dark] .mdx code,html[data-ui=glass][data-theme=dark] .mdv code{color:#c4b6ff}
+html[data-ui=glass] .mdx pre,html[data-ui=glass] .mdv pre{border-radius:var(--r-md)!important}
+html[data-ui=glass] .mdx blockquote,html[data-ui=glass] .mdv blockquote{background:#f4a3c81f!important;color:var(--ink2);border-radius:var(--r-sm)!important}
+html[data-ui=glass] .mdx th,html[data-ui=glass] .mdv th{background:#8b7cf61f!important;color:var(--txt2)}
+html[data-ui=glass] .mdx th,html[data-ui=glass] .mdx td,html[data-ui=glass] .mdv th,html[data-ui=glass] .mdv td{border-color:#8b7cf633!important}
+html[data-ui=glass] .mdv tbody tr:nth-child(even){background:#8b7cf60d}
+html[data-ui=glass] .mdx a,html[data-ui=glass] .mdv a,html[data-ui=glass] .mdx .mdlink,html[data-ui=glass] .mdv .mdlink{color:#7a64e0;border-color:#7a64e0}
+html[data-ui=glass][data-theme=dark] .mdx a,html[data-ui=glass][data-theme=dark] .mdv a{color:#b6a7ff;border-color:#b6a7ff}
+html[data-ui=glass] .mdv h2,html[data-ui=glass] .mdx h2{border-color:#8b7cf633}
+html[data-ui=glass] .mdbar{background:transparent!important}
+
+/* แชท */
+html[data-ui=glass] .cvu .mdx{background:var(--g-accent);color:#fff;border-radius:18px 18px 4px 18px!important}
+html[data-ui=glass] .cvtools{color:var(--muted)}
+html[data-ui=glass] .cvtools>summary{background:var(--paper2);border-radius:999px!important;box-shadow:var(--g-edge)}
+html[data-ui=glass] .cvtools[open]{background:var(--paper2);border-radius:var(--r-md)!important}
+html[data-ui=glass] .cvtool .tn{color:#7a64e0}
+
+/* ---- แถบสั่งงานล่าง: dock ลอยแบบ iOS ---- */
+html[data-ui=glass] #quickbar{background:var(--g-bg)!important;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+  margin:0 14px 12px;border-radius:24px!important;box-shadow:var(--g-edge),0 12px 32px #6a5a9e33!important;border:0!important}
+html[data-ui=glass][data-theme=dark] #quickbar{box-shadow:var(--g-edge),0 12px 32px #0008!important}
+html[data-ui=glass] #toast{background:var(--paper)!important;color:var(--txt2)!important;border-radius:999px!important;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);box-shadow:var(--g-edge),var(--g-shadow)!important}
+html[data-ui=glass] .hint{color:var(--muted)!important;text-shadow:none;background:var(--g-bg);padding:4px 12px;border-radius:999px!important;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);box-shadow:var(--g-edge)}
+html[data-ui=glass] .xpbar,html[data-ui=glass] .xpbar i,html[data-ui=glass] .lvrow .lvb{border-radius:999px!important}
+html[data-ui=glass] .xpbar i,html[data-ui=glass] .lvrow .lvb{background:var(--g-accent)!important;color:#fff!important}
+html[data-ui=glass] .xpbar{background:#8b7cf626;box-shadow:none}
+html[data-ui=glass] .skins .sw{border-radius:50%!important;box-shadow:0 0 0 2px #fff,0 2px 6px #6a5a9e33!important}
+
+@media (prefers-reduced-motion:reduce){html[data-ui=glass] #stage{animation:none}html[data-ui=glass] button{transition:none}}
