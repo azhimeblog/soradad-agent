@@ -756,3 +756,24 @@ html[data-ui=pro] #portsDlg{background:#0f172a73}
 .ptable tr.ps-late td:first-child{box-shadow:inset 3px 0 #e0a21a}
 .ptable a{color:inherit}
 .ptag{font-style:normal;font-size:10.5px;border:1px solid var(--line);border-radius:6px;padding:0 5px;color:#6b6880}
+
+/* แผงพอร์ตบนจอ (บนสุดของ #feed) */
+#portsBox:empty{display:none}
+#portsBox{margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed var(--line)}
+#portsBox .pbHead{display:flex;align-items:baseline;gap:6px;cursor:pointer;margin:0 0 4px;user-select:none}
+#portsBox .pbHead span{flex:1}
+#portsBox .pbHead small{font-size:11.5px;font-weight:400;opacity:.9;white-space:nowrap}
+#portsBox .pbHead i{font-style:normal;opacity:.6}
+#portsBox .pbList{list-style:none;margin:0;padding:0}
+#portsBox .pbList li{display:flex;align-items:center;gap:6px;padding:3px 0;border-top:0;cursor:pointer;font-variant-numeric:tabular-nums}
+#portsBox .pbList li.demo{opacity:.6}
+#portsBox .pbSt{flex-shrink:0;font-size:11px}
+#portsBox .pbName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#portsBox .pbName i{font-style:normal;font-size:10px;opacity:.75}
+#portsBox .pbNum{white-space:nowrap}
+#portsBox .pbDD{width:58px;text-align:right;font-size:11px;opacity:.8;white-space:nowrap}
+#portsBox .pbDown{font-size:11px;color:#c0392b;white-space:nowrap}
+#portsBox .pbErr{font-size:11.5px;color:#b9770e;cursor:pointer;margin-bottom:4px}
+#portsBox .pos{color:#1d8a4e}#portsBox .neg{color:#c0392b}
+html[data-theme=dark] #portsBox .pos,html[data-ui=diablo] #portsBox .pos,html[data-ui=dnd] #portsBox .pos{color:#4cc47a}
+html[data-theme=dark] #portsBox .neg,html[data-ui=diablo] #portsBox .neg,html[data-ui=dnd] #portsBox .neg,html[data-theme=dark] #portsBox .pbDown{color:#ff7a6b}

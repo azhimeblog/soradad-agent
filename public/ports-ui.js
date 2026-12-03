@@ -25,6 +25,33 @@
     b.title = `พอร์ต SORADAD — วันนี้ ${usd(s.today_usd, true)}${bad ? ` · ${bad} พอร์ตออฟไลน์/error` : ''} · Equity ${usd(s.equity_usd)} · เดือนนี้ ${usd(s.month_usd, true)}${P.error ? '\n⚠️ ' + P.error : ''}\nคลิกดูทุกพอร์ต`;
   }
 
+  // ---------- แผงพอร์ตบนจอ (บนสุดของกล่อง "กิจกรรมล่าสุด") — ทุกพอร์ต 1 บรรทัด · ย่อได้ (จำใน localStorage) ----------
+  let folded = false; try { folded = localStorage.getItem('oa-ports-fold') === '1'; } catch (e) {}
+  function panel() {
+    const box = $('#portsBox'); if (!box) return;
+    if (!P || !P.hasKey) { box.innerHTML = ''; return; }
+    const f = P.feed, s = f && f.summary;
+    const bad = s ? (s.offline || 0) + (s.error || 0) : 0;
+    const head = `<h4 class="pbHead" title="คลิกเพื่อ${folded ? 'แสดง' : 'ย่อ'}รายการพอร์ต"><span title="พอร์ต MT5 จาก SORADAD">💹 พอร์ต</span><small>${s ? `วันนี้ <b class="${pn(s.today_usd)}">${usd(s.today_usd, true)}</b> · ${bad ? `🔴 ${bad}` : '🟢'} ${s.online}/${s.ports}` : P.error ? '⚠️' : '…'}</small><i>${folded ? '▸' : '▾'}</i></h4>`;
+    if (folded || !f) { box.innerHTML = head + (!f && !folded && P.error ? `<div class="pbErr">⚠️ ${esc(P.error)}</div>` : ''); return; }
+    const order = { error: 0, offline: 1, late: 2, waiting: 3, online: 4 };
+    const ports = [...f.ports].sort((a, b) => (a.kind === 'demo') - (b.kind === 'demo') || (order[a.status] ?? 5) - (order[b.status] ?? 5));
+    box.innerHTML = head + (P.error ? `<div class="pbErr">⚠️ ${esc(P.error)}</div>` : '') + '<ul class="pbList">' + ports.map((p) => {
+      const [ic, lb] = st(p.status), k = p.to_usd || 1, down = p.status === 'offline' || p.status === 'error' || p.status === 'waiting';
+      const tip = [`${p.name || p.ea}${p.kind === 'demo' ? ' (เดโม)' : ''} — ${lb}${p.status_message ? ': ' + p.status_message : ''}`,
+        [p.ea, p.symbol, p.broker].filter(Boolean).join(' · '),
+        `Balance ${money(p.balance, p.currency)} · Equity ${money(p.equity, p.currency)}`,
+        `วันนี้ ${money(p.today, p.currency, true)} · เดือนนี้ ${money(p.month, p.currency, true)}`,
+        p.paused ? '⏸️ หยุดเปิดไม้ใหม่' : ''].filter(Boolean).join('\n');
+      return `<li class="${p.kind === 'demo' ? 'demo' : ''}" title="${esc(tip)}"><span class="pbSt" aria-label="${esc(lb)}">${ic}</span><span class="pbName">${esc(p.name || p.ea || '-')}${p.kind === 'demo' ? ' <i>เดโม</i>' : ''}${p.paused ? ' ⏸️' : ''}</span>`
+        + (down ? `<span class="pbDown">${esc(lb)}</span>` : `<b class="pbNum ${pn(p.today)}">${p.today == null ? '–' : usd(p.today * k, true)}</b><span class="pbDD ${p.dd_pct >= 10 ? 'neg' : ''}">DD ${p.dd_pct == null ? '–' : num(p.dd_pct, 1) + '%'}</span>`) + '</li>';
+    }).join('') + '</ul>';
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#portsBox .pbHead')) { folded = !folded; try { localStorage.setItem('oa-ports-fold', folded ? '1' : '0'); } catch (x) {} panel(); return; }
+    if (e.target.closest('#portsBox li, #portsBox .pbErr')) open();
+  });
+
   // ---------- หน้าต่างพอร์ต ----------
   function dlg() {
     let d = document.getElementById('portsDlg'); if (d) return d;
@@ -109,7 +136,7 @@
   }
 
   // ---------- ข้อมูล ----------
-  function paint() { chip(); paintSettings(); paintDlg(); }
+  function paint() { chip(); panel(); paintSettings(); paintDlg(); }
   async function load() { try { P = await api('/api/ports'); paint(); } catch (e) {} }
   async function setKey(key) {
     testMsg = { ok: true, msg: key ? 'กำลังทดสอบ…' : '' }; if (document.activeElement) document.activeElement.blur(); paintSettings();
@@ -126,5 +153,5 @@
   window.PortsUI = { load, open };
   const sb = $('#btnSettings'); if (sb) sb.addEventListener('click', () => setTimeout(load, 60));
   load();
-  setInterval(() => { chip(); paintDlg(); }, 60e3); // "อัปเดต x นาทีที่แล้ว"
+  setInterval(() => { chip(); panel(); paintDlg(); }, 60e3); // "อัปเดต x นาทีที่แล้ว"
 })();
