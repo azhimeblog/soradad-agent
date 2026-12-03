@@ -113,12 +113,12 @@
   async function load() { try { P = await api('/api/ports'); paint(); } catch (e) {} }
   async function setKey(key) {
     testMsg = { ok: true, msg: key ? 'กำลังทดสอบ…' : '' }; if (document.activeElement) document.activeElement.blur(); paintSettings();
-    try { const r = await api('/api/ports', { body: { key } }); draft = ''; testMsg = r.result; P = r; delete P.result; paint(); toast(key ? (r.result.ok ? 'บันทึก key แล้ว — ดูพอร์ตได้ที่ปุ่ม 💹 แถบบน' : 'บันทึก key แล้ว แต่ยังดึงข้อมูลไม่ได้') : 'ลบ key แล้ว'); }
+    try { const { result: res, ...info } = await api('/api/ports', { body: { key } }); draft = ''; testMsg = res; P = info; paint(); toast(key ? (res && res.ok ? 'บันทึก key แล้ว — ดูพอร์ตได้ที่ปุ่ม 💹 แถบบน' : 'บันทึก key แล้ว แต่ยังดึงข้อมูลไม่ได้') : 'ลบ key แล้ว'); }
     catch (e) { testMsg = { ok: false, msg: 'บันทึกไม่ได้: ' + e.message }; paintSettings(); }
   }
   async function test(quiet) {
     if (!quiet) { testMsg = { ok: true, msg: 'กำลังทดสอบ…' }; paintSettings(); }
-    try { const r = await api('/api/ports/test', { body: {} }); if (!quiet) testMsg = r.result; P = r; delete P.result; paint(); if (quiet && !r.result.ok) toast(r.result.msg); }
+    try { const { result: res, ...info } = await api('/api/ports/test', { body: {} }); if (!quiet) testMsg = res; P = info; paint(); if (quiet && res && !res.ok) toast(res.msg); }
     catch (e) { if (!quiet) { testMsg = { ok: false, msg: e.message }; paintSettings(); } }
   }
   document.addEventListener('click', (e) => { if (e.target.closest('#chipPorts')) open(); });
