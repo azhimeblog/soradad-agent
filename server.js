@@ -807,6 +807,7 @@ function awardXP(t, quiet) {
 }
 if (!XPS.seeded) { for (const t of tasks) awardXP(t, true); XPS.seeded = true; saveXP(); save(); }
 var USAGE = null; // ลิมิตการใช้งานของแต่ละ AI (usage.js)
+var PORTS = null; // พอร์ต MT5 จาก SORADAD (ports.js)
 var NOTIFY = null; // Discord / Telegram (สร้างตอนเปิดเซิร์ฟเวอร์ — ดูท้ายไฟล์)
 function update(t) {
   if (t.status !== 'running' && t.status !== 'queued' && t.endedAt && CHG.active(t.id)) { try { CHG.end(t); } catch {} } // จบงาน → สรุปไฟล์ที่แก้
@@ -1823,6 +1824,9 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/tokens/status') return send(res, 200, TOK.status());
     if (p === '/api/tokens/rescan' && req.method === 'POST') { TOK.rescan().catch(() => {}); return send(res, 200, TOK.status()); }
     if (p === '/api/usage' && req.method === 'GET') return send(res, 200, USAGE.get());
+    if (p === '/api/ports' && req.method === 'GET') return send(res, 200, PORTS.publicInfo());
+    if (p === '/api/ports' && req.method === 'POST') { const b = await readBody(req); let r; try { r = await PORTS.setKey(b.key); } catch (e) { return send(res, 400, { error: e.message }); } return send(res, 200, { ...PORTS.publicInfo(), result: r }); }
+    if (p === '/api/ports/test' && req.method === 'POST') { const r = await PORTS.test(); return send(res, 200, { ...PORTS.publicInfo(), result: r }); }
     if (p === '/api/usage/check' && req.method === 'POST') { const ok = await USAGE.checkClaude(); return send(res, ok ? 200 : 502, ok ? USAGE.get() : { error: 'เช็คลิมิต Claude ไม่ได้ (ล็อกอินหมดอายุ หรือ claude ไม่ตอบ)' }); }
     if (p === '/api/usage/renew' && req.method === 'POST') { const b = await readBody(req); return send(res, 200, USAGE.setRenew(String(b.engine || ''), String(b.date || ''), b.cycle)); }
     if (p === '/api/models' && req.method === 'GET') { const e = url.searchParams.get('engine'); return send(res, 200, ENGINES[e] ? await listModels(e) : []); }
@@ -2013,6 +2017,7 @@ server.listen(PORT, '127.0.0.1', () => {
 });
 // Discord / Telegram: แจ้งเตือน + สั่งงานจากแชท
 USAGE = require('./usage.js')({ DATA_DIR, broadcast, accActive, accEnv, engLimit });
+PORTS = require('./ports.js')({ broadcast });
 NOTIFY = require('./notify.js')({
   DATA_DIR, tasks: () => tasks, startTask, planAction, chainAction, update, publicTask, queueInfo: queuePublic, replyChat,
   rooms: () => rooms(),

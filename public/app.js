@@ -1048,6 +1048,8 @@ function connectEvents() {
       applyOfficeName(); state._roomSig = null; loadRooms().then(() => { renderSettings(); if (window.Decor) Decor.refresh(); });
     } else if (ev.type === 'usage') {
       if (window.onUsageEvent) onUsageEvent(ev);
+    } else if (ev.type === 'ports') {
+      if (window.onPortsEvent) onPortsEvent(ev);
     } else if (ev.type === 'notify') {
       if (window.onNotifyEvent) onNotifyEvent(ev);
     } else if (ev.type === 'chains') {

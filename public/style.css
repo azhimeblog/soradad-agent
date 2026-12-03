@@ -719,3 +719,40 @@ html[data-ui=diablo] .usagePop{background:#0f0b08;border-color:#6b5434;color:#e8
 .toktip{background:#ffb34733;border-radius:8px;padding:6px 10px;font-size:12.5px;margin-top:10px}
 .tokwait{padding:30px;text-align:center}
 @media (max-width:760px){.tokcards{grid-template-columns:repeat(2,1fr)}}
+
+/* ===== 💹 พอร์ต SORADAD (ports-ui.js) ===== */
+.portsChip{cursor:pointer;font:inherit;font-size:13px;color:inherit;flex-shrink:0;font-variant-numeric:tabular-nums}
+.chips .chip.portsChip:not(.hidden){display:inline-block}
+.portsChip.hidden{display:none}
+.portsChip.bad{border-color:#e0675a!important}
+#portsDlg{position:fixed;inset:0;background:#2d2a4366;display:grid;place-items:center;z-index:12}
+#portsDlg.hidden{display:none}
+html[data-ui=pro] #portsDlg{background:#0f172a73}
+#portsDlg .portsbox{width:min(1100px,96vw);height:min(88vh,920px);color:#2d2a43}
+#portsDlg .mhead b{flex:1}
+#portsDlg .pbody{flex:1;overflow:auto;padding:12px 14px;font-size:13px}
+#portsDlg .pos{color:#1d8a4e}#portsDlg .neg{color:#c0392b}
+#portsDlg .pwarn{background:#fff4e5;border:1px solid #ffd59a;border-radius:10px;padding:8px 10px;margin-bottom:10px}
+.ptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
+.ptile{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.ptile small{color:#6b6880;font-size:11.5px}
+.ptile b{font-size:20px;font-variant-numeric:tabular-nums}
+.pchart{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.pch{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.pchart svg{width:100%;height:120px;display:block}
+.pchart .zero{stroke:#c9c5d8;stroke-width:1}
+.pchart rect.pos{fill:#2e9e5b}.pchart rect.neg{fill:#d0473a}
+.pchart .hit{fill:transparent}
+.pchart .pday:hover .hit{fill:#7c5cff14}
+.paxis{display:flex;justify-content:space-between;color:#8a86a3}
+.ptable{overflow:auto;margin-bottom:8px}
+.ptable table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ptable th{text-align:left;font-size:11.5px;color:#6b6880;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ptable td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.ptable td small{display:block;color:#8a86a3;font-size:11px}
+.ptable .num{text-align:right;white-space:nowrap}
+.ptable tr.demo{opacity:.7}
+.ptable tr.ps-offline td:first-child,.ptable tr.ps-error td:first-child{box-shadow:inset 3px 0 #d0473a}
+.ptable tr.ps-late td:first-child{box-shadow:inset 3px 0 #e0a21a}
+.ptable a{color:inherit}
+.ptag{font-style:normal;font-size:10.5px;border:1px solid var(--line);border-radius:6px;padding:0 5px;color:#6b6880}

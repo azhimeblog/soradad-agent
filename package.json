@@ -40,6 +40,7 @@
       "usage.js",
       "migrate.js",
       "providers.js",
+      "ports.js",
       "changes.js",
       "tokens.js",
       "digest.js",
