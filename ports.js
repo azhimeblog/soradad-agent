@@ -10,7 +10,7 @@ const https = require('https');
 const SECRET_DIR = process.env.OFFICE_SECRETS || path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'OfficeAgent');
 const FILE = path.join(SECRET_DIR, 'soradad.json');
 const API = 'https://soradad.com/api/market?feed=ports';
-const KEY_RE = /^sra_[A-Za-z0-9]{16,64}$/;
+const KEY_RE = /^sra_[A-Za-z0-9_-]{32}$/; // sra_ + 24 ไบต์ base64url (ตรงกับฝั่ง soradad.com)
 const POLL = 3 * 60e3, MIN_GAP = 60e3;
 
 module.exports = function createPorts({ broadcast }) {
@@ -82,7 +82,7 @@ module.exports = function createPorts({ broadcast }) {
 
   function setKey(key) {
     key = String(key || '').trim();
-    if (key && !KEY_RE.test(key)) throw new Error('รูปแบบ key ไม่ถูกต้อง — key ของ SORADAD ขึ้นต้นด้วย sra_');
+    if (key && !KEY_RE.test(key)) throw new Error('รูปแบบ key ไม่ถูกต้อง — key ของ SORADAD คือ sra_ ตามด้วย 32 ตัวอักษร');
     if (key) cfg.key = key; else delete cfg.key;
     save();
     Object.assign(S, { feed: null, at: 0, error: '', badKey: false, waitUntil: 0, lastTry: 0 });
