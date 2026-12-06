@@ -2,7 +2,7 @@
 // โหมด Diablo มีลูกแก้วแดง (งานที่กำลังทำ) · ลูกแก้วน้ำเงิน (งานเสร็จวันนี้) · แถบ EXP รวมทั้งออฟฟิศ
 // ใช้ของจาก app.js: state, $, lvInfo, XP_NEED, render, renderPanelHead
 (function () {
-  const UIS = [{ id: 'pixel', icon: '🎮', name: 'พิกเซล' }, { id: 'pro', icon: '💼', name: 'จริงจัง' }, { id: 'diablo', icon: '⚔️', name: 'Diablo' }, { id: 'dnd', icon: '🐉', name: 'D&D' }, { id: 'glass', icon: '🫧', name: 'กระจกละมุน' }];
+  const UIS = [{ id: 'pixel', icon: '🎮', name: 'พิกเซล' }, { id: 'pro', icon: '💼', name: 'จริงจัง' }, { id: 'diablo', icon: '⚔️', name: 'Diablo' }, { id: 'dnd', icon: '🐉', name: 'D&D' }, { id: 'glass', icon: '🫧', name: 'กระจกละมุน' }, { id: 'mmo', icon: '🗡️', name: 'MMO คลาสสิก' }, { id: 'rpg', icon: '🛡️', name: 'RPG ผจญภัย' }];
   const cur = () => document.documentElement.dataset.ui || 'pixel';
   function setUI(id) {
     if (!UIS.some((x) => x.id === id) || id === cur()) return;

@@ -1,0 +1,131 @@
+/* ================================================================
+   MMO คลาสสิก — หน้าต่างเกมออนไลน์ยุค 2000 แบบน่ารัก (ออกแบบเอง ไม่ลอกเกมใด)
+   กรอบเงินอมฟ้า หมุดทอง แถบหัวสีฟ้าเงา ปุ่มเจลลี่ ฟอนต์เล็กกระชับ ท้องฟ้าพาสเทล
+   ภาพทั้งหมดใน art/mmo/ (Codex วาด) · เปิดด้วย html[data-ui=mmo] · โหลดหลัง glass.css
+   เป็นโทนสว่างเสมอ — ส่วนแรกลบสีที่ dark.css ฝังไว้
+   ================================================================ */
+html[data-ui=mmo]{
+  --paper:#f5f1e6; --paper2:#ece6d4; --cream:#fbf8ef; --line:#a9b6d3; --muted:#5f6b85; --ink2:#2a3550;
+  --ink:#16203a; --wood:#2457b8; --wood2:#4a7fd8; --moss:#3f8a4e; --pri:#2f6fd6; --pri2:#e0679a;
+  --txt:#1f2a44; --txt2:#121a30; --field:#ffffff; --hover:#e3ecfb; --sel:#cfe0fb;
+  --m-font:Tahoma,"Segoe UI","Prompt","Noto Sans Thai",sans-serif;
+  --m-frame:url(art/mmo/frame.webp) 18 fill / 18px / 0 stretch; /* ภาพกว้าง 18px แต่ขอบจริง 6px — ลวดลายมุมซ้อนใต้เนื้อหาได้ */
+  --m-btn:url(art/mmo/btn2.webp) 22 fill / 9px stretch;
+  --pxf:var(--m-font);
+  color-scheme:light;
+}
+/* ---- ลบสีโหมดมืดที่ฝังไว้ ---- */
+html[data-ui=mmo] body{color:var(--txt);background:#bfd3f3;font-family:var(--m-font)}
+html[data-ui=mmo] .muted,html[data-ui=mmo] .files .meta,html[data-ui=mmo] .tasks .sub,html[data-ui=mmo] small{color:var(--muted)}
+html[data-ui=mmo] ::placeholder{color:#8a94ab;}
+html[data-ui=mmo] .tasks .res,html[data-ui=mmo] .bcol,html[data-ui=mmo] .convo,html[data-ui=mmo] .tstat,html[data-ui=mmo] .techeck label,html[data-ui=mmo] .handoff{background:#fbf8ef!important;box-shadow:inset 0 0 0 1px var(--line)}
+html[data-ui=mmo] .files li:hover,html[data-ui=mmo] .sr:hover,html[data-ui=mmo] .fpi:hover,html[data-ui=mmo] .picker .pk:hover{background:var(--hover)!important}
+html[data-ui=mmo] .sr.on,html[data-ui=mmo] .picker .pk.cur,html[data-ui=mmo] #accPop .api.on{background:var(--sel)!important}
+html[data-ui=mmo] .convo .text{background:#ffffff!important;color:var(--txt)}
+html[data-ui=mmo] .uqw{background:#ffe7a3;color:#5a3a06}
+html[data-ui=mmo] .uqdone{background:#d7f0dc;color:#2e4a1a}
+html[data-ui=mmo] .uqbar{background:#d5deef!important}
+html[data-ui=mmo] .mbody pre,html[data-ui=mmo] .mbody table td,html[data-ui=mmo] .nopreview{color:var(--txt)}
+html[data-ui=mmo] .handoff .hhead{background:var(--paper2)}
+html[data-ui=mmo] .profile .say,html[data-ui=mmo] .setInfo .say{color:var(--wood)}
+html[data-ui=mmo] .pill.idle{background:#e1e6f0!important;color:var(--txt)!important}
+
+/* Markdown = เขียนด้วยหมึกบนกระดาษ */
+html[data-ui=mmo] .mdx,html[data-ui=mmo] .mdv,html[data-ui=mmo] .cvcol .mdx{color:var(--txt)}
+html[data-ui=mmo] .mdx h1,html[data-ui=mmo] .mdx h2,html[data-ui=mmo] .mdx h3,html[data-ui=mmo] .mdx h4,
+html[data-ui=mmo] .mdv h1,html[data-ui=mmo] .mdv h2,html[data-ui=mmo] .mdv h3,html[data-ui=mmo] .mdv h4{color:var(--wood);font-family:var(--m-font);letter-spacing:.5px}
+html[data-ui=mmo] .mdx b,html[data-ui=mmo] .mdv b{color:var(--txt2)}
+html[data-ui=mmo] .mdx code,html[data-ui=mmo] .mdv code{background:#e3ecfb!important;color:#2457b8}
+html[data-ui=mmo] .mdx blockquote,html[data-ui=mmo] .mdv blockquote{background:#eef3fd!important;color:var(--ink2);border-left:3px solid var(--wood)!important;}
+html[data-ui=mmo] .mdx th,html[data-ui=mmo] .mdv th{background:var(--wood)!important;color:#ffffff!important;font-family:var(--m-font)}
+html[data-ui=mmo] .mdx th,html[data-ui=mmo] .mdx td,html[data-ui=mmo] .mdv th,html[data-ui=mmo] .mdv td{border-color:var(--line)!important}
+html[data-ui=mmo] .mdv tbody tr:nth-child(even){background:#eef2fa}
+html[data-ui=mmo] .mdx a,html[data-ui=mmo] .mdv a,html[data-ui=mmo] .mdx .mdlink,html[data-ui=mmo] .mdv .mdlink{color:#1f4f7a;border-color:#1f4f7a}
+html[data-ui=mmo] .mdv h2,html[data-ui=mmo] .mdx h2{border-color:var(--line)}
+html[data-ui=mmo] .mdbar{background:linear-gradient(var(--paper),var(--paper) 70%,transparent)!important}
+
+/* แชท */
+html[data-ui=mmo] .cvbox{background:var(--paper)}
+html[data-ui=mmo] .cvu .mdx{background:#d6e6ff;color:var(--txt)}
+html[data-ui=mmo] .cvtools{color:var(--muted)}
+html[data-ui=mmo] .cvtools>summary{background:#e3ecfb;box-shadow:inset 0 0 0 1px var(--line)}
+html[data-ui=mmo] .cvtools[open]{background:#f3f6fc}
+html[data-ui=mmo] .cvtool .tn{color:#1f4f7a}
+html[data-ui=mmo] .cvcompose{background:transparent}
+
+
+/* ---- พื้นฐาน: ฟอนต์เล็กกระชับแบบเกมออนไลน์ ---- */
+html[data-ui=mmo] body,html[data-ui=mmo] button,html[data-ui=mmo] input,html[data-ui=mmo] select,html[data-ui=mmo] textarea{font-family:var(--m-font);font-size:12.5px}
+html[data-ui=mmo] ::selection{background:#2f6fd6;color:#fff}
+html[data-ui=mmo] ::-webkit-scrollbar{width:12px;height:12px}
+html[data-ui=mmo] ::-webkit-scrollbar-track{background:#dde4f2;box-shadow:inset 0 0 0 1px #a9b6d3}
+html[data-ui=mmo] ::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#8fb8f2,#4f8fe6 50%,#3a74c9);border-radius:6px!important;box-shadow:inset 0 0 0 1px #1d3f82,inset 1px 1px 0 2px #ffffff66}
+/* ท้องฟ้าพาสเทลหลังฉาก */
+html[data-ui=mmo] #stage{background:url(art/mmo/bg.webp) 0 0/512px 512px repeat,#cfe0f7!important;animation:mmoSky 120s linear infinite}
+@keyframes mmoSky{to{background-position:512px 0}}
+html[data-ui=mmo] #office .tint{display:none}
+
+/* ---- แถบบน: แถบน้ำเงินเงา ---- */
+html[data-ui=mmo] .topbar{background:linear-gradient(#6fb0f5,#2f6fd6 55%,#1f56b3)!important;border:0!important;box-shadow:inset 0 1px 0 #ffffffaa,0 1px 0 #10306e,0 3px 10px #10306e55!important}
+html[data-ui=mmo] .brand .sub b{color:#fff;text-shadow:0 1px 0 #10306e,1px 0 0 #10306e,-1px 0 0 #10306e,0 -1px 0 #10306e;letter-spacing:.3px}
+html[data-ui=mmo] .brand .sub small{color:#e1ecff}
+html[data-ui=mmo] .hftlogo{box-shadow:0 0 0 1px #10306e,0 0 0 2px #fff!important;border-radius:4px!important}
+html[data-ui=mmo] .chip{background:#ffffffd9!important;color:var(--txt)!important;border-radius:3px!important;box-shadow:0 0 0 1px #1d3f82!important}
+html[data-ui=mmo] .chip.work.active{background:#ffe27a!important;color:#3d2a00!important}
+
+/* ---- ปุ่ม: เจลลี่ครีม / ปุ่มหลักฟ้า (ภาพจริง 9-slice) ---- */
+html[data-ui=mmo] button{background:transparent!important;border:9px solid transparent!important;border-image:var(--m-btn)!important;border-radius:0!important;
+  padding:0 6px!important;min-height:30px;color:#3a2a14!important;font-weight:700;text-shadow:0 1px 0 #fff8;box-shadow:none!important;margin:2px;line-height:1.1}
+html[data-ui=mmo] button:hover{border-image-source:url(art/mmo/btn2_h.webp)!important;filter:none}
+html[data-ui=mmo] button:active{border-image-source:url(art/mmo/btn2_p.webp)!important;transform:translateY(1px)}
+html[data-ui=mmo] button.primary,html[data-ui=mmo] #quickbar button[type=submit],html[data-ui=mmo] .teambtn,html[data-ui=mmo] #tbSend{border-image-source:url(art/mmo/btn.webp)!important;color:#fff!important;text-shadow:0 1px 0 #10306e,0 0 2px #10306e}
+html[data-ui=mmo] button.primary:hover,html[data-ui=mmo] #quickbar button[type=submit]:hover,html[data-ui=mmo] .teambtn:hover,html[data-ui=mmo] #tbSend:hover{border-image-source:url(art/mmo/btn_h.webp)!important}
+html[data-ui=mmo] button.primary:active,html[data-ui=mmo] #quickbar button[type=submit]:active,html[data-ui=mmo] .teambtn:active{border-image-source:url(art/mmo/btn_p.webp)!important}
+html[data-ui=mmo] button.icon,html[data-ui=mmo] .mhead .icon,html[data-ui=mmo] .phead .icon{border:0!important;border-image:none!important;min-height:0;color:inherit!important;text-shadow:none}
+html[data-ui=mmo] button.danger{filter:hue-rotate(160deg) saturate(1.3)}
+html[data-ui=mmo] button:focus-visible{outline:2px dotted #2f6fd6;outline-offset:1px}
+
+/* ---- ช่องกรอก: กล่องขาวขอบน้ำเงินเข้มบุ๋ม ---- */
+html[data-ui=mmo] input:not([type=checkbox]):not([type=radio]),html[data-ui=mmo] select,html[data-ui=mmo] textarea{background:#fff!important;color:var(--txt2)!important;border:1px solid #7b8db3!important;border-radius:2px!important;
+  box-shadow:inset 1px 1px 0 #c9d3e6,inset 0 1px 3px #1d3f8233!important}
+html[data-ui=mmo] input:focus,html[data-ui=mmo] textarea:focus,html[data-ui=mmo] select:focus{outline:none;border-color:#2f6fd6!important;box-shadow:0 0 0 2px #8fb8f288,inset 0 1px 3px #1d3f8233!important}
+html[data-ui=mmo] input[type=checkbox],html[data-ui=mmo] input[type=radio]{accent-color:#2f6fd6}
+html[data-ui=mmo] select option{background:#fff;color:var(--txt2)}
+
+/* ---- หน้าต่าง/แผง: กรอบเงินหมุดทอง (ภาพจริง 9-slice) ---- */
+html[data-ui=mmo] #panel,html[data-ui=mmo] .mbox,html[data-ui=mmo] .sbox,html[data-ui=mmo] .tbox,html[data-ui=mmo] #feed,html[data-ui=mmo] #filterPop,html[data-ui=mmo] #accPop,html[data-ui=mmo] .cvbox,html[data-ui=mmo] #webView .wvbox{
+  background:transparent!important;color:var(--txt);border:6px solid transparent!important;border-image:var(--m-frame)!important;border-radius:0!important;
+  padding:0!important;box-shadow:none!important;filter:drop-shadow(0 6px 14px #10306e55)}
+html[data-ui=mmo] .mbody,html[data-ui=mmo] .tbody,html[data-ui=mmo] .sbody,html[data-ui=mmo] .cvcompose{background:transparent!important}
+html[data-ui=mmo] #modal,html[data-ui=mmo] #settings,html[data-ui=mmo] #team,html[data-ui=mmo] #addRoomDlg,html[data-ui=mmo] #webView{background:#10306e40!important;background-image:none!important}
+/* แถบหัวหน้าต่าง = แถบฟ้าเงา ตัวหนังสือขาวขอบน้ำเงิน */
+html[data-ui=mmo] .mhead,html[data-ui=mmo] .tbox .mhead,html[data-ui=mmo] .phead{background:url(art/mmo/titlebar.webp) 0 0/100% 100%!important;color:#fff!important;border:0!important;border-radius:0!important;
+  box-shadow:0 1px 0 #10306e,0 2px 0 #ffffff99!important;padding-top:6px;padding-bottom:6px}
+html[data-ui=mmo] .mhead b,html[data-ui=mmo] .ptitle b,html[data-ui=mmo] .tcmdHead b{color:#fff!important;font-weight:700;text-shadow:0 1px 0 #10306e,1px 0 0 #10306e,-1px 0 0 #10306e,0 -1px 0 #10306e}
+html[data-ui=mmo] .ptitle small{color:#e6efff!important}
+html[data-ui=mmo] .mhead .icon,html[data-ui=mmo] .phead .icon{color:#fff!important}
+html[data-ui=mmo] #feed h4,html[data-ui=mmo] .roomMgr h4,html[data-ui=mmo] .colorBox h4,html[data-ui=mmo] .sceneBox b,html[data-ui=mmo] .bhd{color:#2457b8!important;font-weight:700}
+html[data-ui=mmo] .crumbs a,html[data-ui=mmo] .officeBox label{color:var(--wood)!important}
+html[data-ui=mmo] .profile,html[data-ui=mmo] .roomMgr,html[data-ui=mmo] .officeBox,html[data-ui=mmo] .colorBox,html[data-ui=mmo] .attchip,html[data-ui=mmo] .picker .pk,html[data-ui=mmo] #pProfile,
+html[data-ui=mmo] .sceneBox,html[data-ui=mmo] .aiBox,html[data-ui=mmo] .notifyBox,html[data-ui=mmo] .setInfo,html[data-ui=mmo] .dataBox{background:#fffdf6!important;color:var(--txt);border-radius:3px!important;box-shadow:0 0 0 1px var(--line),inset 0 1px 0 #fff!important}
+html[data-ui=mmo] .tasks li,html[data-ui=mmo] .files li,html[data-ui=mmo] #feedList li{background:#fffdf6!important;border:0!important;border-radius:2px!important;box-shadow:0 0 0 1px #d3dbea!important}
+html[data-ui=mmo] .avatar,html[data-ui=mmo] #pAvatar{background:radial-gradient(#fff,#cfe0fb)!important;box-shadow:0 0 0 2px #fff,0 0 0 3px #2457b8!important;border-radius:50%!important}
+html[data-ui=mmo] .badge{background:#e0679a!important;color:#fff!important;border-radius:8px!important}
+
+/* แท็บ: แท็บครีม แท็บที่เลือกเป็นฟ้า */
+html[data-ui=mmo] .tabs{border-bottom:2px solid #2f6fd6!important;gap:2px}
+html[data-ui=mmo] .tabs button{border-width:7px 7px 2px!important;min-height:26px;color:#5f6b85!important;margin:0}
+html[data-ui=mmo] .tabs button.on{border-image-source:url(art/mmo/btn.webp)!important;color:#fff!important;text-shadow:0 1px 0 #10306e}
+html[data-ui=mmo] .picker .pk.cur,html[data-ui=mmo] .sr.on{box-shadow:0 0 0 2px #2f6fd6,0 0 8px #2f6fd666!important}
+
+/* ---- แถบสั่งงานล่าง: แถบน้ำเงินแบบช่องแชทเกม ---- */
+html[data-ui=mmo] #quickbar{background:linear-gradient(#1f56b3e6,#173f86f0)!important;border:0!important;box-shadow:inset 0 1px 0 #8fb8f2,0 -1px 0 #10306e!important}
+html[data-ui=mmo] #toast{background:#fffdf6!important;color:var(--txt2)!important;border:6px solid transparent!important;border-image:var(--m-frame)!important;border-radius:0!important;padding:8px 14px!important;box-shadow:none!important}
+html[data-ui=mmo] .hint{color:#1d3f82!important;text-shadow:0 1px 0 #fff,0 0 4px #fff}
+html[data-ui=mmo] .xpbar{background:#dde4f2;box-shadow:0 0 0 1px #1d3f82;border-radius:2px!important}
+html[data-ui=mmo] .xpbar i,html[data-ui=mmo] .lvrow .lvb{background:linear-gradient(#ffe9a0,#f5b93a 55%,#d68a12)!important;color:#3d2a00!important}
+@media (prefers-reduced-motion:reduce){html[data-ui=mmo] #stage{animation:none}}
+
+/* ปุ่มแถบบน: ทับสีขาวจากกฎ .setbtn/.zoom ของสกินพิกเซล */
+html[data-ui=mmo] .topbar button:not(.teambtn),html[data-ui=mmo] .zoom button,html[data-ui=mmo] .setbtn:not(.teambtn){background:transparent!important;color:#3a2a14!important;text-shadow:0 1px 0 #fff8!important}
+html[data-ui=mmo] .topbar button:not(.teambtn):hover,html[data-ui=mmo] .setbtn:not(.teambtn):hover{background:transparent!important}

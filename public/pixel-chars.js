@@ -108,6 +108,8 @@
   // ---------- แบบ "คน" (ค่าเริ่มต้น) — เรียงตาม ROSTER ใน characters.js ----------
   let STYLE = 'human';
   try { STYLE = localStorage.getItem('oa-charStyle') || 'human'; } catch (e) {}
+  if (!['human', 'animal', 'cat', 'hero'].includes(STYLE)) STYLE = 'human';
+  try { document.documentElement.dataset.charstyle = STYLE; } catch (e) {}
   const HUMANS = [
     { g: 'm', skin: '#f1c7a0', hair: '#4a2f1d', style: 'neat', shirt: '#2f3f6e', pants: '#2d2a40', th: 'หัวหน้าทีมใจดี' },
     { g: 'f', skin: '#f6d5b8', hair: '#e46a9a', style: 'long', shirt: '#ffb3c7', pants: '#5b5f7a', th: 'สาวตาไวสายตรวจงาน' },
@@ -344,7 +346,34 @@
   }
 
   const mouthKey = (st) => (st === 'working' || st === 'done' ? st : 'n');
+  // ---------- แบบ "แมว" — ใช้สไปรต์วาดมือของบ้านออฟฟิศแมว (cathouse.js โหลด atlas ให้) ----------
+  const CATPOSE = { idle0: 'idle0', idle1: 'idle0', blink: 'idle1', walk0: 'walk0', walk1: 'walk1', walk2: 'walk2', walk3: 'walk3', sit0: 'sit0', sit1: 'sit1', rest0: 'sit0', rest1: 'doze',
+    wave0: 'wave', wave1: 'idle0', cheer0: 'cheer', cheer1: 'cheer', lift0: 'cheer', lift1: 'cheer', drink0: 'talk', drink1: 'sit0', squat0: 'idle0', squat1: 'doze',
+    sing0: 'talk', sing1: 'cheer', sing2: 'talk', talk0: 'wave', talk1: 'idle0', sweep0: 'walk0', sweep1: 'walk2' };
+  const catCache = new Map();
+  function catFrameOf(a, name, flip, base) {
+    const CH = root.CATHOUSE; if (!CH) return null;
+    const i = idxOf(a), cat = (a.key === 'npc-nut' ? 'coco' : CH.catOfIdx(i)) || CH.CAT_ORDER[i % CH.CAT_ORDER.length];
+    const at = CH.ATLAS[CH.K(cat)], im = CH.IMG[CH.K(cat)];
+    if (!at || !im || !im.complete || !im.naturalWidth) { CH.loadAll(); return null; }
+    const pose = CATPOSE[name] || 'idle0', key = CH.K(cat) + '|' + pose + '|' + (flip ? 1 : 0);
+    let s = catCache.get(key);
+    if (!s) {
+      const f = at.f[pose] || at.f.idle0, W = 128, H = 184, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+      if (flip) { g.translate(W, 0); g.scale(-1, 1); }
+      g.drawImage(im, f.x, f.y, f.w, f.h, Math.round(W / 2 - f.w / 2), H - 2 - f.h, f.w, f.h);
+      s = { url: cv.toDataURL(), x: base.x, y: base.y, w: base.w, h: base.h };
+      catCache.set(key, s);
+    }
+    return s;
+  }
   function frame(a, name, st, flip) {
+    if ((STYLE === 'cat' || STYLE === 'hero' || (root.CATHOUSE && (root.CATHOUSE.market() || root.CATHOUSE.plaza()))) && !a.human) { // hero = คนวาดมือ ใช้ทางเดียวกับแมว (cathouse.js สลับ atlas ให้)
+      const base = PIX.sprite(`ch|animal-base|${idxOf(a)}|idle0`, () => build(a, 'idle0', 'n'));
+      const c = catFrameOf(a, name, flip, base);
+      if (c) return c;
+    }
     const cs = custom(a);
     const key = `ch|${STYLE}|${a.key || idxOf(a)}|${a.body}|${cs ? JSON.stringify(cs) : ''}|${name}|${mouthKey(st)}|${flip ? 1 : 0}`;
     const a2 = STYLE !== 'human' && cs && cs.body ? { ...a, body: cs.body } : a;
@@ -420,8 +449,9 @@
   // ปุ่มสลับ คน/สัตว์ ในหน้าตั้งค่า
   const tg = typeof document !== 'undefined' && document.getElementById('styleToggle');
   if (tg) {
-    tg.textContent = STYLE === 'human' ? '🐾 เปลี่ยนเป็นสัตว์' : '🧑 เปลี่ยนเป็นคน';
-    tg.onclick = () => { try { localStorage.setItem('oa-charStyle', STYLE === 'human' ? 'animal' : 'human'); } catch (e) {} location.reload(); };
+    const NEXT = { human: ['animal', '🐾 เปลี่ยนเป็นสัตว์'], animal: ['cat', '🐱 เปลี่ยนเป็นแมว'], cat: ['hero', '🗡️ เปลี่ยนเป็นนักผจญภัย'], hero: ['human', '🧑 เปลี่ยนเป็นคน'] };
+    tg.textContent = NEXT[STYLE][1];
+    tg.onclick = () => { try { localStorage.setItem('oa-charStyle', NEXT[STYLE][0]); } catch (e) {} location.reload(); };
   }
 
   // พี่นัท — พนักงานทำความสะอาดประจำออฟฟิศ (ไม่ผูกกับห้องไหน)

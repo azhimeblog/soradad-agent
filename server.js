@@ -1756,6 +1756,24 @@ const server = http.createServer(async (req, res) => {
       saveOffice(); broadcast({ type: 'office', office });
       return send(res, 200, office);
     }
+    // 🐱 บ้านออฟฟิศแมว: ชื่อบนหลังคา + ธีมห้อง/แมวประจำห้องที่เลือกเอง (ค่าที่รับได้ตรงกับ public/cathouse.js)
+    if (p === '/api/cathouse' && req.method === 'POST') {
+      const body = await readBody(req);
+      const THEMES = ['ceo', 'data', 'affiliate', 'risk', 'cafe', 'automation', 'news', 'ads', 'research', 'generic'];
+      const CATS = ['goldy', 'panu', 'meeko', 'bully', 'nomy', 'pixel', 'mimi', 'rocket', 'coco'];
+      const ch = office.cathouse && typeof office.cathouse === 'object' ? office.cathouse : (office.cathouse = {});
+      if (typeof body.title === 'string') ch.title = body.title.replace(/[\x00-\x1f<>]/g, '').trim().slice(0, 40);
+      if (body.room != null) {
+        const id = String(body.room).slice(0, 300);
+        ch.rooms = ch.rooms && typeof ch.rooms === 'object' ? ch.rooms : {};
+        const cur = ch.rooms[id] || {};
+        if ('theme' in body) cur.theme = THEMES.includes(body.theme) ? body.theme : '';
+        if ('cat' in body) cur.cat = CATS.includes(body.cat) ? body.cat : '';
+        if (!cur.theme && !cur.cat) delete ch.rooms[id]; else ch.rooms[id] = { theme: cur.theme || '', cat: cur.cat || '' };
+      }
+      saveOffice(); broadcast({ type: 'office', office });
+      return send(res, 200, office);
+    }
     if (p === '/api/charstyle' && req.method === 'POST') {
       const { idx, style } = await readBody(req);
       setCharStyle(Number(idx), style || null);

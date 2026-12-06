@@ -1,0 +1,131 @@
+/* ================================================================
+   RPG ผจญภัย — หน้าต่างเกมออนไลน์แฟนตาซีตามม็อกอัปของผู้ใช้ (ออกแบบเอง ไม่ลอกเกมใด)
+   กรอบโลหะฟ้าเหล็ก แถบหัวน้ำเงินเข้มตัวอักษรเซริฟขาว แท็บเหล็ก/แท็บที่เลือกเป็นน้ำเงิน ป่าพิกเซลด้านหลัง
+   ภาพทั้งหมดใน art/rpg/ (Codex วาด) · เปิดด้วย html[data-ui=rpg] · โหลดหลัง mmo.css · สว่างเสมอ
+   ================================================================ */
+html[data-ui=rpg]{
+  --paper:#eef3fb; --paper2:#e2e9f5; --cream:#f6f9fd; --line:#9fb0cf; --muted:#56658a; --ink2:#22325a;
+  --ink:#101a36; --wood:#1f4fa8; --wood2:#3d6fd0; --moss:#2f8a55; --pri:#2a5fc4; --pri2:#f08a24;
+  --txt:#1a2748; --txt2:#0e1733; --field:#ffffff; --hover:#dde8fa; --sel:#c9dbf8;
+  --r-font:Tahoma,"Segoe UI","Prompt","Noto Sans Thai",sans-serif;
+  --r-title:Georgia,"Palatino Linotype","Prompt","Noto Sans Thai",serif;
+  --r-frame:url(art/rpg/frame.webp) 20 fill / 20px stretch;
+  --pxf:var(--r-font);
+  color-scheme:light;
+}
+/* ---- ลบสีโหมดมืดที่ฝังไว้ ---- */
+html[data-ui=rpg] body{color:var(--txt);background:#16324f;font-family:var(--m-font)}
+html[data-ui=rpg] .muted,html[data-ui=rpg] .files .meta,html[data-ui=rpg] .tasks .sub,html[data-ui=rpg] small{color:var(--muted)}
+html[data-ui=rpg] ::placeholder{color:#8a94ab;}
+html[data-ui=rpg] .tasks .res,html[data-ui=rpg] .bcol,html[data-ui=rpg] .convo,html[data-ui=rpg] .tstat,html[data-ui=rpg] .techeck label,html[data-ui=rpg] .handoff{background:#fbf8ef!important;box-shadow:inset 0 0 0 1px var(--line)}
+html[data-ui=rpg] .files li:hover,html[data-ui=rpg] .sr:hover,html[data-ui=rpg] .fpi:hover,html[data-ui=rpg] .picker .pk:hover{background:var(--hover)!important}
+html[data-ui=rpg] .sr.on,html[data-ui=rpg] .picker .pk.cur,html[data-ui=rpg] #accPop .api.on{background:var(--sel)!important}
+html[data-ui=rpg] .convo .text{background:#ffffff!important;color:var(--txt)}
+html[data-ui=rpg] .uqw{background:#ffe7a3;color:#5a3a06}
+html[data-ui=rpg] .uqdone{background:#d7f0dc;color:#2e4a1a}
+html[data-ui=rpg] .uqbar{background:#d5deef!important}
+html[data-ui=rpg] .mbody pre,html[data-ui=rpg] .mbody table td,html[data-ui=rpg] .nopreview{color:var(--txt)}
+html[data-ui=rpg] .handoff .hhead{background:var(--paper2)}
+html[data-ui=rpg] .profile .say,html[data-ui=rpg] .setInfo .say{color:var(--wood)}
+html[data-ui=rpg] .pill.idle{background:#e1e6f0!important;color:var(--txt)!important}
+
+/* Markdown = เขียนด้วยหมึกบนกระดาษ */
+html[data-ui=rpg] .mdx,html[data-ui=rpg] .mdv,html[data-ui=rpg] .cvcol .mdx{color:var(--txt)}
+html[data-ui=rpg] .mdx h1,html[data-ui=rpg] .mdx h2,html[data-ui=rpg] .mdx h3,html[data-ui=rpg] .mdx h4,
+html[data-ui=rpg] .mdv h1,html[data-ui=rpg] .mdv h2,html[data-ui=rpg] .mdv h3,html[data-ui=rpg] .mdv h4{color:var(--wood);font-family:var(--m-font);letter-spacing:.5px}
+html[data-ui=rpg] .mdx b,html[data-ui=rpg] .mdv b{color:var(--txt2)}
+html[data-ui=rpg] .mdx code,html[data-ui=rpg] .mdv code{background:#e3ecfb!important;color:#2457b8}
+html[data-ui=rpg] .mdx blockquote,html[data-ui=rpg] .mdv blockquote{background:#eef3fd!important;color:var(--ink2);border-left:3px solid var(--wood)!important;}
+html[data-ui=rpg] .mdx th,html[data-ui=rpg] .mdv th{background:var(--wood)!important;color:#ffffff!important;font-family:var(--m-font)}
+html[data-ui=rpg] .mdx th,html[data-ui=rpg] .mdx td,html[data-ui=rpg] .mdv th,html[data-ui=rpg] .mdv td{border-color:var(--line)!important}
+html[data-ui=rpg] .mdv tbody tr:nth-child(even){background:#eef2fa}
+html[data-ui=rpg] .mdx a,html[data-ui=rpg] .mdv a,html[data-ui=rpg] .mdx .mdlink,html[data-ui=rpg] .mdv .mdlink{color:#1f4f7a;border-color:#1f4f7a}
+html[data-ui=rpg] .mdv h2,html[data-ui=rpg] .mdx h2{border-color:var(--line)}
+html[data-ui=rpg] .mdbar{background:linear-gradient(var(--paper),var(--paper) 70%,transparent)!important}
+
+/* แชท */
+html[data-ui=rpg] .cvbox{background:var(--paper)}
+html[data-ui=rpg] .cvu .mdx{background:#d6e6ff;color:var(--txt)}
+html[data-ui=rpg] .cvtools{color:var(--muted)}
+html[data-ui=rpg] .cvtools>summary{background:#e3ecfb;box-shadow:inset 0 0 0 1px var(--line)}
+html[data-ui=rpg] .cvtools[open]{background:#f3f6fc}
+html[data-ui=rpg] .cvtool .tn{color:#1f4f7a}
+html[data-ui=rpg] .cvcompose{background:transparent}
+
+
+
+/* ---- พื้นฐาน ---- */
+html[data-ui=rpg] body,html[data-ui=rpg] button,html[data-ui=rpg] input,html[data-ui=rpg] select,html[data-ui=rpg] textarea{font-family:var(--r-font);font-size:12.5px}
+html[data-ui=rpg] body{background:#0f2238}
+html[data-ui=rpg] ::selection{background:#2a5fc4;color:#fff}
+html[data-ui=rpg] ::-webkit-scrollbar{width:12px;height:12px}
+html[data-ui=rpg] ::-webkit-scrollbar-track{background:#d5deec;box-shadow:inset 0 0 0 1px #7f93b8}
+html[data-ui=rpg] ::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#9fb6dc,#5b7fbd 50%,#3f62a3);border-radius:2px!important;box-shadow:inset 0 0 0 1px #16264f,inset 1px 1px 0 1px #ffffff55}
+/* ป่าพิกเซลหลังฉาก */
+html[data-ui=rpg] #stage{background:url(art/rpg/bg.webp) 0 0/384px 384px repeat,#1d3b2c!important}
+html[data-ui=rpg] #office .tint{display:none}
+
+/* ---- แถบบน: แถบเหล็กน้ำเงินเข้ม ---- */
+html[data-ui=rpg] .topbar{background:linear-gradient(#3a5c95,#1d3466 60%,#142650)!important;border:0!important;box-shadow:inset 0 1px 0 #8fb0e8,0 1px 0 #0a1530,0 2px 0 #7f9bc9,0 4px 12px #0008!important}
+html[data-ui=rpg] .brand .sub b{color:#fff;font-family:var(--r-title);font-size:1.1em;letter-spacing:.8px;text-shadow:0 2px 0 #0a1530}
+html[data-ui=rpg] .brand .sub small{color:#c6d6f3}
+html[data-ui=rpg] .hftlogo{box-shadow:0 0 0 1px #0a1530,0 0 0 2px #9fb6dc!important;border-radius:3px!important}
+html[data-ui=rpg] .chip{background:#eef3fb!important;color:var(--txt)!important;border-radius:3px!important;box-shadow:0 0 0 1px #16264f,inset 0 1px 0 #fff!important}
+html[data-ui=rpg] .chip.work.active{background:#f6c04a!important;color:#3a2600!important}
+
+/* ---- ปุ่ม: แผ่นเหล็กฟ้า (ภาพ 9-slice) · ปุ่มหลักน้ำเงิน · ปุ่มสำคัญทอง ---- */
+html[data-ui=rpg] button{background:transparent!important;border:7px solid transparent!important;border-image:url(art/rpg/tab.webp) 16 fill / 7px stretch!important;border-radius:0!important;
+  padding:0 6px!important;min-height:28px;color:#16264f!important;font-weight:700;text-shadow:0 1px 0 #fff9;box-shadow:none!important;margin:2px;line-height:1.1}
+html[data-ui=rpg] button:hover{border-image-source:url(art/rpg/tab_h.webp)!important;filter:none}
+html[data-ui=rpg] button:active{border-image-source:url(art/rpg/tab_on.webp)!important;color:#fff!important;text-shadow:0 1px 0 #0a1530}
+html[data-ui=rpg] button.primary,html[data-ui=rpg] #quickbar button[type=submit],html[data-ui=rpg] #tbSend{border-image-source:url(art/rpg/btn.webp)!important;color:#fff!important;text-shadow:0 1px 0 #0a1530,0 0 2px #0a1530}
+html[data-ui=rpg] .teambtn{border-image-source:url(art/rpg/btn_gold.webp)!important;color:#3a2000!important;text-shadow:0 1px 0 #ffe9a8}
+html[data-ui=rpg] button.primary:hover,html[data-ui=rpg] #quickbar button[type=submit]:hover,html[data-ui=rpg] #tbSend:hover{filter:brightness(1.12)}
+html[data-ui=rpg] button.icon,html[data-ui=rpg] .mhead .icon,html[data-ui=rpg] .phead .icon{border:0!important;border-image:none!important;min-height:0;color:inherit!important;text-shadow:none}
+html[data-ui=rpg] button.danger{filter:hue-rotate(150deg) saturate(1.4)}
+html[data-ui=rpg] button:focus-visible{outline:2px dotted #2a5fc4;outline-offset:1px}
+
+/* ---- ช่องกรอก ---- */
+html[data-ui=rpg] input:not([type=checkbox]):not([type=radio]),html[data-ui=rpg] select,html[data-ui=rpg] textarea{background:#fff!important;color:var(--txt2)!important;border:1px solid #6f84ad!important;border-radius:2px!important;box-shadow:inset 1px 1px 0 #c5d1e6,inset 0 1px 3px #16264f33!important}
+html[data-ui=rpg] input:focus,html[data-ui=rpg] textarea:focus,html[data-ui=rpg] select:focus{outline:none;border-color:#2a5fc4!important;box-shadow:0 0 0 2px #7fa3e888,inset 0 1px 3px #16264f33!important}
+html[data-ui=rpg] input[type=checkbox],html[data-ui=rpg] input[type=radio]{accent-color:#2a5fc4}
+html[data-ui=rpg] select option{background:#fff;color:var(--txt2)}
+
+/* ---- หน้าต่าง: กรอบโลหะฟ้าเหล็ก (ภาพ 9-slice) ---- */
+html[data-ui=rpg] #panel,html[data-ui=rpg] .mbox,html[data-ui=rpg] .sbox,html[data-ui=rpg] .tbox,html[data-ui=rpg] #feed,html[data-ui=rpg] #filterPop,html[data-ui=rpg] #accPop,html[data-ui=rpg] .cvbox,html[data-ui=rpg] #webView .wvbox{
+  background:transparent!important;color:var(--txt);border:6px solid transparent!important;border-image:var(--r-frame)!important;border-radius:0!important;padding:0!important;box-shadow:none!important;filter:drop-shadow(0 8px 16px #0009)}
+html[data-ui=rpg] .mbody,html[data-ui=rpg] .tbody,html[data-ui=rpg] .sbody,html[data-ui=rpg] .cvcompose{background:transparent!important}
+html[data-ui=rpg] #modal,html[data-ui=rpg] #settings,html[data-ui=rpg] #team,html[data-ui=rpg] #addRoomDlg,html[data-ui=rpg] #webView{background:#0a153080!important;background-image:none!important}
+/* แถบหัว: น้ำเงินเงา ตัวหนังสือเซริฟขาว */
+html[data-ui=rpg] .mhead,html[data-ui=rpg] .tbox .mhead,html[data-ui=rpg] .phead{background:url(art/rpg/title.webp) 0 0/100% 100%!important;color:#fff!important;border:0!important;border-radius:0!important;box-shadow:0 1px 0 #0a1530,0 2px 0 #b9c9e6!important;padding-top:6px;padding-bottom:6px}
+html[data-ui=rpg] .mhead b,html[data-ui=rpg] .ptitle b,html[data-ui=rpg] .tcmdHead b{color:#fff!important;font-family:var(--r-title);font-weight:700;letter-spacing:.4px;text-shadow:0 1px 0 #0a1530,0 0 3px #0a1530}
+html[data-ui=rpg] .ptitle small{color:#dbe6fa!important}
+html[data-ui=rpg] .mhead .icon,html[data-ui=rpg] .phead .icon{color:#fff!important}
+html[data-ui=rpg] #feed h4,html[data-ui=rpg] .roomMgr h4,html[data-ui=rpg] .colorBox h4,html[data-ui=rpg] .sceneBox b,html[data-ui=rpg] .bhd{color:#fff!important;font-family:var(--r-title);background:url(art/rpg/title.webp) 0 0/100% 100%;padding:4px 8px!important;margin:0 0 6px!important;text-shadow:0 1px 0 #0a1530}
+html[data-ui=rpg] .crumbs a,html[data-ui=rpg] .officeBox label{color:var(--wood)!important}
+html[data-ui=rpg] .profile,html[data-ui=rpg] .roomMgr,html[data-ui=rpg] .officeBox,html[data-ui=rpg] .colorBox,html[data-ui=rpg] .attchip,html[data-ui=rpg] .picker .pk,html[data-ui=rpg] #pProfile,
+html[data-ui=rpg] .sceneBox,html[data-ui=rpg] .aiBox,html[data-ui=rpg] .notifyBox,html[data-ui=rpg] .setInfo,html[data-ui=rpg] .dataBox{background:#f6f9fd!important;color:var(--txt);border-radius:2px!important;box-shadow:0 0 0 1px var(--line),inset 0 1px 0 #fff!important}
+html[data-ui=rpg] .tasks li,html[data-ui=rpg] .files li,html[data-ui=rpg] #feedList li{background:#f6f9fd!important;border:0!important;border-radius:0!important;box-shadow:0 1px 0 #c9d4e8!important}
+html[data-ui=rpg] .avatar,html[data-ui=rpg] #pAvatar{background:radial-gradient(#fff,#c9dbf8)!important;box-shadow:0 0 0 2px #fff,0 0 0 3px #1f4fa8!important;border-radius:4px!important}
+html[data-ui=rpg] .badge{background:#e2402f!important;color:#fff!important;border-radius:9px!important;box-shadow:0 0 0 1px #fff}
+
+/* แท็บ */
+html[data-ui=rpg] .tabs{border-bottom:2px solid #1f4fa8!important;gap:2px}
+html[data-ui=rpg] .tabs button{min-height:26px;margin:0}
+html[data-ui=rpg] .tabs button.on{border-image-source:url(art/rpg/tab_on.webp)!important;color:#fff!important;text-shadow:0 1px 0 #0a1530}
+html[data-ui=rpg] .picker .pk.cur,html[data-ui=rpg] .sr.on{box-shadow:0 0 0 2px #2a5fc4,0 0 8px #2a5fc466!important}
+
+/* ---- แถบล่าง = แถบสถานะเกม ---- */
+html[data-ui=rpg] #quickbar{background:linear-gradient(#2c4a80,#16285a)!important;border:0!important;box-shadow:inset 0 1px 0 #8fb0e8,0 -1px 0 #0a1530,0 -2px 0 #7f9bc9!important}
+html[data-ui=rpg] #toast{background:#f6f9fd!important;color:var(--txt2)!important;border:6px solid transparent!important;border-image:var(--r-frame)!important;border-radius:0!important;padding:8px 14px!important;box-shadow:none!important}
+html[data-ui=rpg] .hint{color:#eaf2ff!important;text-shadow:0 1px 0 #000,0 0 4px #000}
+/* EXP = แถบ HP/SP แบบเกม */
+html[data-ui=rpg] .xpbar{background:#26324d;box-shadow:0 0 0 1px #0a1530,inset 0 1px 2px #0008;border-radius:2px!important}
+html[data-ui=rpg] .xpbar i,html[data-ui=rpg] .lvrow .lvb{background:linear-gradient(#9ee08a,#4cb24a 55%,#2d8a33)!important;color:#0e2a10!important}
+
+/* ปุ่มแถบบน: กฎ .setbtn/.zoom ของสกินพิกเซลให้ตัวหนังสือขาว — ทับให้เป็นน้ำเงินเข้มอ่านชัดบนปุ่มเหล็กสีอ่อน */
+html[data-ui=rpg] .topbar button:not(.teambtn),html[data-ui=rpg] .zoom button,html[data-ui=rpg] .setbtn:not(.teambtn){background:transparent!important;color:#0b1a40!important;text-shadow:0 1px 0 #ffffffb0!important;font-weight:700}
+html[data-ui=rpg] .topbar button:not(.teambtn):hover,html[data-ui=rpg] .setbtn:not(.teambtn):hover{background:transparent!important}
+html[data-ui=rpg] .topbar button:not(.teambtn):active{color:#fff!important;text-shadow:0 1px 0 #0a1530!important}
+html[data-ui=rpg] button{color:#0b1a40!important}
+html[data-ui=rpg] .muted,html[data-ui=rpg] small{color:#45547a}

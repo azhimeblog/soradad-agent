@@ -381,17 +381,45 @@ async function saveCharStyle(idx, style) {
     state._roomSig = null; await loadRooms(); renderSettings();
   } catch (e) { toast('บันทึกสีไม่ได้: ' + e.message); }
 }
+// 🐱 บ้านออฟฟิศแมว: เลือกธีมห้อง + แมวประจำห้อง (ใช้ทั้งฉากบ้านแมว และตอนเลือกตัวละครแบบ "แมว" ในฉากอื่น)
+function catHouseBox(r) {
+  const CH = window.CATHOUSE; if (!CH) return '';
+  const info = CH.roomInfo(r.id), th = CH.THEME_TH;
+  const cats = CH.CAT_ORDER.map((c) => { const u = CH.thumb(c); return `<button class="chCat ${info.cat === c ? 'on' : ''}" data-cat="${c}" title="${esc(CH.nameOf(c))}">${u ? `<img src="${u}" alt="">` : '🐱'}<span>${esc(CH.nameOf(c))}</span></button>`; }).join('');
+  const PZ = CH.plaza && CH.plaza(), MK = CH.market && CH.market();
+  const thL = PZ ? CH.STALL_TH : th;
+  return `<div class="chBox"><h4>${PZ ? '🏰 ร้านแผนกในลานเมืองหลวง' : MK ? '🏜️ โต๊ะแผนกในหอการค้า' : '🐱 บ้านออฟฟิศแมว'} · ห้อง ${esc(r.name)}</h4>
+    <label class="chRow"><span>${PZ ? 'รูปแบบร้าน' : MK ? 'ธีมโต๊ะ' : 'ธีมห้อง'}</span><select id="chTheme"><option value="">🔮 ให้ระบบเลือกจากชื่อห้อง (${esc(thL[info.theme] || '')})</option>${Object.entries(thL).map(([k, l]) => `<option value="${k}" ${info.chosen.theme === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+    <div class="chRow"><span>${CH.heroMode() ? 'นักผจญภัยประจำห้อง' : 'แมวประจำห้อง'}</span>${info.chosen.cat ? '<button id="chCatAuto" class="mini">↺ ให้ระบบเลือก</button>' : '<small class="muted">ระบบเลือกให้อยู่ — คลิกเลือกเองได้</small>'}</div>
+    <div class="chCats">${cats}</div>
+    <div class="chRow"><span>${PZ ? 'ชื่อบนป้ายตึกกิลด์' : MK ? 'ชื่อบนป้ายหอการค้า' : 'ชื่อบนหลังคา'}</span><button id="chRoof" class="mini">✏️ แก้ชื่อ</button></div></div>`;
+}
+function wireCatHouseBox(r) {
+  const CH = window.CATHOUSE; if (!CH) return;
+  const done = () => { state._roomSig = null; loadRooms().then(renderSettings); };
+  const t = $('#chTheme'); if (t) t.onchange = () => CH.save({ room: r.id, theme: t.value }, CH.plaza && CH.plaza() ? '🎪 เปลี่ยนรูปแบบร้านแล้ว' : '🎨 เปลี่ยนธีมห้องแล้ว').then(done);
+  document.querySelectorAll('#colorBox [data-cat]').forEach((b) => b.onclick = () => CH.save({ room: r.id, cat: b.dataset.cat }, `🐱 ให้ ${CH.nameOf(b.dataset.cat)} ประจำห้อง ${r.name} แล้ว`).then(done));
+  const a = $('#chCatAuto'); if (a) a.onclick = () => CH.save({ room: r.id, cat: '' }, '🐱 ให้ระบบเลือกแมวให้แล้ว').then(done);
+  const rf = $('#chRoof'); if (rf) rf.onclick = () => CH.renameRoof();
+  if (CH.CAT_ORDER.some((c) => !CH.thumb(c))) CH.loadAll().then(() => { if (!$('#settings').classList.contains('hidden') && state.setRoom === r.id && !document.querySelector('#colorBox .chCat img')) renderColorBox(r); });
+}
 function renderColorBox(r) {
   const box = $('#colorBox'); if (!box || !r) return;
+  if (PIXC.STYLE === 'cat' || PIXC.STYLE === 'hero' || (typeof SCENE !== 'undefined' && (SCENE === 'cathouse' || SCENE === 'market' || SCENE === 'plaza'))) {
+    box.innerHTML = catHouseBox(r) + (PIXC.STYLE === 'cat' || PIXC.STYLE === 'hero' ? '' : '<div id="colorBoxPix"></div>');
+    wireCatHouseBox(r);
+    if (PIXC.STYLE === 'cat' || PIXC.STYLE === 'hero') return; // แมว/คนวาดมือ — ไม่มีให้ปรับสี
+  }
+  const tgt = $('#colorBoxPix') || box;
   const i = r.agent.idx, d = PIXC.defaultsOf(i), cs = (window.CHAR_STYLE || {})[i] || {}, v = { ...d, ...cs };
   const human = PIXC.STYLE === 'human';
   const fields = human ? [['accent', 'สีประจำห้อง'], ['shirt', 'เสื้อ'], ['pants', 'กางเกง'], ['hair', 'ผม'], ['skin', 'ผิว']] : [['accent', 'สีประจำห้อง'], ['body', 'สีตัว']];
-  box.innerHTML = `<h4>🎨 ปรับสี ${esc(r.agent.name)}</h4>
+  tgt.innerHTML = `<h4>🎨 ปรับสี ${esc(r.agent.name)}</h4>
     <div class="cfields">${fields.map(([k, l]) => `<label><span>${l}</span><input type="color" data-k="${k}" value="${esc(v[k] || '#888888')}"></label>`).join('')}</div>
     ${human ? `<div class="skins"><span>โทนผิว:</span>${PIXC.SKINS.map((s) => `<button class="sw ${v.skin === s ? 'on' : ''}" data-skin="${s}" style="background:${s}" title="${s}"></button>`).join('')}</div>` : ''}
     <div class="crow"><button id="cReset" ${Object.keys(cs).length ? '' : 'disabled'}>↺ คืนค่าเดิม</button><span class="muted">สีประจำห้อง = สีพรม เก้าอี้ และป้ายชื่อ</span></div>`;
-  box.querySelectorAll('input[type=color]').forEach((inp) => inp.onchange = () => saveCharStyle(i, { ...cs, [inp.dataset.k]: inp.value }));
-  box.querySelectorAll('[data-skin]').forEach((b) => b.onclick = () => saveCharStyle(i, { ...cs, skin: b.dataset.skin }));
+  tgt.querySelectorAll('input[type=color]').forEach((inp) => inp.onchange = () => saveCharStyle(i, { ...cs, [inp.dataset.k]: inp.value }));
+  tgt.querySelectorAll('[data-skin]').forEach((b) => b.onclick = () => saveCharStyle(i, { ...cs, skin: b.dataset.skin }));
   $('#cReset').onclick = () => saveCharStyle(i, null);
 }
 

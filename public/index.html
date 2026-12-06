@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Office Agent</title>
-<link rel="icon" type="image/png" href="favicon.png">
+<link rel="icon" type="image/png" href="favicon.png?v=mmo1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&family=Cinzel:wght@600;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Noto+Emoji:wght@400;600&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -14,8 +14,10 @@
 <link rel="stylesheet" href="pro.css">
 <link rel="stylesheet" href="dnd.css">
 <link rel="stylesheet" href="glass.css">
+<link rel="stylesheet" href="mmo.css">
+<link rel="stylesheet" href="rpg.css">
 <script>/* ธีม: จำค่าที่เลือก ถ้ายังไม่เคยเลือกให้ตามระบบ */ (function () { var t = null; try { t = localStorage.getItem('oa-theme'); } catch (e) {} if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = t; })();</script>
-<script>/* สกิน UI */ try { document.documentElement.dataset.ui = ['diablo', 'pro', 'dnd', 'glass'].includes(localStorage.getItem('oa-ui')) ? localStorage.getItem('oa-ui') : 'pixel'; } catch (e) {}</script>
+<script>/* สกิน UI */ try { document.documentElement.dataset.ui = ['diablo', 'pro', 'dnd', 'glass', 'mmo', 'rpg'].includes(localStorage.getItem('oa-ui')) ? localStorage.getItem('oa-ui') : 'pixel'; } catch (e) {}</script>
 <script>if (/[?&]wallpaper=1/.test(location.search)) document.documentElement.classList.add('wallpaper');</script>
 </head>
 <body>
@@ -160,6 +162,8 @@
 <script src="office.js"></script>
 <script src="town.js"></script>
 <script src="meadow.js"></script>
+<script src="cathouse.js"></script>
+<script src="mmohud.js"></script>
 <script src="ui.js"></script>
 <script src="schedule.js"></script>
 <script src="notify-ui.js"></script>

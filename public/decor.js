@@ -28,9 +28,35 @@
     return `<div class="dcSw"><button type="button" data-k="${key}" data-v="" class="def ${val ? '' : 'on'}" title="${defLabel}">${defLabel}</button>`
       + list.map((c) => `<button type="button" data-k="${key}" data-v="${c}" class="${val.toLowerCase() === c.toLowerCase() ? 'on' : ''}" style="background:${c}" title="${c}"></button>`).join('') + '</div>';
   }
+  // ฉากบ้านแมว / หอการค้า / ลานเมืองหลวง — แต่งแบบของฉากนั้น (ธีมห้อง · ธีมโต๊ะ · รูปแบบร้าน + ตัวละครประจำห้อง)
+  const sceneCH = () => { const CH = window.CATHOUSE; return CH && CH.on && CH.on() && !(window.PRO && PRO.on && PRO.on()) ? CH : null; };
+  function paintScene(box, r, CH) {
+    const PZ = CH.plaza(), MK = CH.market(), info = CH.roomInfo(roomId);
+    const TH = PZ ? CH.STALL_TH : CH.THEME_TH;
+    const MDESK = { cafe: 'table', research: 'counter', data: 'counter', risk: 'counter' };
+    const img = (k) => PZ ? `art/plaza/${k === 'generic' ? 'stall_red' : 'st_' + k}.webp` : MK ? `art/market/${MDESK[k] || 'desk'}.webp` : `art/cathouse/room_${k}.webp`;
+    const kind = PZ ? { t: '🎪 แต่งร้าน', th: 'รูปแบบร้าน', ch: 'นักผจญภัยประจำร้าน', roof: 'ชื่อบนป้ายตึกกิลด์', tip: 'เลือกรูปแบบร้าน = เปลี่ยนรูปซุ้มร้านในลานเมืองหลวง · ตัวละครจะเดินไปเยี่ยมร้านเพื่อนเองตอนว่าง' }
+      : MK ? { t: '🏜️ แต่งโต๊ะ', th: 'ธีมโต๊ะ', ch: 'นักผจญภัยประจำโต๊ะ', roof: 'ชื่อบนป้ายหอการค้า', tip: 'ธีมโต๊ะ = ชนิดโต๊ะในหอการค้า (โต๊ะทำงาน · เคาน์เตอร์ · โต๊ะกลม)' }
+      : { t: '🐱 แต่งห้องแมว', th: 'ธีมห้อง', ch: CH.heroMode() ? 'นักผจญภัยประจำห้อง' : 'แมวประจำห้อง', roof: 'ชื่อบนหลังคา', tip: 'ธีมห้อง = วอลเปเปอร์และของในห้องของบ้านแมว' };
+    box.querySelector('.dcTitle').textContent = kind.t + ' · ' + (r ? r.name : roomId);
+    const tiles = Object.entries(TH).map(([k, l]) => `<button type="button" class="dcTile ${info.chosen.theme === k ? 'on' : ''}" data-th="${k}" title="${esc(l)}"><img src="${img(k)}" alt="" loading="lazy"><span>${esc(l)}</span></button>`).join('');
+    const cats = CH.CAT_ORDER.map((c) => { const u = CH.thumb(c); return `<button type="button" class="dcTile dcChar ${info.chosen.cat === c ? 'on' : ''}" data-cat="${c}" title="${esc(CH.nameOf(c))}">${u ? `<img src="${u}" alt="">` : '🙂'}<span>${esc(CH.nameOf(c))}</span></button>`; }).join('');
+    box.querySelector('.dcBody').innerHTML =
+      `<b>${kind.th} <small class="muted">ตอนนี้: ${esc(TH[info.theme] || '')}${info.chosen.theme ? '' : ' (ระบบเลือกจากชื่อห้อง)'}</small></b>`
+      + `<div class="dcTiles"><button type="button" class="dcTile dcAuto ${info.chosen.theme ? '' : 'on'}" data-th=""><i>🔮</i><span>ให้ระบบเลือก</span></button>${tiles}</div>`
+      + `<b>${kind.ch}</b><div class="dcTiles chars"><button type="button" class="dcTile dcAuto ${info.chosen.cat ? '' : 'on'}" data-cat=""><i>🔮</i><span>ให้ระบบเลือก</span></button>${cats}</div>`
+      + `<div class="dcRow"><b>${kind.roof}</b><button type="button" class="mini dcRoof">✏️ แก้ชื่อ</button></div>`
+      + `<p class="muted">${kind.tip}</p>`;
+    const done = () => { state._roomSig = null; paint(); if (typeof renderSettings === 'function' && !document.getElementById('settings').classList.contains('hidden')) renderSettings(); };
+    box.querySelectorAll('[data-th]').forEach((b) => b.onclick = () => CH.save({ room: roomId, theme: b.dataset.th }, PZ ? '🎪 เปลี่ยนรูปแบบร้านแล้ว' : MK ? '🏜️ เปลี่ยนธีมโต๊ะแล้ว' : '🎨 เปลี่ยนธีมห้องแล้ว').then(done));
+    box.querySelectorAll('[data-cat]').forEach((b) => b.onclick = () => CH.save({ room: roomId, cat: b.dataset.cat }, b.dataset.cat ? `✨ ให้ ${CH.nameOf(b.dataset.cat)} ประจำ ${r ? r.name : ''} แล้ว` : '🔮 ให้ระบบเลือกตัวละครแล้ว').then(done));
+    box.querySelector('.dcRoof').onclick = () => CH.renameRoof();
+    if (CH.CAT_ORDER.some((c) => !CH.thumb(c))) CH.loadAll().then(() => { if (!box.classList.contains('hidden')) paint(); });
+  }
   function paint() {
     const box = document.getElementById('decorDlg'); if (!box || !roomId && roomId !== '') return;
     const r = typeof roomById === 'function' ? roomById(roomId) : null;
+    const CH = sceneCH(); if (CH) return paintScene(box, r, CH);
     const d = cur();
     box.querySelector('.dcTitle').textContent = '🎨 แต่งห้อง · ' + (r ? r.name : roomId);
     box.querySelector('.dcBody').innerHTML =
@@ -51,7 +77,7 @@
     const close = () => { box.classList.add('hidden'); roomId = null; };
     box.querySelector('.dcClose').onclick = close;
     box.onclick = (e) => { if (e.target === box) close(); };
-    box.querySelector('.dcReset').onclick = () => save({ color: '', rug: '', items: ['', '', '', ''] });
+    box.querySelector('.dcReset').onclick = () => { const CH = sceneCH(); if (CH) CH.save({ room: roomId, theme: '', cat: '' }, '↺ คืนค่าเดิมแล้ว').then(() => { state._roomSig = null; paint(); }); else save({ color: '', rug: '', items: ['', '', '', ''] }); };
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.classList.contains('hidden')) close(); });
     return box;
   }

@@ -9,7 +9,7 @@ const zoneOf = (i, cols) => { const col = i % cols, row = Math.floor(i / cols); 
 const { Raster, sprite, sh, mix, hash, noise, dith } = PIX;
 
 // ---------- ธีมฉาก: 🌲 บ้านไม้กลางป่า / 🏙️ ออฟฟิศมินิมอลใจกลางเมือง (จำใน localStorage 'oa-scene') ----------
-const SCENES = [{ id: 'forest', icon: '🌲', name: 'บ้านไม้กลางป่า' }, { id: 'city', icon: '🏙️', name: 'ออฟฟิศมินิมอลกลางเมือง' }, { id: 'hospital', icon: '🏥', name: 'โรงพยาบาล' }, { id: 'scifi', icon: '🚀', name: 'ไซไฟโลกอนาคต' }, { id: 'ktv', icon: '🎤', name: 'ห้อง KTV' }, { id: 'town', icon: '🏘️', name: 'เมืองเล็กน่ารัก' }, { id: 'meadow', icon: '🌸', name: 'เมืองธรรมชาติ' }];
+const SCENES = [{ id: 'forest', icon: '🌲', name: 'บ้านไม้กลางป่า' }, { id: 'city', icon: '🏙️', name: 'ออฟฟิศมินิมอลกลางเมือง' }, { id: 'hospital', icon: '🏥', name: 'โรงพยาบาล' }, { id: 'scifi', icon: '🚀', name: 'ไซไฟโลกอนาคต' }, { id: 'ktv', icon: '🎤', name: 'ห้อง KTV' }, { id: 'town', icon: '🏘️', name: 'เมืองเล็กน่ารัก' }, { id: 'meadow', icon: '🌸', name: 'เมืองธรรมชาติ' }, { id: 'cathouse', icon: '🐱', name: 'บ้านออฟฟิศแมว' }, { id: 'market', icon: '🏜️', name: 'หอการค้าทะเลทราย' }, { id: 'plaza', icon: '🏰', name: 'ลานเมืองหลวง (MMO)' }];
 let SCENE = (() => { try { const s = localStorage.getItem('oa-scene'); return SCENES.some((x) => x.id === s) ? s : 'forest'; } catch (e) { return 'forest'; } })();
 document.documentElement.dataset.scene = SCENE;
 // ฉากแบบ "อาคารสมัยใหม่" (เมือง/โรงพยาบาล/ไซไฟ/KTV — จานสี KTV อยู่ใน ktv.js) ใช้ผังและโค้ดวาดชุดเดียวกัน ต่างกันที่จานสี M() และของประกอบฉาก
@@ -1132,6 +1132,7 @@ function cityAmbient(FW, FD, lamps, backWins) {
 // ซูมกล้องไปที่โซนของห้อง (เว้นที่ให้แผงด้านขวาถ้าเปิดอยู่)
 function focusZone(id) {
   if (PRO.on()) return PRO.focus(id);
+  if (window.CATHOUSE && CATHOUSE.on()) return CATHOUSE.focus(id);
   const z = layout.zones[id]; if (!z || !state.vb) return;
   const [cx, cy] = P(z.zx + ZW / 2, z.zy + ZD / 2, 1);
   const box = $('#stage').getBoundingClientRect();
@@ -1145,6 +1146,7 @@ function focusZone(id) {
 // ---------- วาดทั้งฉาก ----------
 function render() {
   if (PRO.on()) return PRO.render(); // โหมด 💼 จริงจัง วาดผังของตัวเอง (pro.js)
+  if (window.CATHOUSE && CATHOUSE.on()) return CATHOUSE.render(); // ฉากบ้านออฟฟิศแมว 2D (cathouse.js)
   bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   OBJS = [];
   layout.route = null;

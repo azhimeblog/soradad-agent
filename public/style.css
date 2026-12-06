@@ -777,3 +777,117 @@ html[data-ui=pro] #portsDlg{background:#0f172a73}
 #portsBox .pos{color:#1d8a4e}#portsBox .neg{color:#c0392b}
 html[data-theme=dark] #portsBox .pos,html[data-ui=diablo] #portsBox .pos,html[data-ui=dnd] #portsBox .pos{color:#4cc47a}
 html[data-theme=dark] #portsBox .neg,html[data-ui=diablo] #portsBox .neg,html[data-ui=dnd] #portsBox .neg,html[data-theme=dark] #portsBox .pbDown{color:#ff7a6b}
+
+/* ===== 🐱 ฉากบ้านออฟฟิศแมว (cathouse.js) ===== */
+#office .ch-title { font-family: 'Prompt', sans-serif; font-weight: 700; fill: #ffd77a; stroke: #3a210f; stroke-width: 5px; paint-order: stroke; letter-spacing: 3px; pointer-events: none; }
+#office .ch-room { cursor: pointer; }
+#office .ch-room .ch-glow { stroke: transparent; transition: stroke .3s; }
+#office .ch-room:hover .ch-glow { stroke: #ffe08a99; }
+#office .ch-room.sel .ch-glow { stroke: #ffd24a; }
+#office .ch-room.st-working .ch-glow { stroke: #6fd3ff; animation: chPulse 1.6s ease-in-out infinite; }
+#office .ch-room.st-waiting .ch-glow { stroke: #ffb02e; animation: chPulse 1s ease-in-out infinite; }
+#office .ch-room.st-error .ch-glow { stroke: #ff5a5a; }
+#office .ch-room.st-done .ch-glow { stroke: #6ee07a; }
+#office .ch-label text, #office .ch-tag text, #office .ch-bub text { font-family: 'Prompt', 'Noto Emoji', sans-serif; }
+#office .ch-cat { cursor: pointer; }
+#office .ch-add { cursor: pointer; }
+#office .ch-add:hover rect { opacity: .8; }
+@keyframes chPulse { 50% { stroke-opacity: .35; } }
+/* ตัวละครแบบ "แมว" เป็นภาพวาดความละเอียดสูง — ไม่ต้องทำเป็นพิกเซลแตก */
+html[data-charstyle="cat"] #office image.spr, html[data-charstyle="cat"] image[style*="pixelated"], html[data-charstyle="hero"] #office image.spr, html[data-charstyle="hero"] image[style*="pixelated"] { image-rendering: auto !important; }
+#office .ch-title { pointer-events: auto; cursor: pointer; }
+#office .ch-title:hover { fill: #fff0b0; }
+/* หน้าตั้งค่า: เลือกธีมห้อง/แมว (บ้านออฟฟิศแมว) */
+.chBox { margin-bottom: 10px; }
+.chBox h4 { margin: 0 0 8px; }
+.chRow { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.chRow > span { min-width: 92px; font-weight: 600; }
+.chRow select { flex: 1; min-width: 180px; }
+.chCats { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; margin: 6px 0 10px; }
+.chCat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; border-radius: 10px; border: 2px solid transparent; background: #0000000d; cursor: pointer; font: inherit; color: inherit; }
+.chCat img { height: 64px; width: auto; }
+.chCat span { font-size: 11px; font-weight: 600; }
+.chCat:hover { border-color: #d9b36a88; }
+.chCat.on { border-color: #e0a526; background: #ffd77a33; }
+
+/* ===== HUD แบบเกม MMO (mmohud.js) — โชว์เฉพาะฉากลานเมืองหลวง ===== */
+#mmoHud { display: none; }
+html.mmo-hud #mmoHud { display: block; }
+html.mmo-hud #feed { display: none !important; }
+#mmoHud .mmoWin { position: absolute; z-index: 6; background: #eef3fb; border: 6px solid transparent; border-image: url(art/rpg/frame.webp) 20 fill / 20px stretch; color: #14224a; font: 12px Tahoma, "Prompt", "Noto Sans Thai", sans-serif; filter: drop-shadow(0 6px 12px #0007); }
+#mmoStatus { left: 10px; top: 10px; display: flex; gap: 8px; align-items: center; padding: 4px 8px 4px 4px; min-width: 250px; }
+#mmoAva { width: 46px; height: 54px; object-fit: contain; background: radial-gradient(#fff, #c9dbf8); border: 1px solid #6f84ad; border-radius: 3px; }
+#mmoStatus .mmoSt { flex: 1; }
+#mmoStatus .mmoLv { font-weight: 700; margin-bottom: 3px; white-space: nowrap; }
+#mmoStatus .mmoLv b { color: #1f4fa8; }
+.mmoBar { display: flex; align-items: center; gap: 5px; margin: 2px 0; }
+.mmoBar span { width: 18px; font-weight: 700; font-size: 11px; }
+.mmoBar i { position: relative; flex: 1; height: 13px; background: #26324d; border: 1px solid #0a1530; border-radius: 2px; overflow: hidden; }
+.mmoBar b { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#9ee08a, #4cb24a 55%, #2d8a33); transition: width .6s; }
+.mmoBar.sp b { background: linear-gradient(#9fd0ff, #3f86e6 55%, #2459b8); }
+.mmoBar em { position: relative; display: block; text-align: center; font: 700 10px Tahoma, sans-serif; color: #fff; text-shadow: 0 1px 0 #000, 0 0 2px #000; line-height: 13px; font-style: normal; }
+#mmoMap { right: 10px; top: 10px; width: 176px; padding: 0 2px 2px; }
+html.mmo-hud body:has(#panel:not(.hidden)) #mmoMap { display: none; }
+.mmoTitle { background: url(art/rpg/title.webp) 0 0/100% 100%; color: #fff; font-weight: 700; padding: 3px 6px; margin: 0 -2px 3px; text-shadow: 0 1px 0 #0a1530; }
+#mmoMapSvg { width: 100%; display: block; }
+#mmoChat { left: 10px; bottom: 10px; width: min(420px, 46vw); padding: 0; background: #0d1a36d9; border-image: url(art/rpg/frame.webp) 20 / 20px stretch; }
+#mmoChat .mmoTabs { display: flex; gap: 2px; padding: 2px 4px 0; }
+#mmoChat .mmoTabs button { all: unset; cursor: pointer; padding: 2px 12px; font-size: 11px; color: #c6d4f0; background: #2a3f6c; border: 1px solid #0a1530; border-bottom: 0; border-radius: 3px 3px 0 0; }
+#mmoChat .mmoTabs button.on { background: #eef3fb; color: #14224a; font-weight: 700; }
+#mmoLog { list-style: none; margin: 0; padding: 4px 8px; height: 104px; overflow-y: auto; color: #eef3ff; font-size: 12px; line-height: 1.45; border-top: 1px solid #6f84ad; }
+#mmoLog li { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 0 #000; }
+#mmoLog li:hover { background: #ffffff14; }
+#mmoLog .ch { color: #ffd77a; } #mmoLog .wk { color: #8fe08a; } #mmoLog b { color: #9fd0ff; }
+#mmoSay { display: flex; align-items: center; gap: 6px; padding: 3px 6px 4px; border-top: 1px solid #6f84ad; color: #c6d4f0; font-size: 12px; }
+#mmoSay input { flex: 1; background: #fff !important; color: #14224a !important; border: 1px solid #6f84ad !important; border-radius: 2px !important; padding: 3px 6px !important; font: 12px Tahoma, "Prompt", sans-serif; box-shadow: none !important; }
+#mmoMenu { position: absolute; right: 10px; bottom: 10px; z-index: 6; display: flex; gap: 6px; }
+#mmoMenu button { all: unset; position: relative; cursor: pointer; width: 48px; height: 48px; display: grid; place-items: center; font-size: 22px; line-height: 1; background: linear-gradient(#f4f7fc, #c9d5ea); border: 2px solid #34507f; border-radius: 6px; box-shadow: inset 0 1px 0 #fff, 0 3px 8px #0007; }
+#mmoMenu button small { font: 700 9px Tahoma, "Prompt", sans-serif; color: #14224a; margin-top: -6px; }
+#mmoMenu button:hover { background: linear-gradient(#fff, #dce7f8); transform: translateY(-1px); }
+.mmoBadge { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: #e2402f; color: #fff; font: 700 10px/16px Tahoma, sans-serif; text-align: center; border: 1px solid #fff; }
+/* ป้ายร้านและป้ายชื่อเหนือหัวในฉากลานเมือง */
+#office .pz-sign { font-family: Georgia, "Prompt", serif; font-weight: 700; fill: #3a210f; letter-spacing: .5px; pointer-events: none; }
+#office .pz-tag text { font: 700 15px Tahoma, "Prompt", sans-serif; fill: #fff; stroke: #0a1530; stroke-width: 4px; paint-order: stroke; }
+/* ปุ่มใน HUD ต้องไม่โดนสไตล์ปุ่มของสกิน (เช่น RPG ที่ใช้ border-image) */
+#mmoHud #mmoMenu button { border: 2px solid #34507f !important; border-image: none !important; background: linear-gradient(#f4f7fc, #c9d5ea) !important; border-radius: 6px !important; width: 48px !important; height: 48px !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; box-shadow: inset 0 1px 0 #fff, 0 3px 8px #0007 !important; color: #14224a !important; display: grid !important; place-items: center; filter: none !important; }
+#mmoHud #mmoMenu button:hover { background: linear-gradient(#fff, #dce7f8) !important; }
+#mmoHud .mmoTabs button { border: 1px solid #0a1530 !important; border-bottom: 0 !important; border-image: none !important; background: #2a3f6c !important; color: #c6d4f0 !important; min-height: 0 !important; padding: 2px 12px !important; margin: 0 !important; box-shadow: none !important; text-shadow: none !important; border-radius: 3px 3px 0 0 !important; font-weight: 400; }
+#mmoHud .mmoTabs button.on { background: #eef3fb !important; color: #14224a !important; font-weight: 700; }
+#mmoHud #mmoLog li { color: #f2f6ff; }
+#mmoHud #mmoChat { background: #0d1a36e6; border-image: url(art/rpg/frame.webp) 20 / 20px stretch; color: #eef3ff; }
+/* โฮโลแกรมกลางเมือง (ฉากลานเมืองหลวง) */
+#office .pz-float { animation: pzBob 4s ease-in-out infinite; }
+#office .pz-holo .pz-float image { animation: pzFlick 3.2s steps(1) infinite; }
+#office .pz-ring ellipse { animation: pzDash 6s linear infinite; }
+#office .pz-ring.r2 ellipse { animation-duration: 10s; animation-direction: reverse; }
+#office .pz-beam { animation: pzBeam 2.4s ease-in-out infinite; }
+#office .pz-glow { animation: pzBeam 2.4s ease-in-out infinite; }
+#office .pz-panel { animation: pzBob 5s ease-in-out infinite; }
+#office .pz-panel.p1 { animation-delay: -1.2s; } #office .pz-panel.p2 { animation-delay: -2.5s; } #office .pz-panel.p3 { animation-delay: -3.7s; }
+#office .pz-ptxt { font: 700 22px Tahoma, "Prompt", sans-serif; fill: #dffbff; filter: drop-shadow(0 0 4px #5fe0ff); }
+#office .pz-holo:hover .pz-panel rect { stroke: #fff; }
+@keyframes pzBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes pzDash { to { stroke-dashoffset: -232; } }
+@keyframes pzBeam { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes pzFlick { 0%, 92%, 100% { opacity: .95; } 93% { opacity: .55; } 95% { opacity: .9; } 97% { opacity: .65; } }
+#office .pz-panel { transform-box: fill-box; }
+#decorDlg .dcBox{width:min(620px,95vw)}
+#decorDlg .dcTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+#decorDlg .dcTiles.chars{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+#decorDlg .dcTile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;border-radius:8px;border:2px solid #0002;background:#fff8;cursor:pointer;font-size:11px;line-height:1.2;text-align:center}
+#decorDlg .dcTile img{width:100%;height:64px;object-fit:contain;image-rendering:auto}
+#decorDlg .dcTiles.chars .dcTile img{height:52px}
+#decorDlg .dcTile i{font-style:normal;font-size:26px;height:64px;display:grid;place-items:center}
+#decorDlg .dcTiles.chars .dcTile i{height:52px}
+#decorDlg .dcTile.on{border-color:#FD5003;box-shadow:0 0 0 2px #FD500355;background:#fff3e8}
+#decorDlg .dcRow{display:flex;align-items:center;gap:10px;margin-top:6px}
+/* ฉากลานเมืองหลวง: ป๊อปอัปรายชื่อห้อง (ปุ่มว่างทุกคน/รอคุณตอบ) ไม่ทับหน้าต่างสถานะ — ย้ายลงไปใต้ */
+html.mmo-hud #filterPop{top:var(--mmo-st-b,104px);max-height:calc(100% - var(--mmo-st-b,104px) - 190px);z-index:6}
+/* ลานเมืองหลวง: ลำแสงแดดเฉียงหายใจช้าๆ · แสงตะเกียงกระพริบ · ขอบจอมืดลงนิดๆ (vignette) */
+.pz-ray{opacity:.22;animation:pzRay 9s ease-in-out infinite}
+.pz-ray.r1{animation-delay:-3s}.pz-ray.r2{animation-delay:-5s}.pz-ray.r3{animation-delay:-7s}
+@keyframes pzRay{0%,100%{opacity:.1}50%{opacity:.3}}
+.pz-lampglow{animation:pzLamp 3.2s ease-in-out infinite}
+@keyframes pzLamp{0%,100%{opacity:.75}50%{opacity:1}}
+html.mmo-hud #stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(130% 110% at 50% 45%,transparent 55%,#1a1640 140%)}
+html.mmo-hud #stage::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(160deg,#fff4d01f 0%,transparent 40%)}
