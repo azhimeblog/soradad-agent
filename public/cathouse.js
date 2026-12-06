@@ -719,6 +719,15 @@ window.CATHOUSE = (function () {
     const sign = sg ? `<text x="${(X - sw / 2 + sw * sg[0]).toFixed(1)}" y="${(top + sh * sg[1]).toFixed(1)}" dominant-baseline="central" text-anchor="middle" class="pz-sign" font-size="${label.length > 14 ? 15 : 18}" textLength="${label.length > 12 ? (sw * sg[2] * 0.86).toFixed(0) : ''}" lengthAdjust="spacingAndGlyphs">${esc(short(label, 20))}</text>`
       : `<g transform="translate(${X},${(top - 6).toFixed(1)})"><rect x="${-Math.min(150, 20 + label.length * 9)}" y="-16" width="${Math.min(300, 40 + label.length * 18)}" height="32" rx="8" fill="${th.col}" stroke="#f3d9a0" stroke-width="2.5"/><text y="7" text-anchor="middle" font-size="17" font-weight="700" fill="#fff8e6">${esc(short(label, 18))}</text></g>`;
     fg.insertAdjacentHTML('beforeend', `<g data-room="${esc(s.r.id)}" data-base="${Y.toFixed(1)}" style="cursor:pointer"><image href="${img}" x="${(X - sw / 2).toFixed(1)}" y="${(Yb + 10 - sh).toFixed(1)}" width="${sw}" height="${sh.toFixed(1)}"/>${sign}</g>`);
+    // ป้ายชื่อลอยเหนือหลังคา: ตัวใหญ่ สีตามแผนก อยู่ชั้นบนกว่าร้าน/ตัวละคร → ซูมออกไกลก็ยังอ่านออกว่าร้านไหน
+    const tl = $('#chTags') || bg, nb = document.createElementNS(NSV, 'g');
+    nb.setAttribute('class', 'pz-name'); nb.setAttribute('data-room', s.r.id); nb.style.cursor = 'pointer';
+    nb.setAttribute('transform', `translate(${X.toFixed(1)},${(top - 30).toFixed(1)})`);
+    nb.innerHTML = `<g class="pz-nk"><path d="M0 30 l-11 -13 h22 z" fill="${th.col}" stroke="#f3d9a0" stroke-width="3" stroke-linejoin="round"/><rect y="-24" height="46" rx="12" fill="${th.col}" stroke="#f3d9a0" stroke-width="3.5"/><text y="1" dominant-baseline="central" text-anchor="middle">${esc(short(label, 22))}</text></g>`;
+    tl.appendChild(nb);
+    let tw = 0; try { tw = nb.querySelector('text').getComputedTextLength(); } catch (e) {}
+    if (!tw) tw = label.length * 15;
+    const r = nb.querySelector('rect'); r.setAttribute('x', (-tw / 2 - 20).toFixed(1)); r.setAttribute('width', (tw + 40).toFixed(1));
     s.tag = document.createElementNS(NSV, 'g'); s.tag.setAttribute('class', 'pz-tag'); s.tag.setAttribute('pointer-events', 'none');
     s.tag.innerHTML = `<text text-anchor="middle" y="-12">${esc(nameOf(s.cat) || '')}</text><rect x="-30" y="-6" width="60" height="7" rx="2" fill="#26324d" stroke="#0a1530" stroke-width="1.5"/><rect class="hpb" x="-29" y="-5" width="58" height="5" rx="1.5" fill="#4cb24a"/>`;
     bg.appendChild(s.tag);

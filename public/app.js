@@ -98,6 +98,8 @@ function applyVB() {
   const r = el.getBoundingClientRect();
   const scale = r.width && r.height ? Math.min(r.width / v.w, r.height / v.h) : 1;
   el.classList.toggle('far', scale < 0.85);
+  // ป้ายชื่อร้านในลาน iso: ขยายตามระยะซูม ให้ตัวหนังสือบนจอสูงราว 17px เสมอ (ซูมใกล้ = ขนาดปกติ)
+  el.style.setProperty('--nk', Math.max(1, Math.min(3.2, 0.63 / (scale || 1))).toFixed(3));
 }
 function zoom(f, cx = 0.5, cy = 0.5) {
   if (!state.vb) return;
