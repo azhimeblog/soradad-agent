@@ -891,3 +891,15 @@ html.mmo-hud #filterPop{top:var(--mmo-st-b,104px);max-height:calc(100% - var(--m
 @keyframes pzLamp{0%,100%{opacity:.75}50%{opacity:1}}
 html.mmo-hud #stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(130% 110% at 50% 45%,transparent 55%,#1a1640 140%)}
 html.mmo-hud #stage::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(160deg,#fff4d01f 0%,transparent 40%)}
+/* ไอคอน 2D แบบเกมแทนอีโมจิบนปุ่ม (gameicons.js · สกิน RPG/MMO) */
+img.gi{width:1.3em;height:1.3em;vertical-align:-.28em;margin:0 .12em 0 0;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1px 0 #0003)}
+img.gi:last-child{margin-right:0}
+html[data-ui=rpg] .topbar button img.gi,html[data-ui=mmo] .topbar button img.gi{width:22px;height:22px;vertical-align:-6px}
+#mmoMenu img.gi{width:30px;height:30px;margin:0;display:block}
+/* แถบบนของสกิน RPG/MMO: ปุ่มสูงเท่ากันหมด 36px · ไอคอน+ตัวอักษรอยู่กึ่งกลาง · ปุ่มไอคอนอย่างเดียวเป็นสี่เหลี่ยมจัตุรัส · เว้นช่องคั่นระหว่างกลุ่ม */
+html[data-ui=rpg] .zoom,html[data-ui=mmo] .zoom{display:flex;align-items:center;gap:4px}
+html[data-ui=rpg] .zoom>button,html[data-ui=mmo] .zoom>button{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:36px!important;min-width:36px;width:auto!important;padding:0 7px!important;margin:0!important;line-height:1!important;box-sizing:border-box;vertical-align:middle;font-size:13px!important;white-space:nowrap}
+html[data-ui=rpg] .zoom>button img.gi,html[data-ui=mmo] .zoom>button img.gi{width:22px;height:22px;margin:0;vertical-align:0;flex:none}
+html[data-ui=rpg] :is(#zoomOut,#zoomFit,#zoomIn,#rotL,#rotR,#btnScene,#btnUI,#btnSched,#btnTokens,#btnTheme,#btnMusic,#btnSound),html[data-ui=mmo] :is(#zoomOut,#zoomFit,#zoomIn,#rotL,#rotR,#btnScene,#btnUI,#btnSched,#btnTokens,#btnTheme,#btnMusic,#btnSound){width:36px!important;padding:0!important;font-size:17px!important;font-weight:700}
+html[data-ui=rpg] :is(#btnScene,#btnAcc,#btnTheme,#btnTeam),html[data-ui=mmo] :is(#btnScene,#btnAcc,#btnTheme,#btnTeam){margin-left:10px!important}
+html:not([data-scene=meadow]) .zoom .rotbtn{display:none!important}
