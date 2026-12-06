@@ -154,17 +154,52 @@ You can switch the interface between **Pixel** and **Diablo** styles. The Diablo
 |---|---|
 | ![Level up](docs/images/15-level-up.png) | ![Diablo UI](docs/images/14-diablo-ui.png) |
 
-### 🏙️ Four office scenes
+### 🏙️ Ten office scenes
 - 🌲 Forest cabin
 - 🏙️ Minimal city office
 - 🏥 Hospital
 - 🚀 Sci-fi
+- 🎤 KTV room
+- 🏘️ Cosy small town
+- 🌸 Nature town
+- 🐱 Cat house office
+- 🏜️ Desert trade hall
+- 🏰 Capital plaza (MMO)
 
 Day and night follow your computer's clock.
 
 | 🏙️ City | 🏥 Hospital | 🚀 Sci-fi |
 |---|---|---|
 | ![City](docs/images/08-scene-city.png) | ![Hospital](docs/images/09-scene-hospital.png) | ![Sci-fi](docs/images/10-scene-scifi.png) |
+
+### 🏰 Capital plaza: an MMO-style office
+Each department is a shop around a town square. The agents walk around, with sunlight, shadows and street lamps.
+
+The plaza has an **MMO-style HUD**:
+- A status window: HP is the share of free departments, SP is the office-wide XP.
+- A minimap. Click a dot to open that department.
+- A world chat box. Type a task and press Enter to send it.
+- Menu buttons for quests, team and schedule.
+
+![Capital plaza MMO](docs/images/19-plaza-mmo.png)
+
+Click a shop to open its department. The scene stays as it is, so the walking carries on smoothly.
+
+![Opening a department in the plaza](docs/images/20-plaza-room.png)
+
+### 🎨 Decorate · 🏜️ Trade hall · 🐱 Cat house
+The **Decorate** button picks each department's shop front, desk or room, and its character. The choices follow the scene you're using.
+
+| 🎨 Decorate | 🏜️ Desert trade hall | 🐱 Cat house office |
+|---|---|---|
+| ![Decorate](docs/images/21-plaza-decor.png) | ![Trade hall](docs/images/22-market.png) | ![Cat house](docs/images/23-cathouse.png) |
+
+### 🛡️ RPG / 🗡️ MMO skins with 2D game icons
+There are 7 UI skins: 🎮 Pixel, 💼 Pro, ⚔️ Diablo, 🐉 D&D, 🫧 Soft glass, 🗡️ Classic MMO and 🛡️ RPG adventure.
+
+In the **RPG** and **MMO** skins, the emoji on the top bar, bottom bar and menus become **56 2D game icons** that match the scenes.
+
+![2D game icons](docs/images/24-game-icons.png)
 
 ### 🎨 Characters and lofi music
 There are 20 characters and 4 cats. Click a cat to pet it 🐱.
