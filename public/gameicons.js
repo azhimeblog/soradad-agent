@@ -10,7 +10,7 @@
     '🙈': 'eyeclosed', '🔗': 'link', '↗': 'external', '📤': 'outbox', '🔄': 'refresh', '💾': 'save', '⬇': 'download', '⬆': 'upload',
     '📦': 'crate', '⭐': 'star', '✏': 'quill', '🎨': 'palette', '↩': 'reply', '▶': 'play', '📋': 'clipboard', '⏳': 'hourglass',
     '👀': 'eye', '👁': 'eye', '🔓': 'unlock', '🤖': 'robot', '🧠': 'brain', '🎙': 'mic', '🎤': 'mic', '➤': 'send',
-    '🟠': 'orb_orange', '🔵': 'orb_blue', '🔷': 'gem_cyan', '🟢': 'orb_green', '🔒': 'lock', '🔍': 'search', '🔎': 'search', '🔔': 'bell', '🗑': 'trash', '🔑': 'key', '🗺': 'map',
+    '🟠': 'orb_orange', '🔵': 'orb_blue', '🔷': 'gem_cyan', '🟢': 'orb_green', '🔒': 'lock', '🔍': 'search', '🔎': 'search', '🔔': 'bell', '🗑': 'trash', '🔑': 'key', '🗺': 'map', '🧭': 'compass', '❄': 'snowflake',
   };
   // แถบล่าง: <option> ใส่รูปไม่ได้ → ตัดอีโมจิออกจากข้อความตัวเลือก แล้ววางไอคอนของตัวที่เลือกอยู่ไว้ชิดซ้ายในกล่องแทน
   const SELQ = '#quickbar select';

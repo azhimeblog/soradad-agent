@@ -917,3 +917,8 @@ html[data-ui=rpg] #quickbar>:is(select,button,input),html[data-ui=mmo] #quickbar
 html[data-ui=rpg] #quickbar>button,html[data-ui=mmo] #quickbar>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1}
 html[data-ui=rpg] :is(#qbAttach,#qbUsage),html[data-ui=mmo] :is(#qbAttach,#qbUsage){min-width:40px}
 #decorDlg .dcTile span img.gi{width:1.2em!important;height:1.2em!important;display:inline;vertical-align:-.25em}
+
+/* ❄️ หิมะตกในลานเมืองหลวง (snow.js) — canvas ทับฉาก ใต้ HUD · พื้นขาวฟุ้งด้านล่าง + โทนเย็นเล็กน้อย */
+#snowFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;display:none}
+html.snow-on #snowFx{display:block;background:linear-gradient(to top,#ffffff59 0%,#ffffff1f 22%,transparent 45%),linear-gradient(#bcd6ff2e,#bcd6ff2e)}
+#mmoMenu button.off{opacity:.55;filter:grayscale(1)}

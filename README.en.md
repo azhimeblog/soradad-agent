@@ -187,6 +187,13 @@ Click a shop to open its department. The scene stays as it is, so the walking ca
 
 ![Opening a department in the plaza](docs/images/20-plaza-room.png)
 
+### 🧭 Isometric view · ❄️ Snow
+The capital plaza now opens in an **isometric** view. The shops, fountain, trees, the buildings around the plaza and the stone floor are all new art. Characters still walk around and visit shops, and the ports board stays on the hologram.
+- The **🧭 View** button in the HUD menu switches to the original front view and back. Your choice is remembered.
+- The **❄️ Snow** button turns falling snow on or off. Snow shows on the plaza only and is on by default. If your system is set to reduce motion, the snow stays still.
+
+![Capital plaza in isometric view with snow](docs/images/27-plaza-iso.png)
+
 ### 💹 MT5 ports from SORADAD
 Add your soradad.com API key in ⚙️ Settings › 💹 SORADAD ports. Access is read-only, so the app can't place trades, and the key stays on this computer.
 

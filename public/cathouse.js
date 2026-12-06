@@ -33,6 +33,13 @@ window.CATHOUSE = (function () {
   const market = () => typeof SCENE !== 'undefined' && SCENE === 'market' && !(window.PRO && PRO.on());
   const plaza = () => typeof SCENE !== 'undefined' && SCENE === 'plaza' && !(window.PRO && PRO.on());
   const heroMode = () => STYLE_HERO || market() || plaza(); // ฉากตลาด/ลานเมืองใช้คนเสมอ
+  // มุมมองลานเมือง: 'front' = หน้าตรง (ภาพวาดเดิม) · 'iso' = isometric 2:1 (art/plaza-iso/) — สลับที่ปุ่ม 🧭 ในเมนู HUD
+  const plazaView = () => { try { return localStorage.getItem('oa-plaza-view') === 'front' ? 'front' : 'iso'; } catch (e) { return 'iso'; } };
+  const iso = () => plaza() && plazaView() === 'iso';
+  function setPlazaView(v) { try { localStorage.setItem('oa-plaza-view', v); } catch (e) {} state.vb = null; if (on()) render(); }
+  // พิกัดโลกของลาน (x ไปขวา, y ลึกเข้าหาผู้ดู) → จอ: หน้าตรง = เหมือนเดิม · iso = หมุน 45° แล้วบีบแนวตั้งครึ่งหนึ่ง
+  const IC = 0.72;
+  const proj = (x, y) => (PZ.iso ? [(x - y) * IC, (x + y) * IC / 2] : [x, y]);
   const K = (c) => (heroMode() ? 'hero_' + HERO_OF[c] : c); // คีย์ใน ATLAS/IMG
   const sheet = (c) => (heroMode() ? 'art/heroes/hero_' + HERO_OF[c] : ART + 'cat_' + c);
   const nameOf = (c) => (heroMode() ? HERO_NAME[HERO_OF[c]] : CAT_NAME[c]);
@@ -92,12 +99,12 @@ window.CATHOUSE = (function () {
     loadAll();
     const rooms = orderedRooms();
     const { theme, cats } = assign(rooms);
-    const sig = [SCENE, heroMode(), Object.keys(ATLAS).join(), cfg().title || '', rooms.map((r) => [r.id, r.name, r.isRoot, theme[r.id], cats[r.id]].join('~')).join('|')].join('#');
+    const sig = [SCENE, plaza() ? plazaView() : '', heroMode(), Object.keys(ATLAS).join(), cfg().title || '', rooms.map((r) => [r.id, r.name, r.isRoot, theme[r.id], cats[r.id]].join('~')).join('|')].join('#');
     const svgEl = $('#office');
     if (sig === lastSig && svgEl.querySelector('#chFront')) { paintRooms(); holoUpdate(); if (typeof updateChips === 'function') updateChips(); return; }
     lastSig = sig;
     if (market()) return renderMarket(rooms, theme, cats);
-    if (plaza()) return renderPlaza(rooms, theme, cats);
+    if (plaza()) return iso() ? renderPlazaIso(rooms, theme, cats) : renderPlaza(rooms, theme, cats);
     const top = rooms.filter((r) => r.isRoot), rest = rooms.filter((r) => !r.isRoot);
     const cols = rest.length <= 6 ? 3 : 4;
     const W = cols * RW + (cols + 1) * BEAM;
@@ -200,6 +207,7 @@ window.CATHOUSE = (function () {
   const PZ = { CW: 430, CH: 480, SW: 360, ped: 0.552 }; // ช่องร้าน · ความกว้างร้าน (ภาพ 460x495) · สัดส่วนสูง/กว้างของแท่นโฮโลแกรม
   const STALL_TH = { ceo: '👑 ร้านหัวหน้า (ทอง-แดง)', data: '📊 ร้านข้อมูล (จอกราฟ)', affiliate: '🛒 ร้านรีวิวสินค้า', risk: '🛡️ ร้านเทรด/ความเสี่ยง (ตาชั่งทอง)', cafe: '☕ ร้านกาแฟ', automation: '🤖 ร้านระบบอัตโนมัติ (หุ่นยนต์)', news: '📰 ร้านข่าว', ads: '📣 ร้านโฆษณา (โทรโข่ง)', research: '📚 ร้านหนังสือ/วิจัย', generic: '🎪 ร้านทั่วไป (ผ้าลายสลับสี)' };
   function renderPlaza(rooms, theme, cats) {
+    PZ.iso = false; PZ.cw = PZ.CW;
     const n = rooms.length + 1, cols = Math.min(4, Math.max(3, Math.ceil(Math.sqrt(n * 1.6))));
     const rowsN = Math.ceil(n / cols), GW = cols * PZ.CW;
     for (const k of Object.keys(zones)) delete zones[k];
@@ -269,6 +277,97 @@ window.CATHOUSE = (function () {
       <g data-base="${GH + 230}" pointer-events="none"><image href="${PART}bench.webp" x="${GW * 0.8}" y="${GH + 230 - 110}" width="240" height="${240 * 163 / 380}"/></g>
       ${holoSVG(GW / 2, hb)}`);
     depthSort();
+  }
+  // ---------- 🏰 ลานเมืองหลวงแบบ isometric — ผังเดียวกับหน้าตรง (แถว×คอลัมน์ ลานหน้า โฮโลแกรม) แต่ฉายลงมุมมอง iso 2:1 ----------
+  // ตรรกะเดิน/คุย/กลับร้านใช้พิกัดโลกชุดเดิม → drawP ฉายลงจอ · ภาพ iso ใน art/plaza-iso/ (วาดด้วย Codex · ต้นฉบับ 1-toptreader/mmo-ui/plaza-iso/)
+  const IART = 'art/plaza-iso/';
+  const ISZ = { cell: 720, foot: 300, sw: 410 }; // ช่องร้าน (หน่วยโลก) · ขนาดฐานร้าน · ความกว้างภาพร้านบนจอ
+  // วัดจากภาพแล้ว (mmo-ui/plaza-iso/cut.py → meta.json): IAR = สูง/กว้าง · ISIGN = ป้ายไม้บนผ้าใบ [กลาง x, กลาง y, กว้าง] เป็นสัดส่วนของภาพ
+  // IBLD = ภาพตึกแถว + จุดซ้าย/ขวาบนแนวฐานตึก (พิกเซล)
+  const IAR = {"st_ceo":1.1804,"st_data":1.1565,"st_affiliate":1.1522,"st_risk":1.1522,"st_cafe":1.1522,"st_automation":1.1565,"st_news":1.1065,"st_ads":1.1065,"st_research":1.1065,"st_red":1.1065,"st_purple":1.1065,"st_navy":1.1065,"bench":0.88,"tree":1.2733,"pine":1.5577,"flowers":0.7267,"wall":0.8029,"cart":1.0367};
+  const ISIGN = {"ceo":[0.4348,0.3573,0.5217],"data":[0.4348,0.3412,0.5217],"affiliate":[0.4359,0.3415,0.5239],"risk":[0.437,0.3377,0.5174],"cafe":[0.437,0.3396,0.5174],"automation":[0.4359,0.3402,0.5239],"news":[0.388,0.3232,0.4848],"ads":[0.3891,0.3222,0.4826],"research":[0.3913,0.3232,0.4826],"red":[0.388,0.3232,0.4848],"purple":[0.388,0.3232,0.4848],"navy":[0.3902,0.3232,0.4804]};
+  const IBLD = {"w":1200,"h":793,"x0":144,"y0":790.0,"x1":1080,"y1":556.0};
+  function renderPlazaIso(rooms, theme, cats) {
+    PZ.iso = true; const C = ISZ.cell; PZ.cw = C;
+    const n = rooms.length + 1, cols = Math.min(4, Math.max(3, Math.ceil(Math.sqrt(n * 1.6))));
+    const rowsN = Math.ceil(n / cols), GW = cols * C;
+    for (const k of Object.keys(zones)) delete zones[k];
+    [...rooms.map((r) => r.id), '+add'].forEach((id, i) => {
+      const r = Math.floor(i / cols), inRow = Math.min(cols, n - r * cols), off = (GW - inRow * C) / 2;
+      const z = { x: off + (i % cols) * C, y: r * C, w: C, h: C, i };
+      if (id === '+add') zones['+add'] = z; else zones[id] = { ...z, theme: theme[id], cat: cats[id] };
+    });
+    const GH = rowsN * C, FH = 900, X0 = -260, X1 = GW + 300, Y0 = -300, Y1 = GH + FH;
+    PZ.GW = GW; PZ.GH = GH; PZ.FH = FH; PZ.holo = { x: GW * 0.62, y: GH + 520 }; // ลานโล่งด้านหน้า ไม่บังร้าน
+    const P = (x, y) => proj(x, y), pt = (x, y) => P(x, y).map((v) => v.toFixed(1)).join(',');
+    const M = `matrix(${IC},${IC / 2},${-IC},${IC / 2},0,0)`; // โลก → จอ (ใช้กับพื้นทั้งแผ่น ลายหินจึงเป็นข้าวหลามตัดเอง)
+    const [tx, ty] = P(X0, Y0), [rx] = P(X1, Y0), [lx] = P(X0, Y1), [, by] = P(X1, Y1);
+    let svg = `<defs><pattern id="izFloor" patternUnits="userSpaceOnUse" width="420" height="420"><image href="${IART}floor.webp" width="421" height="421" preserveAspectRatio="none"/></pattern>
+      <linearGradient id="pzBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7fefff" stop-opacity=".55"/><stop offset="1" stop-color="#7fefff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="izSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6fd0"/><stop offset=".7" stop-color="#8cc4f5"/><stop offset="1" stop-color="#cfe6fa"/></linearGradient>
+      <radialGradient id="pzLamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset=".35" stop-color="#ffb84a" stop-opacity=".25"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="izPool" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6dc" stop-opacity=".4"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>
+      <filter id="pzBlurS" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
+      <filter id="izBlur" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="8"/></filter></defs>`;
+    // ฟ้า → สนามหญ้ารอบลาน → พื้นลาน (ข้าวหลามตัด) + ขอบหิน
+    const FAR = (rx - lx) * 3;
+    svg += `<g pointer-events="none"><rect x="${lx - FAR}" y="${ty - FAR}" width="${rx - lx + FAR * 2}" height="${by - ty + FAR * 2}" fill="url(#izSky)"/>
+      <g transform="${M}"><rect x="${X0 - 2600}" y="${Y0 - 2600}" width="${X1 - X0 + 5200}" height="${Y1 - Y0 + 5200}" fill="#8fbf6a"/>
+        <rect x="${X0 - 60}" y="${Y0 - 60}" width="${X1 - X0 + 120}" height="${Y1 - Y0 + 120}" rx="30" fill="#b9a98c"/>
+        <rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="url(#izFloor)"/>
+        <rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="none" stroke="#8a7a63" stroke-width="14" opacity=".6"/>
+        <ellipse cx="${GW / 2}" cy="${(Y0 + Y1) / 2}" rx="${(X1 - X0) * 0.6}" ry="${(Y1 - Y0) * 0.6}" fill="url(#izPool)"/>
+        ${Object.values(zones).filter((z) => z.theme !== undefined).map((z) => { const cx = z.x + z.w / 2, cy = z.y + z.h / 2, f = ISZ.foot; return `<rect x="${cx - f / 2 + 30}" y="${cy - f / 2 + 40}" width="${f}" height="${f}" rx="20" fill="#241d48" opacity=".26" filter="url(#izBlur)"/>`; }).join('')}
+      </g></g>`;
+    // ตึกแถวรอบลาน: ขอบซ้ายบน (x = X0) และขอบขวาบน (y = Y0 · ภาพกลับด้าน)
+    svg += `<g pointer-events="none" class="iz-bld">${isoBuildings(X0, Y0, X1, Y1)}</g>`;
+    const ttl = cfg().title || 'OFFICE AGENT', tw = Math.max(320, ttl.length * 26 + 90), tY = ty - 300; // ป้ายผ้าชื่อออฟฟิศเหนือหลังคามุมบน — คลิกเพื่อแก้
+    svg += `<g class="iz-title" data-roof="1" style="cursor:pointer;pointer-events:all"><path d="M${tx - tw / 2 - 34},${tY - 10} l34,-26 l0,72 l-34,-20 l18,-13Z M${tx + tw / 2 + 34},${tY - 10} l-34,-26 l0,72 l34,-20 l-18,-13Z" fill="#1f3a7a" stroke="#d9b36a" stroke-width="3"/>
+      <rect x="${tx - tw / 2}" y="${tY - 40}" width="${tw}" height="74" rx="10" fill="#28489a" stroke="#f3d27a" stroke-width="4"/><text x="${tx}" y="${tY - 3}" dominant-baseline="central" text-anchor="middle" class="ch-title" font-size="38">${esc(ttl)}</text></g>`;
+    for (const r of rooms) svg += isoStallBase(r, zones[r.id]);
+    const a = zones['+add'];
+    if (a) { const [ax, ay] = P(a.x + a.w / 2, a.y + a.h / 2); svg += `<g class="ch-add" data-add="1"><g transform="translate(${ax},${ay})"><path d="M0,${-ISZ.foot * IC / 2} L${ISZ.foot * IC},0 L0,${ISZ.foot * IC / 2} L${-ISZ.foot * IC},0Z" fill="#fff" opacity=".35" stroke="#5b6f9e" stroke-width="3" stroke-dasharray="12 9"/><text y="8" text-anchor="middle" font-size="24" fill="#2a3a66" font-weight="700">+ เปิดร้านแผนกใหม่</text></g></g>`; }
+    svg += '<g id="chCats"></g><g id="chFront"></g><g id="chTags"></g><g id="chBubbles"></g>';
+    const pad = 80;
+    finish(svg, rooms, { minX: lx + pad, maxX: rx - pad, minY: ty - 370, maxY: by + 40 });
+    // ของประดับ (เรียงลึกร่วมกับร้าน/ตัวละคร): เสาไฟตามขอบลาน · ต้นไม้/แปลงดอกไม้มุมลาน · น้ำพุ ม้านั่ง โฮโลแกรมหน้าลาน
+    const fg = $('#chFront'), items = [];
+    const put = (img, x, y, w, ar, ax = 0.5, extra = '') => { const [sx, sy] = P(x, y), h = w * ar; items.push(`<g data-base="${sy.toFixed(1)}" pointer-events="none"><image href="${img}" x="${(sx - w * ax).toFixed(1)}" y="${(sy - h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}"/>${extra}</g>`); };
+    const lamp = (x, y) => { const [sx, sy] = P(x, y); items.push(`<g data-base="${sy.toFixed(1)}" pointer-events="none"><ellipse cx="${sx + 14}" cy="${sy}" rx="26" ry="9" fill="#241d48" opacity=".35"/><image href="${PART}lamp.webp" x="${sx - 17}" y="${sy - 160}" width="34" height="160"/><ellipse class="pz-lampglow" cx="${sx}" cy="${sy - 140}" rx="55" ry="55" fill="url(#pzLamp)"/></g>`); };
+    for (let r = 0; r <= rowsN; r++) { lamp(X0 + 60, r * C - 20); lamp(GW + 240, r * C - 20); }
+    for (let k = 0; k <= cols; k++) lamp(k * C - 20, Y0 + 60);
+    const A = IAR;
+    if (A.tree) { put(IART + 'tree.webp', X0 - 150, Y1 - 200, 230, A.tree); put(IART + 'tree.webp', X1 + 130, Y0 + 260, 230, A.tree); }
+    if (A.pine) { put(IART + 'pine.webp', X0 - 170, Y0 + 200, 200, A.pine); put(IART + 'pine.webp', X1 + 60, Y1 - 60, 200, A.pine); put(IART + 'pine.webp', X0 - 140, (Y0 + Y1) / 2, 190, A.pine); }
+    if (A.flowers) { put(IART + 'flowers.webp', GW * 0.2, GH + 760, 230, A.flowers); put(IART + 'flowers.webp', GW + 120, GH + 300, 230, A.flowers); }
+    if (A.cart) put(IART + 'cart.webp', GW + 150, GH - 260, 230, A.cart);
+    const fw = 280, [fx, fy] = P(GW * 0.12, GH + 420);
+    items.push(`<g data-base="${fy}" pointer-events="none"><image href="${PART}fountain.webp" x="${fx - fw / 2}" y="${fy - fw * 0.9 + 30}" width="${fw}" height="${fw * 436 / 480}"/></g>`);
+    if (A.bench) put(IART + 'bench.webp', GW * 0.95, GH + 640, 220, A.bench);
+    const [hx, hy] = P(PZ.holo.x, PZ.holo.y);
+    fg.insertAdjacentHTML('beforeend', items.join('') + holoSVG(hx, hy + 40));
+    depthSort();
+  }
+  // ตึกแถวรอบลาน (ภาพ 1 แถวยาวตามแนวทแยง) ซ้ำต่อกันให้เต็มขอบ — ภาพกลับด้านใช้กับอีกขอบ
+  function isoBuildings(X0, Y0, X1, Y1) {
+    const B = IBLD;
+    // B: { w, h, x0, y0, x1, y1 } = ขนาดภาพ + ปลายซ้ายล่าง/ขวาบนของแนวฐานตึกในภาพ (พิกเซล)
+    const out = [], bw = B.x1 - B.x0, sk = (Math.atan(0.5) - Math.atan((B.y0 - B.y1) / bw)) * 180 / Math.PI; // เอียงแนวตั้งให้ฐานตึกชัน 2:1 (เสายังตั้งตรง)
+    const edge = (ax, ay, bx, by, mirror) => {
+      const [sx0, sy0] = proj(ax, ay), [sx1, sy1] = proj(bx, by), Wx = Math.abs(sx1 - sx0), k = Math.max(1, Math.round(Wx / 720)), s = Wx / k / bw;
+      for (let i = 0; i < k; i++) {
+        const f = i / k, px = sx0 + (sx1 - sx0) * f, py = sy0 + (sy1 - sy0) * f;
+        out.push(`<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) scale(${(mirror ? -s : s).toFixed(4)},${s.toFixed(4)}) skewY(${(-sk).toFixed(2)})"><image href="${IART}buildings.webp" x="${-B.x0}" y="${-B.y0}" width="${B.w}" height="${B.h}"/></g>`);
+      }
+    };
+    edge(X1, Y0 - 40, X0 - 40, Y0 - 40, true);  // ขอบขวาบน: จากมุมขวาไปมุมบน (กลับด้าน หน้าตึกหันซ้ายล่าง)
+    edge(X0 - 40, Y1, X0 - 40, Y0 - 40, false); // ขอบซ้ายบน: จากมุมล่างซ้ายขึ้นไปมุมบน (หน้าตึกหันขวาล่าง)
+    return out.join('');
+  }
+  function isoStallBase(r, z) {
+    const st = roomStatus(r.id).s, sel = state.sel === r.id, f = ISZ.foot * IC, [cx, cy] = proj(z.x + z.w / 2, z.y + z.h / 2);
+    const dia = (k) => `M${cx},${cy - f * k / 2} L${cx + f * k},${cy} L${cx},${cy + f * k / 2} L${cx - f * k},${cy}Z`;
+    return `<g class="ch-room st-${st}${sel ? ' sel' : ''}" data-room="${esc(r.id)}"><path d="${dia(1.05)}" fill="#1a2240" opacity=".12"/><path class="ch-glow" d="${dia(1.12)}" fill="none" stroke-width="6"/></g>`;
   }
   // โฮโลแกรมกลางเมือง: แท่นฉาย + ภาพเมืองลอย (blend screen) + วงแหวนหมุน + ป้ายตัวเลขสดของออฟฟิศ · คลิก = เปิดภาพรวมทีม
   function holoSVG(x, base) {
@@ -471,13 +570,13 @@ window.CATHOUSE = (function () {
   function frontY() { const ys = new Set(); for (const s of Object.values(sims)) if (s.front) ys.add(s.front); return [...ys]; }
   function randSpot() {
     const r = Math.random();
-    if (r < 0.5) { const a = Math.random() * Math.PI * 2; return { x: PZ.holo.x + Math.cos(a) * 260, y: PZ.GH + 300 + Math.sin(a) * 40 }; } // รอบโฮโลแกรม
+    if (r < 0.5) { const a = Math.random() * Math.PI * 2; return PZ.iso ? { x: PZ.holo.x + Math.cos(a) * 230, y: PZ.holo.y + Math.sin(a) * 230 } : { x: PZ.holo.x + Math.cos(a) * 260, y: PZ.GH + 300 + Math.sin(a) * 40 }; } // รอบโฮโลแกรม
     const ys = frontY(); return { x: -40 + Math.random() * (PZ.GW + 80), y: ys.length ? ys[Math.floor(Math.random() * ys.length)] + Math.random() * 20 : PZ.GH + 120 };
   }
   // เส้นทางเดินจาก (x1,y1) → (x2,y2): ถ้าต่างแถว ให้ลงไปเดินในช่องว่างระหว่างร้านก่อน
   function route(x1, y1, x2, y2) {
     if (Math.abs(y1 - y2) < 30) return [{ x: x2, y: y2 }];
-    const gaps = []; for (let k = 0; k <= PZ.GW / PZ.CW; k++) gaps.push(k * PZ.CW); gaps.push(-60, PZ.GW + 60);
+    const cw = PZ.cw || PZ.CW, gaps = []; for (let k = 0; k <= PZ.GW / cw; k++) gaps.push(k * cw); gaps.push(-60, PZ.GW + 60);
     const gx = gaps.reduce((b, g) => (Math.abs(g - (x1 + x2) / 2) < Math.abs(b - (x1 + x2) / 2) ? g : b), gaps[0]);
     return [{ x: gx, y: y1 }, { x: gx, y: y2 }, { x: x2, y: y2 }];
   }
@@ -514,8 +613,8 @@ window.CATHOUSE = (function () {
       const line = CHAT[Math.floor(Math.random() * CHAT.length)], o = s.friend;
       s.mode = 'chat'; s.t = 5 + Math.random() * 3; s.say = line[0]; s.sayUntil = now + 3500;
       if (o.st === 'idle' || o.st === 'done' || !o.st) setTimeout(() => { o.say = line[1]; o.sayUntil = Date.now() + 3000; }, 1600);
-      s.dir = Math.sign(o.home.x - s.px) || 1;
-    } else if (s.goal === 'wander') { s.mode = 'stand'; s.t = 3 + Math.random() * 3; if (Math.random() < 0.5) { s.say = WANDER[Math.floor(Math.random() * WANDER.length)]; s.sayUntil = now + 2500; } s.dir = Math.sign((s.faceX || s.px) - s.px) || 1; }
+      s.dir = Math.sign(PZ.iso ? (o.home.x - o.home.y) - (s.px - s.py) : o.home.x - s.px) || 1;
+    } else if (s.goal === 'wander') { s.mode = 'stand'; s.t = 3 + Math.random() * 3; if (Math.random() < 0.5) { s.say = WANDER[Math.floor(Math.random() * WANDER.length)]; s.sayUntil = now + 2500; } s.dir = Math.sign(PZ.iso ? (PZ.holo.x - PZ.holo.y) - (s.px - s.py) : (s.faceX || s.px) - s.px) || 1; }
     else { s.mode = 'sit'; s.t = 2 + Math.random() * 3; s.goal = null; }
   }
   function stepP(s, dt) {
@@ -524,7 +623,8 @@ window.CATHOUSE = (function () {
     s.dist = (s.dist || 0) + move;
     while (move > 0 && s.path.length) {
       const p = s.path[0], dx = p.x - s.px, dy = p.y - s.py, d = Math.hypot(dx, dy);
-      if (Math.abs(dx) > 0.5) s.dir = Math.sign(dx);
+      const sdx = PZ.iso ? dx - dy : dx; // iso: ไปทางขวาบนจอ = x เพิ่ม / y ลด
+      if (Math.abs(sdx) > 0.5) s.dir = Math.sign(sdx);
       if (d <= move) { s.px = p.x; s.py = p.y; move -= d; s.path.shift(); }
       else { s.px += (dx / d) * move; s.py += (dy / d) * move; move = 0; }
     }
@@ -546,24 +646,31 @@ window.CATHOUSE = (function () {
     setFrame(svgEl, fr, -(fr.ax != null ? fr.ax : w / 2), -h + bob, w, h);
     const fl = (s.mode === 'walk' || s.mode === 'chat' || s.mode === 'stand') && s.dir < 0 ? 'scale(-1,1)' : '';
     if (flip.getAttribute('transform') !== fl) flip.setAttribute('transform', fl);
-    s.el.setAttribute('transform', `translate(${s.px.toFixed(2)},${s.py.toFixed(2)})`);
+    const [X, Y] = proj(s.px, s.py);
+    s.el.setAttribute('transform', `translate(${X.toFixed(2)},${Y.toFixed(2)})`);
+    if (PZ.iso) { // iso: ทุกตัวเรียงลึกใน chFront · อยู่บนฐานร้านตัวเอง = วาดก่อนร้าน (หลังเคาน์เตอร์)
+      const f = s.foot, inStall = !s.npc && f && Math.abs(s.px - f.cx) < f.F / 2 && Math.abs(s.py - f.cy) < f.F / 2;
+      s.el.dataset.base = (inStall ? s.stallBase - 0.5 : Y).toFixed(1);
+      const fg = $('#chFront'); if (fg && s.el.parentNode !== fg) fg.appendChild(s.el);
+    } else {
     // อยู่หลังเคาน์เตอร์ร้านตัวเอง = ชั้นหลังร้าน · นอกนั้นเรียงลึกร่วมกับร้านใน chFront
     const behind = !s.npc && s.home && Math.abs(s.py - s.home.y) < 3 && Math.abs(s.px - s.home.x) < PZ.SW * 0.5;
     if (behind) { const cg = $('#chCats'); if (cg && s.el.parentNode !== cg) cg.appendChild(s.el); }
     else { s.el.dataset.base = s.py.toFixed(0); const fg = $('#chFront'); if (fg && s.el.parentNode !== fg) fg.appendChild(s.el); }
+    }
     const txt = Date.now() < s.sayUntil ? s.say : '';
     if (txt !== s.bubText) {
       s.bubText = txt;
       if (!txt) s.bub.innerHTML = '';
       else { const bw = Math.max(60, txt.length * 12 + 26); s.bub.innerHTML = `<rect x="${-bw / 2}" y="-40" width="${bw}" height="34" rx="12" fill="#fffaf0" stroke="#34507f" stroke-width="2.5"/><path d="M-8,-7 L0,4 L8,-7Z" fill="#fffaf0" stroke="#34507f" stroke-width="2.5" stroke-linejoin="round"/><rect x="-9" y="-9" width="18" height="4" fill="#fffaf0"/><text y="-17" text-anchor="middle" font-size="17" font-weight="600" fill="#14224a">${esc(txt)}</text>`; }
     }
-    const headY = s.py - h;
+    const headY = Y - h;
     if (s.tag) {
-      s.tag.setAttribute('transform', `translate(${s.px.toFixed(1)},${(headY - 4).toFixed(1)})`);
+      s.tag.setAttribute('transform', `translate(${X.toFixed(1)},${(headY - 4).toFixed(1)})`);
       const COL = { working: '#3f86e6', waiting: '#f0a020', error: '#e2402f' }, b = s.tag.lastChild, wk = s.st === 'working';
       b.setAttribute('fill', COL[s.st] || '#4cb24a'); b.setAttribute('width', wk ? (14 + 44 * ((t * 0.4) % 1)).toFixed(1) : 58);
     }
-    if (txt) s.bub.setAttribute('transform', `translate(${s.px.toFixed(1)},${(headY - (s.tag ? 26 : 6)).toFixed(1)})`);
+    if (txt) s.bub.setAttribute('transform', `translate(${X.toFixed(1)},${(headY - (s.tag ? 26 : 6)).toFixed(1)})`);
   }
   function buildNpcs(bg) {
     npcs.length = 0;
@@ -581,6 +688,7 @@ window.CATHOUSE = (function () {
   }
 
   function buildStall(s, z, fg, bg) {
+    if (PZ.iso) return buildStallIso(s, z, fg, bg);
     const th = THEMES[z.theme] || THEMES.generic, sw = PZ.SW, sh = sw * 495 / 460, cx = z.x + z.w / 2, top = z.y + z.h - 70 - sh + 14;
     s.floorY = z.y + z.h - 40; s.seatY = top + sh * 0.8; // ยืนหลังเคาน์เตอร์ (เคาน์เตอร์ ~74% ของภาพ)
     const label = (th.icon ? th.icon + ' ' : '') + s.r.name;
@@ -589,6 +697,28 @@ window.CATHOUSE = (function () {
     if (s.px == null || s.homeKey !== s.r.id + '|' + cx + '|' + s.seatY) { s.px = cx; s.py = s.seatY; s.path = []; s.homeKey = s.r.id + '|' + cx + '|' + s.seatY; }
     fg.insertAdjacentHTML('beforeend', `<g data-room="${esc(s.r.id)}" data-base="${top + sh - 10}" style="cursor:pointer"><image href="${PART}${img}.webp" x="${cx - sw / 2}" y="${top}" width="${sw}" height="${sh}"/>
       <text x="${cx}" y="${top + sh * 0.302}" dominant-baseline="central" text-anchor="middle" class="pz-sign" font-size="${label.length > 14 ? 15 : 19}">${esc(short(label, 20))}</text></g>`);
+    s.tag = document.createElementNS(NSV, 'g'); s.tag.setAttribute('class', 'pz-tag'); s.tag.setAttribute('pointer-events', 'none');
+    s.tag.innerHTML = `<text text-anchor="middle" y="-12">${esc(nameOf(s.cat) || '')}</text><rect x="-30" y="-6" width="60" height="7" rx="2" fill="#26324d" stroke="#0a1530" stroke-width="1.5"/><rect class="hpb" x="-29" y="-5" width="58" height="5" rx="1.5" fill="#4cb24a"/>`;
+    bg.appendChild(s.tag);
+    s.bub = document.createElementNS(NSV, 'g'); s.bub.setAttribute('class', 'ch-bub'); s.bub.setAttribute('pointer-events', 'none'); bg.appendChild(s.bub);
+    s.bubText = null;
+  }
+
+  // ร้านแบบ iso: ภาพร้านวางบนฐานข้าวหลามตัด · คนขายยืนกลางร้านค่อนหลัง · ออกทางขวา (+x) แล้วลงมาหน้าร้าน (+y)
+  function buildStallIso(s, z, fg, bg) {
+    const th = THEMES[z.theme] || THEMES.generic, cx = z.x + z.w / 2, cy = z.y + z.h / 2, F = ISZ.foot;
+    const key = z.theme && z.theme !== 'generic' ? z.theme : STALL[z.i % 3], A = IAR['st_' + key];
+    const img = A ? IART + 'st_' + key + '.webp' : PART + (z.theme && z.theme !== 'generic' ? 'st_' + z.theme : 'stall_' + STALL[z.i % 3]) + '.webp';
+    const ar = A || 495 / 460, sw = ISZ.sw, sh = sw * ar;
+    s.home = { x: cx - 10, y: cy - 40 }; s.front = cy + F / 2 + 110; s.sideX = cx + F / 2 + 90; s.foot = { cx, cy, F };
+    if (s.px == null || s.homeKey !== s.r.id + '|' + cx + '|' + cy + '|iso') { s.px = s.home.x; s.py = s.home.y; s.path = []; s.homeKey = s.r.id + '|' + cx + '|' + cy + '|iso'; }
+    const [X, Y] = proj(cx, cy), [, Yb] = proj(cx + F / 2, cy + F / 2); // จุดกลางฐาน · มุมหน้าสุดของฐาน
+    s.stallBase = Y;
+    const label = (th.icon ? th.icon + ' ' : '') + s.r.name, sg = A && ISIGN[key];
+    const top = Yb + 10 - sh;
+    const sign = sg ? `<text x="${(X - sw / 2 + sw * sg[0]).toFixed(1)}" y="${(top + sh * sg[1]).toFixed(1)}" dominant-baseline="central" text-anchor="middle" class="pz-sign" font-size="${label.length > 14 ? 15 : 18}" textLength="${label.length > 12 ? (sw * sg[2] * 0.86).toFixed(0) : ''}" lengthAdjust="spacingAndGlyphs">${esc(short(label, 20))}</text>`
+      : `<g transform="translate(${X},${(top - 6).toFixed(1)})"><rect x="${-Math.min(150, 20 + label.length * 9)}" y="-16" width="${Math.min(300, 40 + label.length * 18)}" height="32" rx="8" fill="${th.col}" stroke="#f3d9a0" stroke-width="2.5"/><text y="7" text-anchor="middle" font-size="17" font-weight="700" fill="#fff8e6">${esc(short(label, 18))}</text></g>`;
+    fg.insertAdjacentHTML('beforeend', `<g data-room="${esc(s.r.id)}" data-base="${Y.toFixed(1)}" style="cursor:pointer"><image href="${img}" x="${(X - sw / 2).toFixed(1)}" y="${(Yb + 10 - sh).toFixed(1)}" width="${sw}" height="${sh.toFixed(1)}"/>${sign}</g>`);
     s.tag = document.createElementNS(NSV, 'g'); s.tag.setAttribute('class', 'pz-tag'); s.tag.setAttribute('pointer-events', 'none');
     s.tag.innerHTML = `<text text-anchor="middle" y="-12">${esc(nameOf(s.cat) || '')}</text><rect x="-30" y="-6" width="60" height="7" rx="2" fill="#26324d" stroke="#0a1530" stroke-width="1.5"/><rect class="hpb" x="-29" y="-5" width="58" height="5" rx="1.5" fill="#4cb24a"/>`;
     bg.appendChild(s.tag);
@@ -714,8 +844,9 @@ window.CATHOUSE = (function () {
     const z = zones[id]; if (!z || !state.vb) return;
     const b = $('#stage').getBoundingClientRect();
     const w = Math.min(state.vb.w, z.w * 1.9), h = w * b.height / b.width, pw = state.sel !== null && b.width > 900 ? 470 : 0;
-    state.vb = { x: z.x + z.w / 2 - w / 2 + pw / 2 * (w / b.width), y: z.y + z.h / 2 - h / 2, w, h };
+    const [zx, zy] = plaza() ? proj(z.x + z.w / 2, z.y + z.h / 2) : [z.x + z.w / 2, z.y + z.h / 2];
+    state.vb = { x: zx - w / 2 + pw / 2 * (w / b.width), y: zy - (PZ.iso ? 120 : 0) - h / 2, w, h };
     applyVB();
   }
-  return { zonesNow: () => zones, holoUpdate, plaza, STALL_TH, on, market, heroMode, K, nameOf, render, focus, loadAll, thumb, roomInfo, catOfIdx, save, renameRoof, ATLAS, IMG, THEME_TH, CAT_ORDER, CAT_NAME, ART };
+  return { zonesNow: () => zones, holoUpdate, plaza, plazaView, setPlazaView, STALL_TH, on, market, heroMode, K, nameOf, render, focus, loadAll, thumb, roomInfo, catOfIdx, save, renameRoof, ATLAS, IMG, THEME_TH, CAT_ORDER, CAT_NAME, ART };
 })();

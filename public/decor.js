@@ -34,7 +34,8 @@
     const PZ = CH.plaza(), MK = CH.market(), info = CH.roomInfo(roomId);
     const TH = PZ ? CH.STALL_TH : CH.THEME_TH;
     const MDESK = { cafe: 'table', research: 'counter', data: 'counter', risk: 'counter' };
-    const img = (k) => PZ ? `art/plaza/${k === 'generic' ? 'stall_red' : 'st_' + k}.webp` : MK ? `art/market/${MDESK[k] || 'desk'}.webp` : `art/cathouse/room_${k}.webp`;
+    const ISO = PZ && CH.plazaView && CH.plazaView() === 'iso'; // มุมมอง iso → รูปร้านแบบ iso
+    const img = (k) => PZ ? (ISO ? `art/plaza-iso/st_${k === 'generic' ? 'red' : k}.webp` : `art/plaza/${k === 'generic' ? 'stall_red' : 'st_' + k}.webp`) : MK ? `art/market/${MDESK[k] || 'desk'}.webp` : `art/cathouse/room_${k}.webp`;
     const kind = PZ ? { t: '🎪 แต่งร้าน', th: 'รูปแบบร้าน', ch: 'นักผจญภัยประจำร้าน', roof: 'ชื่อบนป้ายตึกกิลด์', tip: 'เลือกรูปแบบร้าน = เปลี่ยนรูปซุ้มร้านในลานเมืองหลวง · ตัวละครจะเดินไปเยี่ยมร้านเพื่อนเองตอนว่าง' }
       : MK ? { t: '🏜️ แต่งโต๊ะ', th: 'ธีมโต๊ะ', ch: 'นักผจญภัยประจำโต๊ะ', roof: 'ชื่อบนป้ายหอการค้า', tip: 'ธีมโต๊ะ = ชนิดโต๊ะในหอการค้า (โต๊ะทำงาน · เคาน์เตอร์ · โต๊ะกลม)' }
       : { t: '🐱 แต่งห้องแมว', th: 'ธีมห้อง', ch: CH.heroMode() ? 'นักผจญภัยประจำห้อง' : 'แมวประจำห้อง', roof: 'ชื่อบนหลังคา', tip: 'ธีมห้อง = วอลเปเปอร์และของในห้องของบ้านแมว' };

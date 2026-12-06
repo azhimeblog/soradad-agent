@@ -12,7 +12,7 @@
     <div id="mmoMap" class="mmoWin"><div class="mmoTitle">🗺️ <span id="mmoMapName"></span></div><svg id="mmoMapSvg" viewBox="0 0 160 110"></svg></div>
     <div id="mmoChat" class="mmoWin"><div class="mmoTabs"><button data-t="all" class="on">ทั้งหมด</button><button data-t="work">งาน</button><button data-t="chat">แชท</button></div>
       <ul id="mmoLog"></ul><form id="mmoSay" autocomplete="off"><span>💬 พูด :</span><input id="mmoSayText" placeholder="พิมพ์สั่งงานแล้วกด Enter…"></form></div>
-    <div id="mmoMenu"><button data-m="quest" title="เควส = แชทที่รอคุณตอบ">📜<small>เควส</small><b class="mmoBadge"></b></button><button data-m="team" title="ทีม">👥<small>ทีม</small></button><button data-m="sched" title="งานตั้งเวลา">⏰<small>ตารางงาน</small></button><button data-m="tokens" title="สรุป token">🧮<small>คลัง</small></button><button data-m="set" title="ตั้งค่า">⚙️<small>ตั้งค่า</small></button></div>`;
+    <div id="mmoMenu"><button data-m="quest" title="เควส = แชทที่รอคุณตอบ">📜<small>เควส</small><b class="mmoBadge"></b></button><button data-m="team" title="ทีม">👥<small>ทีม</small></button><button data-m="sched" title="งานตั้งเวลา">⏰<small>ตารางงาน</small></button><button data-m="tokens" title="สรุป token">🧮<small>คลัง</small></button><button data-m="view" title="สลับมุมมอง: isometric / หน้าตรง">🧭<small>มุมมอง</small></button><button data-m="snow" title="หิมะตก">❄️<small>หิมะ</small></button><button data-m="set" title="ตั้งค่า">⚙️<small>ตั้งค่า</small></button></div>`;
   stage.appendChild(box);
 
   let tab = 'all';
@@ -26,6 +26,8 @@
   box.querySelector('#mmoMenu').onclick = (e) => {
     const b = e.target.closest('[data-m]'); if (!b) return;
     const m = b.dataset.m;
+    if (m === 'snow') { if (window.SNOW) SNOW.toggle(); return; }
+    if (m === 'view') { const C = window.CATHOUSE; if (C && C.setPlazaView) { const v = C.plazaView() === 'iso' ? 'front' : 'iso'; C.setPlazaView(v); toast(v === 'iso' ? '🧭 มุมมอง isometric' : '🧭 มุมมองหน้าตรง'); } return; }
     if (m === 'quest') { const c = (state.chats || []).find((x) => x.state === 'waiting' || x.state === 'ask'); const w = c || (state.chats || []).find((x) => x.state !== 'idle' && x.state !== 'working'); if (w) openRoom(w.room, 'chats'); else toast('📜 ไม่มีเควสค้าง — ไม่มีแชทที่รอคุณตอบ'); return; }
     const id = { team: 'btnTeam', sched: 'btnSched', tokens: 'btnTokens', set: 'btnSettings' }[m];
     const el = document.getElementById(id); if (el) el.click();

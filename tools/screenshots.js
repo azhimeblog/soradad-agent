@@ -77,7 +77,7 @@ async function main() {
     const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--window-size=1600,960', '--autoplay-policy=no-user-gesture-required', '--lang=th-TH'] });
     const page = await browser.newPage();
     await page.setViewport({ width: 1600, height: 960, deviceScaleFactor: 1 });
-    await page.evaluateOnNewDocument(() => { localStorage.setItem('oa-theme', 'light'); localStorage.setItem('oa-ui', 'pixel'); localStorage.setItem('oa-scene', 'city'); localStorage.setItem('oa-music-on', '0'); });
+    await page.evaluateOnNewDocument(() => { localStorage.setItem('oa-theme', 'light'); localStorage.setItem('oa-ui', 'pixel'); localStorage.setItem('oa-scene', 'city'); localStorage.setItem('oa-music-on', '0'); localStorage.setItem('oa-plaza-view', 'front'); localStorage.setItem('oa-snow', '0'); });
     await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     await sleep(1500);
@@ -149,6 +149,9 @@ async function main() {
         P('Trend Cent', 'online', 1520, 2, { currency: 'USC', to_usd: 0.01, kind: 'cent' }), P('Breakout B', 'online', 7.75, 1.4)] };
       PortsUI.data = () => ({ hasKey: true, feed, error: '' }); CATHOUSE.holoUpdate();
       state.vb = { x: 160, y: 400, w: 1600, h: 960 }; document.getElementById('office').setAttribute('viewBox', '160 400 1600 960'); document.getElementById('chBubbles').style.display = 'none'; }`, 4000);
+    // ลานเมืองแบบ isometric + หิมะตก (ใช้พอร์ตสมมติจากภาพก่อนหน้า) — ต้องต่อจาก 25
+    await shot('27-plaza-iso.png', `(${reset})(); document.getElementById('chBubbles').style.display = ''; if (!SNOW.on()) SNOW.toggle(); CATHOUSE.setPlazaView('iso'); fit(); CATHOUSE.holoUpdate();`, 5000);
+    await shot('28-plaza-iso-room.png', `(${reset})(); __fakeActive(); openRoom('การตลาด','task');`, 2500);
     await browser.close();
   } finally { srv.kill(); }
   console.log('เสร็จ →', OUT);
