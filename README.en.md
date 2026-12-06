@@ -187,6 +187,18 @@ Click a shop to open its department. The scene stays as it is, so the walking ca
 
 ![Opening a department in the plaza](docs/images/20-plaza-room.png)
 
+### 💹 MT5 ports from SORADAD
+Add your soradad.com API key in ⚙️ Settings › 💹 SORADAD ports. Access is read-only, so the app can't place trades, and the key stays on this computer.
+
+You can then see your ports in three places:
+- The 💹 button on the top bar shows today's total profit and how many ports are online.
+- A **board on the plaza hologram** shows today's profit in large type and one row per port: status 🟢🟡🔴, today's profit and current DD. Ports with a problem come first.
+- Clicking the button or the board opens the full ports window: Balance and Equity, this month's profit and a daily profit chart.
+
+The data refreshes about every 3 minutes.
+
+![SORADAD ports board on the hologram](docs/images/25-plaza-ports.png)
+
 ### 🎨 Decorate · 🏜️ Trade hall · 🐱 Cat house
 The **Decorate** button picks each department's shop front, desk or room, and its character. The choices follow the scene you're using.
 

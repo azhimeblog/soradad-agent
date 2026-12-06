@@ -141,6 +141,14 @@ async function main() {
     await shot('21-plaza-decor.png', `(${reset})(); state.tasks = state.tasks.filter((t) => !String(t.id).startsWith('f')); OfficeUI.setUI('rpg'); setScene('plaza'); render(); Decor.open('การตลาด');`, 2000);
     await shot('22-market.png', `(${reset})(); OfficeUI.setUI('mmo'); setScene('market'); render(); fit();`, 3500);
     await shot('23-cathouse.png', `(${reset})(); OfficeUI.setUI('pixel'); setScene('cathouse'); render(); fit();`, 3500);
+    // บอร์ดพอร์ต SORADAD บนโฮโลแกรม — พอร์ตสมมติ (เฉพาะในหน้านี้ ไม่ต่อ soradad.com) · ซูมเข้าโฮโลแกรม · ต้องเป็นภาพสุดท้าย (แทน PortsUI.data ไว้)
+    await shot('25-plaza-ports.png', `(${reset})(); OfficeUI.setUI('rpg'); setScene('plaza'); render(); fit(); {
+      const P = (name, status, today, dd, x) => ({ name, status, today, dd_pct: dd, currency: 'USD', to_usd: 1, kind: 'real', ...x });
+      const feed = { v: 1, summary: { ports: 6, online: 4, late: 1, offline: 1, error: 0, today_usd: 135.65 }, ports: [
+        P('Gold Grid A', 'online', 84.2, 3.1), P('Gold Scalper', 'online', -12.5, 6.4), P('Swing XAU', 'late', 41, 11.2), P('Night Hedge', 'offline', null, null),
+        P('Trend Cent', 'online', 1520, 2, { currency: 'USC', to_usd: 0.01, kind: 'cent' }), P('Breakout B', 'online', 7.75, 1.4)] };
+      PortsUI.data = () => ({ hasKey: true, feed, error: '' }); CATHOUSE.holoUpdate();
+      state.vb = { x: 160, y: 400, w: 1600, h: 960 }; document.getElementById('office').setAttribute('viewBox', '160 400 1600 960'); document.getElementById('chBubbles').style.display = 'none'; }`, 4000);
     await browser.close();
   } finally { srv.kill(); }
   console.log('เสร็จ →', OUT);

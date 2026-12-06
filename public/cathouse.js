@@ -281,7 +281,7 @@ window.CATHOUSE = (function () {
       <image href="${PART}drone.webp" width="70" height="37" x="-35" y="-18"><animateMotion dur="9s" repeatCount="indefinite" path="M${x + 260},${base - ph - 170} A260,60 0 1,1 ${x - 260},${base - ph - 170} A260,60 0 1,1 ${x + 260},${base - ph - 170}"/></image>
       <g class="pz-ring"><ellipse cx="${x}" cy="${base - ph - 40}" rx="170" ry="34" fill="none" stroke="#7fefff" stroke-width="3" stroke-dasharray="40 18" opacity=".8"/></g>
       <g class="pz-ring r2"><ellipse cx="${x}" cy="${base - ph - 210}" rx="210" ry="40" fill="none" stroke="#b8f6ff" stroke-width="2" stroke-dasharray="8 14" opacity=".7"/></g>
-      ${[['w', -300, -330], ['q', 300, -300], ['d', -280, -140], ['x', 290, -120]].map(([k, dx, dy], i) => `<g transform="translate(${x + dx},${base - ph + dy})"><g class="pz-panel p${i}"><rect x="-92" y="-26" width="184" height="52" rx="8" fill="#0a3a5acc" stroke="#7fefff" stroke-width="2"/><text class="pz-ptxt" data-k="${k}" text-anchor="middle" y="8">…</text></g></g>`).join('')}
+      ${[['w', -300, -330], ['q', 300, -300], ['d', -280, -140], ['x', 290, -120]].map(([k, dx, dy], i) => `<g class="pz-pw" data-dx="${dx}" data-x="${x + dx}" data-y="${base - ph + dy}" transform="translate(${x + dx},${base - ph + dy})"><g class="pz-panel p${i}"><rect x="-92" y="-26" width="184" height="52" rx="8" fill="#0a3a5acc" stroke="#7fefff" stroke-width="2"/><text class="pz-ptxt" data-k="${k}" text-anchor="middle" y="8">…</text></g></g>`).join('')}
       <g class="pz-ports" data-ports="1" data-x="${x}" data-top="${base - ph - 430}" style="display:none"></g>
     </g>`;
   }
@@ -289,8 +289,11 @@ window.CATHOUSE = (function () {
   let portsSig = '';
   function portsBoard() {
     const g = document.querySelector('#office .pz-ports'); if (!g) return;
-    const P = window.PortsUI && PortsUI.data && PortsUI.data(), f = P && P.hasKey && P.feed, holo = g.closest('.pz-holo');
+    const holo = document.querySelector('#office .pz-holo'); if (!holo) return;
+    const top = document.getElementById('office'); if (g.parentNode !== top) top.appendChild(g); // บนสุด: ไม่ให้ป้ายร้าน/บับเบิลทับบอร์ด
+    const P = window.PortsUI && PortsUI.data && PortsUI.data(), f = P && P.hasKey && P.feed;
     holo.classList.toggle('has-ports', !!f);
+    holo.querySelectorAll('.pz-pw').forEach((w) => { const t = `translate(${+w.dataset.x + (f ? Math.sign(+w.dataset.dx) * 50 : 0)},${w.dataset.y})`; if (w.getAttribute('transform') !== t) w.setAttribute('transform', t); }); // ป้ายสถานะ 4 ป้ายขยับออกข้างให้บอร์ด
     if (!f) { g.style.display = 'none'; portsSig = ''; return; }
     const sig = JSON.stringify([f.summary, f.ports, P.error, g.dataset.x]); if (sig === portsSig && g.firstChild) { g.style.display = ''; return; }
     portsSig = sig;
@@ -303,32 +306,32 @@ window.CATHOUSE = (function () {
     const ports = [...(f.ports || [])].sort((a, b) => (a.kind === 'demo') - (b.kind === 'demo') || (order[a.status] ?? 5) - (order[b.status] ?? 5));
     const shown = ports.slice(0, MAX), more = ports.length - shown.length;
     const H = 112 + shown.length * ROW + (more > 0 ? 30 : 0) + (P.error ? 30 : 0);
-    const top = +g.dataset.top + (MAX - shown.length) * ROW * 0.6, L = x - W / 2;
+    const y0 = +g.dataset.top + (MAX - shown.length) * ROW * 0.6, L = x - W / 2;
     const bad = (s.offline || 0) + (s.error || 0);
     const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
     const rows = shown.map((p, i) => {
-      const y = top + 112 + (i + 1) * ROW - 10, down = p.status === 'offline' || p.status === 'error' || p.status === 'waiting', k = p.to_usd || 1;
+      const y = y0 + 112 + (i + 1) * ROW - 10, down = p.status === 'offline' || p.status === 'error' || p.status === 'waiting', k = p.to_usd || 1;
       const name = cut(String(p.name || p.ea || '-'), 16) + (p.kind === 'demo' ? ' (เดโม)' : '') + (p.paused ? ' ⏸' : '');
       return `<g><title>${esc([p.name || p.ea, p.ea, p.symbol, p.broker].filter(Boolean).join(' · '))}</title>
         <rect x="${L + 14}" y="${y - 27}" width="${W - 28}" height="${ROW - 4}" rx="6" fill="#5fe0ff" opacity="${i % 2 ? 0.06 : 0.13}"/>
         <circle cx="${L + 32}" cy="${y - 9}" r="7" fill="${DOT[p.status] || DOT.waiting}"/>
         <text class="pz-pt" x="${L + 48}" y="${y - 2}" ${p.kind === 'demo' ? 'opacity=".7"' : ''}>${esc(name)}</text>
         ${down ? `<text class="pz-pt s" x="${L + W - 26}" y="${y - 2}" text-anchor="end" fill="#ff9a9a">${p.status === 'waiting' ? 'รอซิงก์' : p.status === 'error' ? 'ล็อกอินไม่ผ่าน' : 'ออฟไลน์'}</text>`
-          : `<text class="pz-pt" x="${L + W - 118}" y="${y - 2}" text-anchor="end" fill="${col(p.today)}">${p.today == null ? '–' : usd(p.today * k)}</text>
+          : `<text class="pz-pt" x="${L + W - 132}" y="${y - 2}" text-anchor="end" fill="${col(p.today)}">${p.today == null ? '–' : usd(p.today * k)}</text>
              <text class="pz-pt s" x="${L + W - 26}" y="${y - 2}" text-anchor="end" fill="${p.dd_pct >= 10 ? '#ff9a9a' : '#a9e9f7'}">DD ${p.dd_pct == null ? '–' : Number(p.dd_pct).toFixed(1) + '%'}</text>`}
       </g>`;
     }).join('');
-    const yEnd = top + 112 + shown.length * ROW;
+    const yEnd = y0 + 112 + shown.length * ROW;
     g.innerHTML = `<g class="pz-pboard" fill="#dffbff">
-      <rect x="${L}" y="${top}" width="${W}" height="${H}" rx="14" fill="#06283fd9" stroke="#7fefff" stroke-width="2.5"/>
-      <rect x="${L + 6}" y="${top + 6}" width="${W - 12}" height="${H - 12}" rx="10" fill="none" stroke="#7fefff" stroke-opacity=".35"/>
-      <text class="pz-pt s" x="${L + 22}" y="${top + 34}">💹 กำไรวันนี้ · SORADAD</text>
-      <text class="pz-pt s" x="${L + W - 22}" y="${top + 34}" text-anchor="end" fill="${bad ? '#ff9a9a' : '#7dffa8'}">ออนไลน์ ${s.online || 0}/${s.ports || 0}${bad ? ` · 🔴 ${bad}` : ' 🟢'}</text>
-      <text class="pz-pt big" x="${x}" y="${top + 82}" text-anchor="middle" fill="${col(s.today_usd)}">${usd(s.today_usd)}</text>
-      <line x1="${L + 18}" x2="${L + W - 18}" y1="${top + 98}" y2="${top + 98}" stroke="#7fefff" stroke-opacity=".5"/>
+      <rect x="${L}" y="${y0}" width="${W}" height="${H}" rx="14" fill="#06283fd9" stroke="#7fefff" stroke-width="2.5"/>
+      <rect x="${L + 6}" y="${y0 + 6}" width="${W - 12}" height="${H - 12}" rx="10" fill="none" stroke="#7fefff" stroke-opacity=".35"/>
+      <text class="pz-pt s" x="${L + 22}" y="${y0 + 34}">💹 กำไรวันนี้ · SORADAD</text>
+      <text class="pz-pt s" x="${L + W - 22}" y="${y0 + 34}" text-anchor="end" fill="${bad ? '#ff9a9a' : '#7dffa8'}">ออนไลน์ ${s.online || 0}/${s.ports || 0}${bad ? ` · 🔴 ${bad}` : ' 🟢'}</text>
+      <text class="pz-pt big" x="${x}" y="${y0 + 82}" text-anchor="middle" fill="${col(s.today_usd)}">${usd(s.today_usd)}</text>
+      <line x1="${L + 18}" x2="${L + W - 18}" y1="${y0 + 98}" y2="${y0 + 98}" stroke="#7fefff" stroke-opacity=".5"/>
       ${rows}
       ${more > 0 ? `<text class="pz-pt s" x="${x}" y="${yEnd + 20}" text-anchor="middle">+ อีก ${more} พอร์ต — คลิกดูทั้งหมด</text>` : ''}
-      ${P.error ? `<text class="pz-pt s" x="${x}" y="${top + H - 14}" text-anchor="middle" fill="#ffd54a">⚠️ ดึงไม่สำเร็จ — แสดงข้อมูลล่าสุด</text>` : ''}
+      ${P.error ? `<text class="pz-pt s" x="${x}" y="${y0 + H - 14}" text-anchor="middle" fill="#ffd54a">⚠️ ดึงไม่สำเร็จ — แสดงข้อมูลล่าสุด</text>` : ''}
     </g>`;
     g.style.display = '';
   }
