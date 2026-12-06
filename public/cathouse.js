@@ -468,6 +468,7 @@ window.CATHOUSE = (function () {
   function stepP(s, dt) {
     if (s.mode !== 'walk' || !s.path) return;
     let move = (s.npc ? 55 : 80) * dt;
+    s.dist = (s.dist || 0) + move;
     while (move > 0 && s.path.length) {
       const p = s.path[0], dx = p.x - s.px, dy = p.y - s.py, d = Math.hypot(dx, dy);
       if (Math.abs(dx) > 0.5) s.dir = Math.sign(dx);
@@ -486,11 +487,13 @@ window.CATHOUSE = (function () {
     const a = ATLAS[K(s.cat)]; if (!a || !s.el) return;
     const fr = a.f[s.mode === 'chat' ? (Math.floor(t * 1.5) % 3 ? 'talk' : 'idle0') : poseOf(s, t)] || a.f.idle0; if (!fr) return;
     const w = fr.w, h = fr.h; // ทุกตัว (รวมชาวเมือง NPC) ขนาดเท่ากัน
-    const svgEl = s.el.querySelector(".flip").firstChild;
-    svgEl.setAttribute('x', -w / 2); svgEl.setAttribute('y', -h); svgEl.setAttribute('width', w); svgEl.setAttribute('height', h);
-    svgEl.setAttribute('viewBox', `${fr.x} ${fr.y} ${fr.w} ${fr.h}`);
-    s.el.querySelector(".flip").setAttribute('transform', (s.mode === 'walk' || s.mode === 'chat' || s.mode === 'stand') && s.dir < 0 ? 'scale(-1,1)' : '');
-    s.el.setAttribute('transform', `translate(${s.px.toFixed(1)},${s.py.toFixed(1)})`);
+    const { svg: svgEl, flip } = frameEls(s);
+    // ยึดกึ่งกลางลำตัว (ax ใน atlas) ไม่ใช่กึ่งกลางกรอบ — ตัวไม่ส่ายซ้ายขวาตอนสลับเฟรมเดิน · เดินแล้วตัวเด้งขึ้นลงตามจังหวะก้าว
+    const bob = s.mode === 'walk' ? -Math.abs(Math.sin(((s.dist || 0) / STRIDE) * Math.PI / 2)) * 3.5 : 0;
+    setFrame(svgEl, fr, -(fr.ax != null ? fr.ax : w / 2), -h + bob, w, h);
+    const fl = (s.mode === 'walk' || s.mode === 'chat' || s.mode === 'stand') && s.dir < 0 ? 'scale(-1,1)' : '';
+    if (flip.getAttribute('transform') !== fl) flip.setAttribute('transform', fl);
+    s.el.setAttribute('transform', `translate(${s.px.toFixed(2)},${s.py.toFixed(2)})`);
     // อยู่หลังเคาน์เตอร์ร้านตัวเอง = ชั้นหลังร้าน · นอกนั้นเรียงลึกร่วมกับร้านใน chFront
     const behind = !s.npc && s.home && Math.abs(s.py - s.home.y) < 3 && Math.abs(s.px - s.home.x) < PZ.SW * 0.5;
     if (behind) { const cg = $('#chCats'); if (cg && s.el.parentNode !== cg) cg.appendChild(s.el); }
@@ -574,11 +577,20 @@ window.CATHOUSE = (function () {
     const d = s.tx - s.x;
     if (Math.abs(d) < 0.004) { s.x = s.tx; s.mode = Math.abs(s.x - 0.5) < 0.02 ? 'sit' : 'stand'; s.t = 2 + Math.random() * 3; return; }
     s.dir = Math.sign(d);
-    s.x += s.dir * Math.min(Math.abs(d), (55 / s.z.w) * dt);
+    const mv = Math.min(Math.abs(d), (55 / s.z.w) * dt);
+    s.x += s.dir * mv; s.dist = (s.dist || 0) + mv * s.z.w / (plaza() ? 1 : SPR); // ระยะเทียบเป็น px ของภาพตัวละคร (ตัวย่อด้วย SPR ก้าวสั้นลงตาม)
+  }
+  // เฟรมเดินผูกกับระยะทางที่เดินจริง (ทุก STRIDE px = 1 เฟรม) เท้าจึงไม่ไถลบนพื้น ไม่ว่าจะเดินเร็วหรือช้า
+  const STRIDE = 13;
+  const frameEls = (s) => (s._fe && s._fe.el === s.el) ? s._fe : (s._fe = { el: s.el, flip: s.el.querySelector('.flip'), svg: s.el.querySelector('.flip').firstChild });
+  function setFrame(el, fr, x, y, w, h) {
+    const vb = `${fr.x} ${fr.y} ${fr.w} ${fr.h}`;
+    if (el._vb !== vb) { el.setAttribute('viewBox', vb); el.setAttribute('width', w); el.setAttribute('height', h); el._vb = vb; }
+    el.setAttribute('x', x.toFixed(2)); el.setAttribute('y', y.toFixed(2));
   }
   function poseOf(s, t) {
     switch (s.mode) {
-      case 'walk': return 'walk' + (Math.floor(t * 7) % 4);
+      case 'walk': return 'walk' + (Math.floor((s.dist || 0) / STRIDE) % 4);
       case 'work': return 'sit' + (Math.floor(t * 3) % 2);
       case 'wave': return Math.floor(t * 2) % 2 ? 'wave' : 'idle0';
       case 'cheer': return Math.floor(t * 2) % 3 ? 'cheer' : 'idle0';
@@ -595,11 +607,12 @@ window.CATHOUSE = (function () {
     // ยิ่งใกล้โต๊ะ (กลางห้อง) ยิ่งยกตัวขึ้นไปอยู่หลังโต๊ะ · ไกลโต๊ะ = ยืนบนพื้นหน้าห้อง
     const k = plaza() ? Math.max(0, Math.min(1, (0.2 - Math.abs(s.x - 0.5)) / 0.08)) : Math.max(0, Math.min(1, (0.17 - Math.abs(s.x - 0.5)) / 0.08));
     const cx = s.z.x + s.z.w * s.x, base = s.floorY + 2 - (s.floorY + 2 - s.seatY) * k;
-    const svgEl = s.el.querySelector(".flip").firstChild;
-    svgEl.setAttribute('x', -w / 2); svgEl.setAttribute('y', -h); svgEl.setAttribute('width', w); svgEl.setAttribute('height', h);
-    svgEl.setAttribute('viewBox', `${fr.x} ${fr.y} ${fr.w} ${fr.h}`);
-    s.el.querySelector(".flip").setAttribute('transform', s.mode === 'walk' && s.dir < 0 ? 'scale(-1,1)' : '');
-    s.el.setAttribute('transform', `translate(${cx.toFixed(1)},${base.toFixed(1)})`);
+    const { svg: svgEl, flip } = frameEls(s);
+    const bob = s.mode === 'walk' ? -Math.abs(Math.sin(((s.dist || 0) / STRIDE) * Math.PI / 2)) * 3 * sc : 0;
+    setFrame(svgEl, fr, -(fr.ax != null ? fr.ax : fr.w / 2) * sc, -h + bob, w, h);
+    const fl = s.mode === 'walk' && s.dir < 0 ? 'scale(-1,1)' : '';
+    if (flip.getAttribute('transform') !== fl) flip.setAttribute('transform', fl);
+    s.el.setAttribute('transform', `translate(${cx.toFixed(2)},${base.toFixed(2)})`);
     // นั่ง/ทำงาน → แมวอยู่หลังโต๊ะ (ชั้น chCats) · เดิน/ยืน → ออกมาหน้าโต๊ะ (ย้ายไปชั้น chTags ข้างหน้า)
     const front = k < 0.5;
     const want = front ? $('#chTags') : $('#chCats');
