@@ -136,7 +136,7 @@
   }
 
   // ---------- ข้อมูล ----------
-  function paint() { chip(); panel(); paintSettings(); paintDlg(); }
+  function paint() { chip(); panel(); paintSettings(); paintDlg(); if (window.CATHOUSE && CATHOUSE.holoUpdate) CATHOUSE.holoUpdate(); }
   async function load() { try { P = await api('/api/ports'); paint(); } catch (e) {} }
   async function setKey(key) {
     testMsg = { ok: true, msg: key ? 'กำลังทดสอบ…' : '' }; if (document.activeElement) document.activeElement.blur(); paintSettings();
@@ -150,7 +150,7 @@
   }
   document.addEventListener('click', (e) => { if (e.target.closest('#chipPorts')) open(); });
   window.onPortsEvent = (ev) => { P = ev.ports; paint(); };
-  window.PortsUI = { load, open };
+  window.PortsUI = { load, open, data: () => P };
   const sb = $('#btnSettings'); if (sb) sb.addEventListener('click', () => setTimeout(load, 60));
   load();
   setInterval(() => { chip(); panel(); paintDlg(); }, 60e3); // "อัปเดต x นาทีที่แล้ว"

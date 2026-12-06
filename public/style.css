@@ -871,6 +871,15 @@ html.mmo-hud body:has(#panel:not(.hidden)) #mmoMap { display: none; }
 @keyframes pzBeam { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @keyframes pzFlick { 0%, 92%, 100% { opacity: .95; } 93% { opacity: .55; } 95% { opacity: .9; } 97% { opacity: .65; } }
 #office .pz-panel { transform-box: fill-box; }
+/* บอร์ดพอร์ต SORADAD บนโฮโลแกรม — ภาพเมืองลอยจางลงให้อ่านตัวเลขง่าย */
+#office .pz-holo.has-ports .pz-city { opacity: .28; }
+#office .pz-pboard { animation: pzBob 6s ease-in-out infinite; filter: drop-shadow(0 0 10px #5fe0ff88); }
+#office .pz-pt { font: 700 21px Tahoma, "Prompt", sans-serif; }
+#office .pz-pt.s { font-size: 18px; font-weight: 600; }
+#office .pz-pt.big { font-size: 40px; font-weight: 800; }
+#office .pz-ports:hover .pz-pboard > rect:first-child { stroke: #fff; }
+#office .pz-holo.has-ports .pz-panel.p0, #office .pz-holo.has-ports .pz-panel.p2 { translate: -45px 0; }
+#office .pz-holo.has-ports .pz-panel.p1, #office .pz-holo.has-ports .pz-panel.p3 { translate: 45px 0; }
 #decorDlg .dcBox{width:min(620px,95vw)}
 #decorDlg .dcTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
 #decorDlg .dcTiles.chars{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
