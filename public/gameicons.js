@@ -9,7 +9,11 @@
     '📜': 'scroll', '🏠': 'house', '📁': 'folder', '📂': 'folderopen', '📎': 'clip', '📊': 'chart', '💬': 'chat', '🚀': 'rocket',
     '🙈': 'eyeclosed', '🔗': 'link', '↗': 'external', '📤': 'outbox', '🔄': 'refresh', '💾': 'save', '⬇': 'download', '⬆': 'upload',
     '📦': 'crate', '⭐': 'star', '✏': 'quill', '🎨': 'palette', '↩': 'reply', '▶': 'play', '📋': 'clipboard', '⏳': 'hourglass',
+    '👀': 'eye', '👁': 'eye', '🔓': 'unlock', '🤖': 'robot', '🧠': 'brain', '🎙': 'mic', '🎤': 'mic', '➤': 'send',
+    '🟠': 'orb_orange', '🔵': 'orb_blue', '🔷': 'gem_cyan', '🟢': 'orb_green', '🔒': 'lock', '🔍': 'search', '🔎': 'search', '🔔': 'bell', '🗑': 'trash', '🔑': 'key', '🗺': 'map',
   };
+  // แถบล่าง: <option> ใส่รูปไม่ได้ → ตัดอีโมจิออกจากข้อความตัวเลือก แล้ววางไอคอนของตัวที่เลือกอยู่ไว้ชิดซ้ายในกล่องแทน
+  const SELQ = '#quickbar select';
   const SKINS = ['rpg', 'mmo'];
   const SEL = 'button, .chip, .mmoTitle';
   const RE = new RegExp('(' + Object.keys(MAP).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
@@ -34,11 +38,33 @@
       }
     }
   }
-  function swapOut() { document.querySelectorAll('img.gi').forEach((i) => i.replaceWith(document.createTextNode(i.alt))); }
+  function selIcons() {
+    for (const s of document.querySelectorAll(SELQ)) {
+      for (const o of s.options) {
+        if (o.dataset.gs != null && o.text === o.dataset.gs) continue; // ทำไปแล้วและแอปยังไม่ได้เขียนข้อความใหม่
+        RE.lastIndex = 0; const m = RE.exec(o.text);
+        if (m && m.index === 0) { o.dataset.gt = o.text; o.dataset.gi = MAP[m[1]]; o.text = o.text.slice(m[0].length).trimStart(); o.dataset.gs = o.text; }
+      }
+      let img = s.previousElementSibling;
+      if (!img || !img.classList.contains('gsel')) { img = document.createElement('img'); img.className = 'gi gsel'; img.alt = ''; img.draggable = false; s.before(img); s.classList.add('has-gi'); }
+      const o = s.options[s.selectedIndex], n = o && o.dataset.gi, src = n ? 'art/gicons/' + n + '.webp' : '';
+      if ((img.getAttribute('src') || '') !== src) { if (src) img.src = src; else img.removeAttribute('src'); }
+      img.style.visibility = n ? '' : 'hidden';
+    }
+  }
+  function swapOut() {
+    document.querySelectorAll('img.gsel').forEach((i) => i.remove());
+    document.querySelectorAll('select.has-gi').forEach((s) => s.classList.remove('has-gi'));
+    document.querySelectorAll('option[data-gt]').forEach((o) => { if (o.text === o.dataset.gs) o.text = o.dataset.gt; delete o.dataset.gt; delete o.dataset.gi; delete o.dataset.gs; });
+    document.querySelectorAll('img.gi').forEach((i) => i.replaceWith(document.createTextNode(i.alt)));
+  }
   function run() {
     queued = false; busy = true;
-    try { if (on()) swapIn(document.body); else if (document.querySelector('img.gi')) swapOut(); } finally { busy = false; obs.takeRecords(); }
+    try { if (on()) { swapIn(document.body); selIcons(); } else if (document.querySelector('img.gi, option[data-gt]')) swapOut(); } finally { busy = false; obs.takeRecords(); }
   }
+  // เปลี่ยนตัวเลือก (หรือแอปตั้งค่า select เองโดยไม่ส่ง event) → อัปเดตไอคอนในกล่อง
+  document.addEventListener('change', (e) => { if (on() && e.target.matches && e.target.matches(SELQ)) { busy = true; try { selIcons(); } finally { busy = false; obs.takeRecords(); } } });
+  setInterval(() => { if (on() && document.querySelector(SELQ)) { busy = true; try { selIcons(); } finally { busy = false; obs.takeRecords(); } } }, 1000);
   const obs = new MutationObserver(() => { if (busy || queued) return; queued = true; setTimeout(run, 30); });
   function start() {
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });

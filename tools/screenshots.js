@@ -96,13 +96,16 @@ async function main() {
         render();
       };
     });
+    // ONLY=19-plaza.png,20-... node tools/screenshots.js → ถ่ายเฉพาะภาพที่ระบุ (ภาพอื่นไม่ถูกเขียนทับ)
+    const ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',').map((x) => x.trim())) : null;
     const shot = async (name, prep, wait = 900) => {
+      if (ONLY && !ONLY.has(name)) return;
       await page.evaluate(prep);
       await sleep(wait);
       await page.screenshot({ path: path.join(OUT, name) });
       console.log('  ✓', name);
     };
-    const reset = () => { document.querySelectorAll('#schedMgr,#schedDlg,#lvup,#fileCtx').forEach((e) => e.remove()); document.getElementById('musicPop')?.classList.add('hidden'); document.getElementById('settings')?.classList.add('hidden'); if (state.sel !== null) closePanel(); };
+    const reset = () => { document.querySelectorAll('#schedMgr,#schedDlg,#lvup,#fileCtx').forEach((e) => e.remove()); document.getElementById('decorDlg')?.classList.add('hidden'); document.getElementById('filterPop')?.classList.add('hidden'); document.getElementById('musicPop')?.classList.add('hidden'); document.getElementById('settings')?.classList.add('hidden'); if (state.sel !== null) closePanel(); };
 
     // 1) ฉาก
     for (const [file, scene] of [['08-scene-city.png', 'city'], ['09-scene-hospital.png', 'hospital'], ['10-scene-scifi.png', 'scifi']]) {
@@ -132,6 +135,12 @@ async function main() {
     await shot('18-notify.png', `(${reset})(); document.getElementById('btnSettings').click(); setTimeout(() => { NotifyUI.load().then(() => { const b = document.getElementById('setNotify'); b.scrollIntoView({ block: 'start' }); }); }, 400);`, 1800);
     // 9) เพลง lofi
     await shot('16-lofi.png', `(${reset})(); setScene('city'); render(); fit(); document.getElementById('btnMusic').click();`, 3500);
+    // 10) v1.6: ลานเมืองหลวง MMO (สกิน RPG + ไอคอน 2D + HUD) · แต่งร้าน · หอการค้า (สกิน MMO) · บ้านแมว
+    await shot('19-plaza-mmo.png', `(${reset})(); OfficeUI.setUI('rpg'); setScene('plaza'); render(); fit();`, 5000);
+    await shot('20-plaza-room.png', `(${reset})(); OfficeUI.setUI('rpg'); setScene('plaza'); __fakeActive(); openRoom('การตลาด','task');`, 2500);
+    await shot('21-plaza-decor.png', `(${reset})(); state.tasks = state.tasks.filter((t) => !String(t.id).startsWith('f')); OfficeUI.setUI('rpg'); setScene('plaza'); render(); Decor.open('การตลาด');`, 2000);
+    await shot('22-market.png', `(${reset})(); OfficeUI.setUI('mmo'); setScene('market'); render(); fit();`, 3500);
+    await shot('23-cathouse.png', `(${reset})(); OfficeUI.setUI('pixel'); setScene('cathouse'); render(); fit();`, 3500);
     await browser.close();
   } finally { srv.kill(); }
   console.log('เสร็จ →', OUT);

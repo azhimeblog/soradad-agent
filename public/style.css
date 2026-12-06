@@ -903,3 +903,10 @@ html[data-ui=rpg] .zoom>button img.gi,html[data-ui=mmo] .zoom>button img.gi{widt
 html[data-ui=rpg] :is(#zoomOut,#zoomFit,#zoomIn,#rotL,#rotR,#btnScene,#btnUI,#btnSched,#btnTokens,#btnTheme,#btnMusic,#btnSound),html[data-ui=mmo] :is(#zoomOut,#zoomFit,#zoomIn,#rotL,#rotR,#btnScene,#btnUI,#btnSched,#btnTokens,#btnTheme,#btnMusic,#btnSound){width:36px!important;padding:0!important;font-size:17px!important;font-weight:700}
 html[data-ui=rpg] :is(#btnScene,#btnAcc,#btnTheme,#btnTeam),html[data-ui=mmo] :is(#btnScene,#btnAcc,#btnTheme,#btnTeam){margin-left:10px!important}
 html:not([data-scene=meadow]) .zoom .rotbtn{display:none!important}
+/* แถบล่าง (สกิน RPG/MMO): ไอคอนของตัวเลือกที่เลือกอยู่ วางซ้อนชิดซ้ายในกล่อง select · ปุ่มในแถบล่างสูงเท่ากัน */
+#quickbar img.gsel{width:22px;height:22px;flex:none;margin:0 -38px 0 8px;position:relative;z-index:2;pointer-events:none}
+#quickbar select.has-gi{padding-left:34px!important}
+html[data-ui=rpg] #quickbar>:is(select,button,input),html[data-ui=mmo] #quickbar>:is(select,button,input){height:40px;box-sizing:border-box}
+html[data-ui=rpg] #quickbar>button,html[data-ui=mmo] #quickbar>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1}
+html[data-ui=rpg] :is(#qbAttach,#qbUsage),html[data-ui=mmo] :is(#qbAttach,#qbUsage){min-width:40px}
+#decorDlg .dcTile span img.gi{width:1.2em!important;height:1.2em!important;display:inline;vertical-align:-.25em}
